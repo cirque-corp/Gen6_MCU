@@ -10,12 +10,219 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$ToolchainBin,
     [Parameter(Mandatory = $true)]
-    [string]$SourceManifest
+    [string]$SourceManifest,
+    [Parameter(Mandatory = $true)]
+    [string]$BuildConfig
 )
 
 $ErrorActionPreference = 'Stop'
 
-$artifactBase = 'Cirque_Oly1p3_CustomMeas'
+function Get-ConfigProperty {
+    param(
+        [object]$Config,
+        [string]$Name,
+        [object]$DefaultValue = $null
+    )
+
+    if ($null -eq $Config) {
+        return $DefaultValue
+    }
+
+    if ($Config -is [System.Collections.IDictionary]) {
+        if ($Config.Contains($Name)) {
+            return $Config[$Name]
+        }
+
+        return $DefaultValue
+    }
+
+    $prop = $Config.PSObject.Properties[$Name]
+    if ($null -ne $prop) {
+        return $prop.Value
+    }
+
+    return $DefaultValue
+}
+
+function Expand-ConfigTokens {
+    param([string]$Value)
+
+    if ([string]::IsNullOrWhiteSpace($Value)) {
+        return $Value
+    }
+
+    return $Value.Replace('{ProjectDir}', $ProjectDir).Replace('{BuildDir}', $BuildDir).Replace('{RepoRoot}', $RepoRoot)
+}
+
+function Convert-ToStringArray {
+    param([object]$Value)
+
+    $result = New-Object System.Collections.Generic.List[string]
+
+    function Add-Items {
+        param(
+            [object]$InputValue,
+            [System.Collections.Generic.List[string]]$Collector
+        )
+
+        if ($null -eq $InputValue) {
+            return
+        }
+
+        if ($InputValue -is [string]) {
+            $Collector.Add($InputValue)
+            return
+        }
+
+        if ($InputValue -is [System.Collections.IEnumerable]) {
+            foreach ($item in $InputValue) {
+                Add-Items -InputValue $item -Collector $Collector
+            }
+
+            return
+        }
+
+        $Collector.Add($InputValue.ToString())
+    }
+
+    Add-Items -InputValue $Value -Collector $result
+    return $result.ToArray()
+}
+
+function Resolve-ConfiguredPath {
+    param([string]$ConfiguredPath)
+
+    if ([string]::IsNullOrWhiteSpace($ConfiguredPath)) {
+        throw 'Configured include path was empty.'
+    }
+
+    $expanded = Expand-ConfigTokens -Value $ConfiguredPath
+    if ([System.IO.Path]::IsPathRooted($expanded)) {
+        return [System.IO.Path]::GetFullPath($expanded)
+    }
+
+    return [System.IO.Path]::GetFullPath((Join-Path $ProjectDir $expanded))
+}
+
+function Normalize-HexValue {
+    param(
+        [string]$Name,
+        [object]$Value,
+        [int]$Digits
+    )
+
+    if ($null -eq $Value) {
+        throw "Missing required '$Name' in build config."
+    }
+
+    $text = $Value.ToString().Trim()
+    if ($text -match '^0[xX][0-9a-fA-F]+$') {
+        $text = $text.Substring(2)
+    }
+
+    if ($text -notmatch '^[0-9a-fA-F]+$') {
+        throw "Build config '$Name' must be hex (example: 0x0015). Current value: $Value"
+    }
+
+    if ($text.Length -gt $Digits) {
+        throw "Build config '$Name' exceeds $Digits hex digits. Current value: $Value"
+    }
+
+    return ('0x{0}' -f $text.PadLeft($Digits, '0').ToUpperInvariant())
+}
+
+function Load-BuildConfig {
+    if (-not (Test-Path $BuildConfig)) {
+        throw "Build config file was not found: $BuildConfig"
+    }
+
+    $config = & $BuildConfig
+    if ($null -eq $config) {
+        throw "Build config did not return any data: $BuildConfig"
+    }
+
+    $vendorId = Normalize-HexValue -Name 'VendorId' -Value (Get-ConfigProperty -Config $config -Name 'VendorId') -Digits 4
+    $productId = Normalize-HexValue -Name 'ProductId' -Value (Get-ConfigProperty -Config $config -Name 'ProductId') -Digits 4
+    $versionId = Normalize-HexValue -Name 'VersionId' -Value (Get-ConfigProperty -Config $config -Name 'VersionId') -Digits 4
+    $pcbId = Normalize-HexValue -Name 'PcbId' -Value (Get-ConfigProperty -Config $config -Name 'PcbId') -Digits 2
+
+    $postBuild = Get-ConfigProperty -Config $config -Name 'PostBuild' -DefaultValue @{}
+    $artifactBaseValue = [string](Get-ConfigProperty -Config $config -Name 'ArtifactBase' -DefaultValue 'Cirque_Oly1p3_CustomMeas')
+
+    $configuredDefines = Convert-ToStringArray -Value (Get-ConfigProperty -Config $config -Name 'CommonDefines' -DefaultValue @())
+    $configuredDefines = $configuredDefines | Where-Object {
+        $_ -and $_ -notmatch '^-DENV_(VENDOR_ID|PRODUCT_ID|VERSION_ID|ENV_PCB_ID|PCB_ID)='
+    }
+
+    $defaultIncludeDirs = @(
+        (Join-Path $ProjectDir 'src'),
+        $BuildDir,
+        (Join-Path $RepoRoot 'Environment\Oly_1p2\Platform\Includes'),
+        (Join-Path $RepoRoot 'Includes'),
+        (Join-Path $RepoRoot 'Bootloader'),
+        (Join-Path $RepoRoot 'UserExamples\Firmware\Includes'),
+        (Join-Path $RepoRoot 'Generic\Plugins')
+    )
+
+    $configuredIncludeDirs = Convert-ToStringArray -Value (Get-ConfigProperty -Config $config -Name 'IncludeDirs' -DefaultValue $defaultIncludeDirs)
+    $resolvedIncludeDirs = $configuredIncludeDirs | ForEach-Object { Resolve-ConfiguredPath -ConfiguredPath $_ }
+
+    $defaultCompileArgs = @(
+        '-O2',
+        '-ffunction-sections',
+        '-fdata-sections',
+        '-g3',
+        '-Wall',
+        '-c',
+        '-fmessage-length=0',
+        '-frecord-gcc-switches',
+        '-MMD',
+        '-MP',
+        '-msoc=esi3250_cirque_olympus',
+        '-mcpu=cpu_0'
+    )
+
+    $defaultAssemblerArgs = @(
+        '-c',
+        '-fmessage-length=0',
+        '-msoc=esi3250_cirque_olympus',
+        '-mcpu=cpu_0'
+    )
+
+    $defaultLinkArgsBase = @(
+        '-L' + (Join-Path $RepoRoot 'Environment\Oly_1p2\Bootloader\Exports'),
+        '-L' + (Join-Path $RepoRoot 'Environment\Oly_1p2'),
+        '-Wl,--gc-sections',
+        '-flto',
+        '-O2',
+        '-mno-crt0',
+        '-g3',
+        '-msoc=esi3250_cirque_olympus',
+        '-mcpu=cpu_0'
+    )
+
+    $linkArgs = (Convert-ToStringArray -Value (Get-ConfigProperty -Config $config -Name 'LinkArgsBase' -DefaultValue $defaultLinkArgsBase)) |
+        ForEach-Object { Expand-ConfigTokens -Value $_ }
+
+    return @{
+        ArtifactBase       = $artifactBaseValue
+        VendorId           = $vendorId
+        ProductId          = $productId
+        VersionId          = $versionId
+        PcbId              = $pcbId
+        PostBuildProject   = [string](Get-ConfigProperty -Config $postBuild -Name 'ProjectName' -DefaultValue $artifactBaseValue)
+        PostBuildConfig    = [string](Get-ConfigProperty -Config $postBuild -Name 'ConfigurationName' -DefaultValue 'Debug')
+        CommonDefines      = $configuredDefines
+        IncludeDirs        = $resolvedIncludeDirs
+        CompileArgs        = Convert-ToStringArray -Value (Get-ConfigProperty -Config $config -Name 'CompileArgs' -DefaultValue $defaultCompileArgs)
+        AssemblerArgs      = Convert-ToStringArray -Value (Get-ConfigProperty -Config $config -Name 'AssemblerArgs' -DefaultValue $defaultAssemblerArgs)
+        LinkArgsBase       = $linkArgs
+    }
+}
+
+$projectConfig = Load-BuildConfig
+
+$artifactBase = $projectConfig.ArtifactBase
 $objDir = Join-Path $BuildDir 'obj'
 $objRsp = Join-Path $BuildDir 'objects.rsp'
 $elfPath = Join-Path $BuildDir ($artifactBase + '.elf')
@@ -23,64 +230,11 @@ $mapPath = Join-Path $BuildDir ($artifactBase + '.map')
 $gccPath = Join-Path $ToolchainBin 'esirisc-elf-gcc.exe'
 $script:isDryRun = $Action -eq 'dry-run'
 
-$commonDefines = @(
-    '-DENV_VENDOR_ID=0x0488',
-    '-DENV_PRODUCT_ID=0x1015',
-    '-DENV_VERSION_ID=0x0015',
-    '-DENV_PCB_ID=0x00',
-    '-DREAL_HW=1',
-    '-DNDEBUG',
-    '-DAFE_OLYMPUS_VER=102',
-    '-DDEBUG_TRACING=1',
-    '-DANYMEAS_AFE_TYPE=4',
-    '-DALL_IN_ONE_COMPILE=1',
-    '-DI2C_FAST_MODE_PLUS=1',
-    '-DPWM_START_STOP_DELAY=0',
-    '-DHOST_DR_USE_DELAY=1'
-)
-
-$includeDirs = @(
-    (Join-Path $ProjectDir 'src'),
-    $BuildDir,
-    (Join-Path $RepoRoot 'Environment\Oly_1p2\Platform\Includes'),
-    (Join-Path $RepoRoot 'Includes'),
-    (Join-Path $RepoRoot 'Bootloader'),
-    (Join-Path $RepoRoot 'UserExamples\Firmware\Includes'),
-    (Join-Path $RepoRoot 'Generic\Plugins')
-)
-
-$compileArgs = @(
-    '-O2',
-    '-ffunction-sections',
-    '-fdata-sections',
-    '-g3',
-    '-Wall',
-    '-c',
-    '-fmessage-length=0',
-    '-frecord-gcc-switches',
-    '-MMD',
-    '-MP',
-    '-msoc=esi3250_cirque_olympus',
-    '-mcpu=cpu_0'
-)
-
-$assemblerArgs = @(
-    '-c',
-    '-fmessage-length=0',
-    '-msoc=esi3250_cirque_olympus',
-    '-mcpu=cpu_0'
-)
-
-[string[]]$linkArgsBase = @()
-$linkArgsBase += '-L' + (Join-Path $RepoRoot 'Environment\Oly_1p2\Bootloader\Exports')
-$linkArgsBase += '-L' + (Join-Path $RepoRoot 'Environment\Oly_1p2')
-$linkArgsBase += '-Wl,--gc-sections'
-$linkArgsBase += '-flto'
-$linkArgsBase += '-O2'
-$linkArgsBase += '-mno-crt0'
-$linkArgsBase += '-g3'
-$linkArgsBase += '-msoc=esi3250_cirque_olympus'
-$linkArgsBase += '-mcpu=cpu_0'
+$commonDefines = Convert-ToStringArray -Value $projectConfig.CommonDefines
+$includeDirs = Convert-ToStringArray -Value $projectConfig.IncludeDirs
+$compileArgs = Convert-ToStringArray -Value $projectConfig.CompileArgs
+$assemblerArgs = Convert-ToStringArray -Value $projectConfig.AssemblerArgs
+[string[]]$linkArgsBase = Convert-ToStringArray -Value $projectConfig.LinkArgsBase
 
 function Format-Command {
     param(
@@ -163,12 +317,12 @@ function Invoke-PostBuild {
     try {
         Invoke-External -Executable $postBuildScript -Arguments @(
             $elfPath,
-            '0x0488',
-            '0x1015',
-            '0x0015',
-            '0x00',
-            $artifactBase,
-            'Debug'
+            $projectConfig.VendorId,
+            $projectConfig.ProductId,
+            $projectConfig.VersionId,
+            $projectConfig.PcbId,
+            $projectConfig.PostBuildProject,
+            $projectConfig.PostBuildConfig
         )
     }
     finally {
@@ -229,6 +383,10 @@ function Compile-Sources {
             $sourceArgs += $assemblerArgs
             $sourceArgs += @('-o', $objectPath, $sourcePath)
         } else {
+            $sourceArgs += ('-DENV_VENDOR_ID=' + $projectConfig.VendorId)
+            $sourceArgs += ('-DENV_PRODUCT_ID=' + $projectConfig.ProductId)
+            $sourceArgs += ('-DENV_VERSION_ID=' + $projectConfig.VersionId)
+            $sourceArgs += ('-DENV_PCB_ID=' + $projectConfig.PcbId)
             $sourceArgs += $commonDefines
             $sourceArgs += ($includeDirs | ForEach-Object { '-I' + $_ })
             $sourceArgs += $compileArgs

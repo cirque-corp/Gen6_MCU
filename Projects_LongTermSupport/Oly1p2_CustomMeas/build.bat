@@ -9,6 +9,7 @@ call :normalizePath "%PROJECT_DIR%\..\.." REPO_ROOT
 set "BUILD_DIR=%PROJECT_DIR%\Debug"
 set "BUILD_DRIVER=%PROJECT_DIR%\build-direct.ps1"
 set "SOURCE_MANIFEST=%PROJECT_DIR%\build-sources.lst"
+set "BUILD_CONFIG=%PROJECT_DIR%\build-config.ps1"
 
 if not exist "%BUILD_DRIVER%" (
     echo Expected build driver was not found: "%BUILD_DRIVER%"
@@ -17,6 +18,11 @@ if not exist "%BUILD_DRIVER%" (
 
 if not exist "%SOURCE_MANIFEST%" (
     echo Expected source manifest was not found: "%SOURCE_MANIFEST%"
+    exit /b 1
+)
+
+if not exist "%BUILD_CONFIG%" (
+    echo Expected build config was not found: "%BUILD_CONFIG%"
     exit /b 1
 )
 
@@ -88,7 +94,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "%BUILD_DRIVER%" ^
     -BuildDir "%BUILD_DIR%" ^
     -RepoRoot "%REPO_ROOT%" ^
     -ToolchainBin "%ESIRISC_BIN%" ^
-    -SourceManifest "%SOURCE_MANIFEST%"
+    -SourceManifest "%SOURCE_MANIFEST%" ^
+    -BuildConfig "%BUILD_CONFIG%"
 exit /b %ERRORLEVEL%
 
 :normalizePath

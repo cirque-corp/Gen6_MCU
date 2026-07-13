@@ -1,0 +1,42 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Oly1p2_CustomMeas: build",
+      "type": "shell",
+      "command": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_CustomMeas\\build.bat",
+      "args": [
+        "build"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_CustomMeas"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Oly1p2_CustomMeas: clean",
+      "type": "shell",
+      "command": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_CustomMeas\\build.bat",
+      "args": [
+        "clean"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_CustomMeas"
+      }
+    },
+    {
+      "label": "Oly1p2_CustomMeas: rebuild",
+      "type": "shell",
+      "command": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_CustomMeas\\build.bat",
+      "args": [
+        "rebuild"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_CustomMeas"
+      }
+    }
+  ]
+}

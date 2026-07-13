@@ -7,6 +7,13 @@ This folder is an extracted subset of the core firmware tree containing the file
 1. Open a terminal in `Projects_LongTermSupport/Oly1p2_CustomMeas`.
 2. Run `build.bat build`.
 
+Project-specific build values are in `Projects_LongTermSupport/Oly1p2_CustomMeas/build-config.ps1`.
+When reusing the direct-build flow for another Oly1p2 project, copy this file and update:
+
+- `ArtifactBase`
+- `VendorId`, `ProductId`, `VersionId`, `PcbId`
+- `CommonDefines`, include/link paths, and post-build metadata as needed
+
 Optional commands:
 
 - `build.bat dry-run`
