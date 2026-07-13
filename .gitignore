@@ -1,0 +1,19 @@
+# Build outputs
+**/Debug/
+**/obj/
+**/*.o
+**/*.d
+**/*.elf
+**/*.map
+**/*.hex
+**/*.bin
+**/*.dis
+**/*_ASIC_Verilog.hex
+**/*_Checksum.txt
+**/objects.rsp
+**/prebuildStep_mapFileEntry.txt
+**/prebuildStep_versionControlRev.h
+**/bl_flash.obj
+
+# Logs
+**/*.log
