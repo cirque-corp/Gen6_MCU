@@ -7,7 +7,7 @@ if "%ACTION%"=="" set "ACTION=build"
 call :normalizePath "%~dp0." PROJECT_DIR
 call :normalizePath "%PROJECT_DIR%\..\.." REPO_ROOT
 set "BUILD_DIR=%PROJECT_DIR%\Debug"
-set "BUILD_DRIVER=%PROJECT_DIR%\build-direct.ps1"
+set "BUILD_DRIVER=%REPO_ROOT%\Projects_LongTermSupport\build-direct.ps1"
 set "SOURCE_MANIFEST=%PROJECT_DIR%\build-sources.lst"
 set "BUILD_CONFIG=%PROJECT_DIR%\build-config.ps1"
 
