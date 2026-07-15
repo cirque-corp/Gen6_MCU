@@ -2,6 +2,17 @@
 
 This folder is an extracted subset of the core firmware tree containing the files needed for direct-build of Oly1p2 CustomMeas.
 
+## Installing Build Tools
+
+Before building for the first time, extract the required toolchain from the bundled archive:
+
+```powershell
+.\Tools\install-build-tools.ps1
+```
+
+This unpacks `Tools/buildTools.zip` into the `Tools/` directory.
+The archive is tracked with Git LFS, so a fresh clone should run `git lfs pull` before installing.
+
 ## Build
 
 1. Open a terminal in `Projects_LongTermSupport/Oly1p2_CustomMeas`.
