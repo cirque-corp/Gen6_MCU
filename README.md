@@ -32,6 +32,14 @@ Optional commands:
 - `build.bat rebuild`
 - `build.bat sources`
 
+### Building in VS Code
+
+If you are using VS Code, build tasks are available for convenience. Use **Terminal > Run Build Task** (or `Ctrl+Shift+B`) to run the default build, or **Terminal > Run Task** to select from the following:
+
+- `Oly1p2_CustomMeas: build` — Incremental build
+- `Oly1p2_CustomMeas: clean` — Remove build artifacts
+- `Oly1p2_CustomMeas: rebuild` — Clean then build
+
 ## Toolchain
 
 By default the scripts expect eSi-RISC tools under:

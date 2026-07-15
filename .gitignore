@@ -17,3 +17,5 @@
 
 # Logs
 **/*.log
+Tools/esi-risc/
+Tools/Software/BootloaderHeaderPostProcessor/Release/BootloaderHeaderPostProcessor.exe
