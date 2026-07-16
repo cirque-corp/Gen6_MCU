@@ -111,7 +111,7 @@ function Replace-InFile {
     }
 }
 
-function Reset-BuildIdsToZero {
+function Reset-BuildVersionIdToZero {
     param([string]$BuildConfigPath)
 
     if (-not (Test-Path -LiteralPath $BuildConfigPath)) {
@@ -123,26 +123,26 @@ function Reset-BuildIdsToZero {
     $content = $encoding.GetString($bytes)
     $updated = $content
 
-    foreach ($key in @('VendorId', 'ProductId', 'VersionId')) {
-        $pattern = ('(?m)^(\s*{0}\s*=\s*)(["'']?)[^#;\r\n]*\2(\s*(?:[;#].*)?)$' -f [regex]::Escape($key))
-        $updated = [regex]::Replace(
-            $updated,
-            $pattern,
-            [System.Text.RegularExpressions.MatchEvaluator]{
-                param($match)
+    $key = 'VersionId'
+    $pattern = ('(?m)^(\s*{0}\s*=\s*)(["'']?)[^#;\r\n]*\2(\s*(?:[;#].*)?)$' -f [regex]::Escape($key))
+    $updated = [regex]::Replace(
+        $updated,
+        $pattern,
+        [System.Text.RegularExpressions.MatchEvaluator]{
+            param($match)
 
-                $prefix = $match.Groups[1].Value
-                $quote = $match.Groups[2].Value
-                $suffix = $match.Groups[3].Value
+            $prefix = $match.Groups[1].Value
+            $quote = $match.Groups[2].Value
+            $suffix = $match.Groups[3].Value
 
-                if ([string]::IsNullOrEmpty($quote)) {
-                    return $prefix + '0x0000' + $suffix
-                }
-
-                return $prefix + $quote + '0x0000' + $quote + $suffix
+            if ([string]::IsNullOrEmpty($quote)) {
+                return $prefix + '0x0000' + $suffix
             }
-        )
-    }
+
+            return $prefix + $quote + '0x0000' + $quote + $suffix
+        }
+    )
+    
 
     if ($updated -ne $content) {
         [System.IO.File]::WriteAllText($BuildConfigPath, $updated, $encoding)
@@ -245,6 +245,6 @@ if ((Test-Path -LiteralPath $mainPath) -and -not [string]::IsNullOrWhiteSpace($s
 }
 
 $destinationBuildConfig = Join-Path $destinationProjectPath 'build-config.ps1'
-Reset-BuildIdsToZero -BuildConfigPath $destinationBuildConfig
+Reset-BuildVersionIdToZero -BuildConfigPath $destinationBuildConfig
 
 Write-Host "Created $DestinationProjectName from $SourceProjectName at $destinationProjectPath"
