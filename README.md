@@ -1,6 +1,6 @@
-# Oly1p2 CustomMeas Standalone Extraction
+# Gen6 Cap-Sensing Microcontroller
 
-This folder is an extracted subset of the core firmware tree containing the files needed for direct-build of Oly1p2 CustomMeas.
+This folder contains all files needed in order to build Cirque's Gen6 Cap-Sensing Microcontroller firmware so that it can be used on your custom projects.
 
 ## Installing Build Tools
 
