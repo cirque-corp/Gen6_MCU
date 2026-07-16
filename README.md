@@ -4,7 +4,9 @@ This folder contains all files needed in order to build Cirque's Gen6 Cap-Sensin
 
 ## Installing Build Tools
 
-Before building for the first time, extract the required toolchain from the bundled archive:
+Before building for the first time, extract the required toolchain from the bundled archive using PowerShell:
+
+The PowerShell script is located at "Gen6_MCU-main\Tools\install-build-tools.ps1"
 
 ```powershell
 .\Tools\install-build-tools.ps1
