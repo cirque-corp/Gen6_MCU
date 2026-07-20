@@ -33,6 +33,7 @@
 #include "CustomMeas.h"
 #include "CustomMeas_Olympus.h"
 #include "Watchdog.h"
+#include "DebugPrintf.h"
 
 // debug
 #include "DebugGpio.h"
@@ -76,6 +77,7 @@ int main()
 
     // Initialize HID
     hHID = InitHidAndReportHandlers(NULL);
+	DebugPrintf_Init(hHID);
     FeedControl__Init( &GlobalConfig_RW.feedControl, I2C_FEED_INTERFACE, PS2_FEED_INTERFACE );
 
 
@@ -132,6 +134,15 @@ int main()
 
 		// reset the watchdog
 		Watchdog_Kick();
+
+		// send string every second
+		static uint32_t lastDebugTimestamp = 0;
+		uint32_t currentTimestamp = Cirque_GetTimestampUs();
+		if(currentTimestamp - lastDebugTimestamp >= 1000000)
+		{
+			lastDebugTimestamp = currentTimestamp;
+			DEBUG_PRINTF("Timestamp: %lu\n", currentTimestamp);
+		}
 
 #if (HOST_DR_USE_DELAY == 1)
 		// Process delayed Host DR actions when I2C is not busy.

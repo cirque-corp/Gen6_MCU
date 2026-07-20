@@ -123,6 +123,7 @@
 ..\..\UserExamples\Firmware\CMSIS_OS\no_RTOS_to_CMSIS_adapter.c
 ..\..\Environment\Oly_1p2\Bootloader\Exports\BL_AppInterface.c
 src\BL_header.c
+src\DebugPrintf.c
 src\HidInfo.c
 src\MeasurementConfigs_Load.c
 src\ProjectConfig.c

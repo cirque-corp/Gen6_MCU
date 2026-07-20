@@ -40,6 +40,8 @@ typedef enum {
 
 	HID_Rep_ID_AdaptiveTouchMode = 25,
 
+    HID_Rep_ID_DebugString = 29,
+    
     HID_Rep_ID_Ext_Access_Legacy = 50,
     HID_Rep_ID_Ext_Access_Raw_Legacy = 51,
 
