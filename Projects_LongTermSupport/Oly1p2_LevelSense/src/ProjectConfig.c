@@ -36,6 +36,7 @@ const CRQ_HidHwFunctions_t * CONST_API Cirque_HidHw = &Cirque_HidHw_I2c;
 
 // debug
 #include "DebugGpio.h"
+#include "DebugPrintf.h"
 
 void Cirque_HidPowerTransition( Hid_PowerState_t state )
 {
@@ -545,6 +546,38 @@ compState_t CustomMeasGroupBckGndCompStateArray[CUSTOMMEAS_NUM_GROUP_INFO_SLOTS]
 
 uint32_t CustomMeasChannelNoiseArray[CUSTOMMEAS_MAX_NOISE_CHANNELS] = {0};
 
+typedef struct 
+{
+	uint8_t AS_Button : 1;
+	uint8_t DS_Button : 1;
+	uint8_t Reserved: 6;
+
+} ButtonState_t;
+static ButtonState_t ButtonState = {0};
+
+void CustomMeasEndOfFrameCallback(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
+{
+    // User-defined end of frame processing can be added here
+
+	// button handling
+	int16_t ASButtonRawValue = pCustomMeasTaskInfo->pResultsArray[2].result[11];
+	int16_t DSButtonRawValue = pCustomMeasTaskInfo->pResultsArray[2].result[12];
+
+	int16_t threshold = 10000;
+	ButtonState_t oldState = ButtonState;
+	ButtonState.AS_Button = (ASButtonRawValue > threshold) ? 1 : 0;
+	ButtonState.DS_Button = (DSButtonRawValue > threshold) ? 1 : 0;
+	if (oldState.AS_Button != ButtonState.AS_Button)
+	{
+		DEBUG_PRINTF("AS_Button state changed: %d -> %d\n", oldState.AS_Button, ButtonState.AS_Button);
+	}
+	if (oldState.DS_Button != ButtonState.DS_Button)
+	{
+		DEBUG_PRINTF("DS_Button state changed: %d -> %d\n", oldState.DS_Button, ButtonState.DS_Button);
+	}
+
+}
+
 CustomMeasTaskInfo_t CustomMeasTaskInfo =
 {
     .CustomMeasState = CustomMeasState_Idle,
@@ -584,6 +617,7 @@ CustomMeasTaskInfo_t CustomMeasTaskInfo =
 	.pNoiseConfigArray = CustomMeasPersistData.CustomMeasNoiseConfigArray,
 	.pNoiseDataArray = CustomMeasNoiseDataArray,
 	.pChannelNoiseArray = CustomMeasChannelNoiseArray,
+	.pEndOfFrameCallback = CustomMeasEndOfFrameCallback,
 };
 
 ////-----------------------------------------------------------------------------

@@ -505,6 +505,12 @@ void CustomMeas_ProcessFrame( CustomMeasTaskInfo_t* pCustomMeasTaskInfo )
 #ifdef ENABLE_CUSTOM_MEAS_TRANSIENT_SUPPRESSION_DEBUG_DATA
 	CustomMeas_TransientSuppressionPostProcessDebug( pCustomMeasTaskInfo );
 #endif
+
+	// call end of frame callback if set
+	if(pCustomMeasTaskInfo->pEndOfFrameCallback != NULL)
+	{
+		pCustomMeasTaskInfo->pEndOfFrameCallback(pCustomMeasTaskInfo);
+	}
 }
 
 static void CustomMeas_ProcessMeas(void* callbackContext,
