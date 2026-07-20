@@ -124,6 +124,7 @@
 ..\..\Environment\Oly_1p2\Bootloader\Exports\BL_AppInterface.c
 src\BL_header.c
 src\HidInfo.c
+src\MeasurementConfigs_Load.c
 src\ProjectConfig.c
 src\crt0s_preprocessed.S
 src\main.c

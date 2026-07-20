@@ -32,6 +32,7 @@ const CRQ_HidHwFunctions_t * CONST_API Cirque_HidHw = &Cirque_HidHw_I2c;
 #include "CustomMeas_BckGndComp.h"
 #include "CustomMeas_TransientSuppression.h"
 #include "CustomMeas_PersistentStorage.h"
+#include "MeasurementConfigs_Load.h"
 
 // debug
 #include "DebugGpio.h"
@@ -427,8 +428,7 @@ void CustomMeasPersistedInfoInit(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
 
 		for(size_t j = 0; j < CUSTOMMEAS_ELECTRODE_STATES_ARRAY_SIZE; ++j)
 		{
-			pCustomMeasTaskInfo->pCustomMeasInfoArray[i].ElectrodeStates[j] =
-				ELECTRODESTATE_DS | (ELECTRODESTATE_DS << 4);
+			pCustomMeasTaskInfo->pCustomMeasInfoArray[i].ElectrodeStates[j] = 0;
 		}
 
 		pCustomMeasTaskInfo->pCustomMeasInfoArray[i].Gain = 0;
@@ -444,14 +444,21 @@ void CustomMeasPersistedInfoInit(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
 		pCustomMeasTaskInfo->pCustomMeasInfoArray[i].ApertureLength = 0;
 		pCustomMeasTaskInfo->pCustomMeasInfoArray[i].ADCChannelMask = 0xFFFF;
 		pCustomMeasTaskInfo->pCustomMeasInfoArray[i].Waveform = 0;
+	}
 
-		// init noise config array
+	for(size_t i = 0; i < CUSTOMMEAS_NUM_RESULT_SLOTS; ++i)
+	{
 		pCustomMeasTaskInfo->pNoiseConfigArray[i].AltFreqIndex = 0;
 		pCustomMeasTaskInfo->pNoiseConfigArray[i].NoiseThreshold = 200;
 		pCustomMeasTaskInfo->pNoiseConfigArray[i].MaxAltAdjustmentPerFrame = 10;
 		pCustomMeasTaskInfo->pNoiseConfigArray[i].AltAdjustmentFilterWeight = 25;
 		pCustomMeasTaskInfo->pNoiseConfigArray[i].CleanCleanCountThreshold = 5;
+	}
 
+	CustomMeas_LoadFromGenerated(pCustomMeasTaskInfo);
+
+	for(size_t i = 0; i < CUSTOMMEAS_NUM_INFO_SLOTS; ++i)
+	{
 		// init transient suppression configs
 		pCustomMeasTaskInfo->pTransientSuppressionInfoArray[i].ADCChannel = TRANSIENT_SUPPRESSION_ADC_CHANNEL;
 		pCustomMeasTaskInfo->pTransientSuppressionInfoArray[i].MaxConsecutive = TRANSIENT_SUPPRESSION_MAX_CONSECUTIVE;
