@@ -29,6 +29,7 @@
 #include "Sensor.h"
 #include "DotProductEngine.h"
 #include "CustomMeas_Olympus.h"
+#include "ElectrodeLedConfig.h"
 
 #define GLOBAL_CONFIG_READ_WRITE_SCHEMA     1
 #define GLOBAL_CONFIG_READ_ONLY_SCHEMA      1

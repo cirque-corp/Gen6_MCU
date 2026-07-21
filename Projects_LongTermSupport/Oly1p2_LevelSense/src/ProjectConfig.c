@@ -568,6 +568,31 @@ static ElectrodeButtonConfig_t ElectrodeButtonConfigs[2] =
 };
 
 static uint32_t ButtonState = 0;
+
+const ElectrodeLEDConfig_t ElectrodeLEDConfigs[16] = 
+{
+	{ .pinIndex = 27, .reserved = 0 }, // SL6
+	{ .pinIndex = 28, .reserved = 0 }, // SL5
+	{ .pinIndex = 29, .reserved = 0 }, // SL4
+	{ .pinIndex = 30, .reserved = 0 }, // SL3
+	{ .pinIndex = 31, .reserved = 0 }, // SL2
+	{ .pinIndex = 32, .reserved = 0 }, // SL1
+	{ .pinIndex = 33, .reserved = 0 }, // S_CENTER
+	{ .pinIndex = 34, .reserved = 0 }, // SR1
+	{ .pinIndex = 35, .reserved = 0 }, // SR2
+	{ .pinIndex = 36, .reserved = 0 }, // SR3
+	{ .pinIndex = 37, .reserved = 0 }, // SR4
+	{ .pinIndex = 38, .reserved = 0 }, // SR5
+	{ .pinIndex = 39, .reserved = 0 }, // SR6
+	{ .pinIndex = 40, .reserved = 0 }, // LOW_POWER_LED
+	{ .pinIndex = 41, .reserved = 0 }, // LIVE_WIRE_LED
+	{ .pinIndex = 42, .reserved = 0 }, // DEEP_SCAN_LED
+};
+const size_t ElectrodeLEDConfigsSize = sizeof(ElectrodeLEDConfigs) / sizeof(ElectrodeLEDConfigs[0]);
+
+uint32_t ElectrodeLED_CurrentState = 0x0001;
+COMPILE_TIME_ASSERT(sizeof(ElectrodeLEDConfigs) / sizeof(ElectrodeLEDConfigs[0]) <= 32, ElectrodeLEDConfigs_must_not_exceed_32_for_ElectrodeLED_CurrentState);
+
 void CustomMeasEndOfFrameCallback(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
 {
     // User-defined end of frame processing can be added here
@@ -587,14 +612,27 @@ void CustomMeasEndOfFrameCallback(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
 	}
 	if(newButtonState != ButtonState)
 	{
-		// handle button state change
+		// handle button state change - only act on press events
 		for(size_t i = 0; i < sizeof(ElectrodeButtonConfigs) / sizeof(ElectrodeButtonConfigs[0]); ++i)
 		{
 			bool wasPressed = (ButtonState & (1 << i)) != 0;
 			bool isPressed = (newButtonState & (1 << i)) != 0;
-			if(wasPressed != isPressed)
+			if(!wasPressed && isPressed)
 			{
-				DEBUG_PRINTF("Button %d state changed: %d -> %d\n", i, wasPressed, isPressed);
+				DEBUG_PRINTF("Button %d pressed\n", i);
+				const uint32_t numLeds = sizeof(ElectrodeLEDConfigs) / sizeof(ElectrodeLEDConfigs[0]);
+				const uint32_t ledMask = (1u << numLeds) - 1u;
+				if(i == 0)
+				{
+					// AS button: move LED left (wrap from LSB to MSB)
+					ElectrodeLED_CurrentState = ((ElectrodeLED_CurrentState >> 1) | (ElectrodeLED_CurrentState << (numLeds - 1))) & ledMask;
+				}
+				else if(i == 1)
+				{
+					// DS button: move LED right (wrap from MSB to LSB)
+					ElectrodeLED_CurrentState = ((ElectrodeLED_CurrentState << 1) | (ElectrodeLED_CurrentState >> (numLeds - 1))) & ledMask;
+				}
+				DEBUG_PRINTF("ElectrodeLED_CurrentState: 0x%08X\n", ElectrodeLED_CurrentState);
 			}
 		}
 	}

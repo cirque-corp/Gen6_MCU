@@ -14,6 +14,7 @@
     CommonDefines = @(
         '-DREAL_HW=1',
         '-DDEBUG_PRINTF_ENABLED=1',
+        '-DELECTRODE_LED_ENABLED=1',
         '-DNDEBUG',
         '-DAFE_OLYMPUS_VER=102',
         '-DDEBUG_TRACING=1',
