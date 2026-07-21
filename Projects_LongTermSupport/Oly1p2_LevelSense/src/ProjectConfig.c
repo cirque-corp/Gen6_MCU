@@ -546,35 +546,59 @@ compState_t CustomMeasGroupBckGndCompStateArray[CUSTOMMEAS_NUM_GROUP_INFO_SLOTS]
 
 uint32_t CustomMeasChannelNoiseArray[CUSTOMMEAS_MAX_NOISE_CHANNELS] = {0};
 
-typedef struct 
+typedef struct
 {
-	uint8_t AS_Button : 1;
-	uint8_t DS_Button : 1;
-	uint8_t Reserved: 6;
+	uint8_t measIndex;
+	uint8_t resultIndex;
+	int16_t threshold;
+} ElectrodeButtonConfig_t;
 
-} ButtonState_t;
-static ButtonState_t ButtonState = {0};
+static ElectrodeButtonConfig_t ElectrodeButtonConfigs[2] =
+{
+	{ // AS Button
+		.measIndex = 2,
+		.resultIndex = 11,
+		.threshold = 10000,
+	},
+	{ // DS Button
+		.measIndex = 2,
+		.resultIndex = 12,
+		.threshold = 10000,
+	},
+};
 
+static uint32_t ButtonState = 0;
 void CustomMeasEndOfFrameCallback(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
 {
     // User-defined end of frame processing can be added here
 
 	// button handling
-	int16_t ASButtonRawValue = pCustomMeasTaskInfo->pResultsArray[2].result[11];
-	int16_t DSButtonRawValue = pCustomMeasTaskInfo->pResultsArray[2].result[12];
-
-	int16_t threshold = 10000;
-	ButtonState_t oldState = ButtonState;
-	ButtonState.AS_Button = (ASButtonRawValue > threshold) ? 1 : 0;
-	ButtonState.DS_Button = (DSButtonRawValue > threshold) ? 1 : 0;
-	if (oldState.AS_Button != ButtonState.AS_Button)
+	uint32_t newButtonState = 0;
+	for(size_t i = 0; i < sizeof(ElectrodeButtonConfigs) / sizeof(ElectrodeButtonConfigs[0]); ++i)
 	{
-		DEBUG_PRINTF("AS_Button state changed: %d -> %d\n", oldState.AS_Button, ButtonState.AS_Button);
+		// process each electrode button config
+		ElectrodeButtonConfig_t* btnConfig = &ElectrodeButtonConfigs[i];
+		int16_t rawValue = pCustomMeasTaskInfo->pResultsArray[btnConfig->measIndex].result[btnConfig->resultIndex];
+		if (rawValue > btnConfig->threshold)
+		{
+			// handle button press
+			newButtonState |= (1 << i);
+		}
 	}
-	if (oldState.DS_Button != ButtonState.DS_Button)
+	if(newButtonState != ButtonState)
 	{
-		DEBUG_PRINTF("DS_Button state changed: %d -> %d\n", oldState.DS_Button, ButtonState.DS_Button);
+		// handle button state change
+		for(size_t i = 0; i < sizeof(ElectrodeButtonConfigs) / sizeof(ElectrodeButtonConfigs[0]); ++i)
+		{
+			bool wasPressed = (ButtonState & (1 << i)) != 0;
+			bool isPressed = (newButtonState & (1 << i)) != 0;
+			if(wasPressed != isPressed)
+			{
+				DEBUG_PRINTF("Button %d state changed: %d -> %d\n", i, wasPressed, isPressed);
+			}
+		}
 	}
+	ButtonState = newButtonState;
 
 }
 
