@@ -48,11 +48,7 @@ By default the scripts expect eSi-RISC tools under:
 
 `Tools/esi-risc/gnu/bin`
 
-Override using either:
-
-- `ESIRISC_DIR`
-
 ## Notes
 
-- This extraction is scoped to direct-build and standalone validation.
-- Post-build behavior is simplified for standalone use (artifact generation without FWUpdate packaging flow).
+- This is an extraction of Cirque's Core CustomMeas project and has been modified to become a direct-build and standalone       validation directed towards customers.
+- Post-build behavior is simplified for standalone use.
