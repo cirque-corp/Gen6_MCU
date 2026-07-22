@@ -403,7 +403,11 @@ function Compile-Sources {
 function Link-Objects {
     param([System.Collections.Generic.List[string]]$ObjectFiles)
 
-    $rspLines = $ObjectFiles | ForEach-Object { '"' + $_ + '"' }
+    # GCC response files on Windows treat backslashes as escapes inside quoted args.
+    # Normalize to forward slashes so object paths with spaces remain valid.
+    $rspLines = $ObjectFiles | ForEach-Object {
+        '"{0}"' -f ($_ -replace '\\', '/')
+    }
     Set-Content -Path $objRsp -Value $rspLines -Encoding Ascii
 
     $mapArg = '-Map={0}.map' -f $artifactBase

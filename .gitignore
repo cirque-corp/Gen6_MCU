@@ -6,6 +6,7 @@
 **/*.elf
 **/*.map
 **/*.hex
+**/*.bin
 **/*.dis
 **/*_ASIC_Verilog.hex
 **/*_Checksum.txt
