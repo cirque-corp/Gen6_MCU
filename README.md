@@ -6,7 +6,7 @@ This folder contains all files needed in order to build Cirque's Gen6 Cap-Sensin
 
 Before building for the first time, extract the required toolchain from the bundled archive using PowerShell:
 
-The PowerShell script is located at "Gen6_MCU-main\Tools\install-build-tools.ps1"
+The PowerShell script is located at "\Tools\install-build-tools.ps1"
 
 ```powershell
 .\Tools\install-build-tools.ps1
@@ -21,7 +21,7 @@ The archive is tracked with Git LFS, so a fresh clone should run `git lfs pull` 
 2. Run `build.bat build`.
 
 Project-specific build values are in `Projects_LongTermSupport/Oly1p2_CustomMeas/build-config.ps1`.
-When reusing the direct-build flow for another Oly1p2 project, copy this file and update:
+When reusing the direct-build flow for another Gen6 project, copy this file and update:
 
 - `ArtifactBase`
 - `VendorId`, `ProductId`, `VersionId`, `PcbId`
