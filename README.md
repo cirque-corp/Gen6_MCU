@@ -21,7 +21,7 @@ The archive is tracked with Git LFS, so a fresh clone should run `git lfs pull` 
 2. Run `build.bat build`.
 
 Project-specific build values are in `Projects_LongTermSupport/Oly1p2_CustomMeas/build-config.ps1`.
-When reusing the direct-build flow for another Gen6 project, copy this file and update:
+When making modifications for your custom project, we recommend changing the below values in order to better keep track of your changes:
 
 - `ArtifactBase`
 - `VendorId`, `ProductId`, `VersionId`, `PcbId`
