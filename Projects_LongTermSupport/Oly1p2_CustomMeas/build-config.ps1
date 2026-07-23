@@ -1,10 +1,10 @@
 @{
     # Copy this file to another Oly1p2 project and update only these project-specific values.
-    ArtifactBase = 'Cirque_Oly1p3_CustomMeas'
-    VendorId = '0x0488'
-    ProductId = '0x1015'
-    VersionId = '0x0015'
-    PcbId = '0x00'
+    ArtifactBase = 'Cirque_Oly1p3_CustomMeas'   # Name of the base project 
+    VendorId = '0x0488'                         # Vendor ID (VID) for Cirque Corporation
+    ProductId = '0x1015'                        # Product ID (PID) for Cirque CustomMeas 
+    VersionId = '0x0015'                        # Version ID == Firmware Version (ie 0x0015 == FW v0.15)
+    PcbId = '0x00'                              # PCB ID - typically not used, but can be tracked for hardware revisions
 
     PostBuild = @{
         ProjectName = 'Cirque_Oly1p3_CustomMeas'
