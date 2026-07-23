@@ -114,7 +114,7 @@ This extracts the eSi-RISC GNU toolchain into `Tools/esi-risc/`.
 
 ```bat
 cd Projects_LongTermSupport\Oly1p2_CustomMeas
-build.bat build
+.\build.bat build
 ```
 
 A successful build produces:
