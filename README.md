@@ -172,17 +172,6 @@ The fields most likely to need updating for a new design:
 | `VersionId` | Firmware version (e.g. `0x0100` = v1.0) |
 | `PcbId` | Optional hardware revision tag |
 
-Sensor and algorithm behaviour is controlled through the `CommonDefines`
-array.  Key defines in the reference project:
-
-| Define | Meaning |
-|---|---|
-| `AFE_OLYMPUS_VER=102` | Target silicon revision (Gen6 1p2) |
-| `ANYMEAS_AFE_TYPE=4` | AFE measurement type |
-| `ALL_IN_ONE_COMPILE=1` | Single-TU build mode required for this project |
-| `REAL_HW=1` | Targeting physical hardware (not simulation) |
-| `DEBUG_TRACING=1` | Enable UART debug output |
-
 Application-level customization starts in
 `Projects_LongTermSupport/Oly1p2_CustomMeas/src/ProjectConfig.c`, which
 wires the CRQ hardware-abstraction callbacks and initialises the CustomMeas
