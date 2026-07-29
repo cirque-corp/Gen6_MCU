@@ -169,8 +169,8 @@ The fields most likely to need updating for a new design:
 | Field | Purpose |
 |---|---|
 | `ArtifactBase` | Output file base name |
-| `VendorId` | USB Vendor ID (your company's VID) |
-| `ProductId` | USB Product ID |
+| `VendorId` | Vendor ID (your company's VID) |
+| `ProductId` | Product ID (ID specific to your project/product) |
 | `VersionId` | Firmware version (e.g. `0x0100` = v1.0) |
 | `PcbId` | Optional hardware revision tag |
 
