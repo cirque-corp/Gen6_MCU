@@ -86,7 +86,7 @@ measurement scheduling, and output signalling all run on-chip:
 | **Git + Git LFS** | Required to pull the toolchain archive |
 
 No additional software installation is required — the eSi-RISC GNU toolchain
-is bundled in `Tools/buildTools.zip`.
+and its required runtime DLLs are bundled in `Tools/buildTools.zip`.
 
 ---
 
@@ -109,6 +109,8 @@ Open a PowerShell terminal in the repo root and run:
 ```
 
 This extracts the eSi-RISC GNU toolchain into `Tools/esi-risc/`.
+If `buildTools.zip` is updated, rerun this command to refresh the extracted
+toolchain files.
 
 ### 3 — Build the CustomMeas firmware
 
@@ -190,6 +192,10 @@ targeting `esirisc-elf`.  After installation it lives at:
 Tools/esi-risc/gnu/bin/esirisc-elf-gcc.exe
 ```
 
+`build.bat` automatically configures the toolchain path for both compiler
+executables and internal GCC helper tools (`cc1`, `lto1`) so Eclipse/Cygwin is
+not required on customer machines.
+
 ---
 
 ## Notes
@@ -198,8 +204,7 @@ Tools/esi-risc/gnu/bin/esirisc-elf-gcc.exe
   adapted for standalone customer use.  Post-build steps are simplified
   compared to the full internal flow.
 - The bootloader binary (`Environment/Oly_1p2/Bootloader/Exports/bl_flash.bin`)
-  is a pre-built artifact tracked with Git LFS.  It must be present before
-  linking.  Run `git lfs pull` if it is missing.
+  must be present before linking.
 
 ---
 

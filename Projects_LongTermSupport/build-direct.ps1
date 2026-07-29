@@ -104,6 +104,44 @@ function Resolve-ConfiguredPath {
     return [System.IO.Path]::GetFullPath((Join-Path $ProjectDir $expanded))
 }
 
+function Convert-WindowsPathToCygwinPath {
+    param([string]$WindowsPath)
+
+    $fullPath = [System.IO.Path]::GetFullPath($WindowsPath)
+    if ($fullPath -notmatch '^[A-Za-z]:\\') {
+        throw "Cannot convert path to Cygwin format: $WindowsPath"
+    }
+
+    $drive = $fullPath.Substring(0, 1).ToLowerInvariant()
+    $rest = $fullPath.Substring(2).Replace('\', '/')
+    return "/cygdrive/$drive$rest"
+}
+
+function Get-ToolchainLibraryDirs {
+    param([string]$ToolchainBinPath)
+
+    $gnuRoot = [System.IO.Path]::GetFullPath((Join-Path $ToolchainBinPath '..'))
+    $libDirs = New-Object System.Collections.Generic.List[string]
+
+    $toolchainLibDir = Join-Path $gnuRoot 'esirisc-elf\lib'
+    if (Test-Path $toolchainLibDir) {
+        $libDirs.Add([System.IO.Path]::GetFullPath($toolchainLibDir))
+    }
+
+    $gccLibRoot = Join-Path $gnuRoot 'lib\gcc\esirisc-elf'
+    if (Test-Path $gccLibRoot) {
+        $versionDirs = Get-ChildItem -Path $gccLibRoot -Directory | Sort-Object Name -Descending
+        foreach ($dir in $versionDirs) {
+            if (Test-Path (Join-Path $dir.FullName 'libgcc.a')) {
+                $libDirs.Add([System.IO.Path]::GetFullPath($dir.FullName))
+                break
+            }
+        }
+    }
+
+    return $libDirs.ToArray()
+}
+
 function Normalize-HexValue {
     param(
         [string]$Name,
@@ -230,11 +268,23 @@ $mapPath = Join-Path $BuildDir ($artifactBase + '.map')
 $gccPath = Join-Path $ToolchainBin 'esirisc-elf-gcc.exe'
 $script:isDryRun = $Action -eq 'dry-run'
 
+# The bundled toolchain is Cygwin-based and gcc spawns internal tools (cc1/lto1)
+# using Unix-style prefixes; set this explicitly from the extracted toolchain path.
+$gccExecPrefixWin = [System.IO.Path]::GetFullPath((Join-Path $ToolchainBin '..\libexec\gcc'))
+$env:GCC_EXEC_PREFIX = (Convert-WindowsPathToCygwinPath -WindowsPath $gccExecPrefixWin).TrimEnd('/') + '/'
+
 $commonDefines = Convert-ToStringArray -Value $projectConfig.CommonDefines
 $includeDirs = Convert-ToStringArray -Value $projectConfig.IncludeDirs
 $compileArgs = Convert-ToStringArray -Value $projectConfig.CompileArgs
 $assemblerArgs = Convert-ToStringArray -Value $projectConfig.AssemblerArgs
 [string[]]$linkArgsBase = Convert-ToStringArray -Value $projectConfig.LinkArgsBase
+$toolchainLibDirs = Get-ToolchainLibraryDirs -ToolchainBinPath $ToolchainBin
+foreach ($libDir in $toolchainLibDirs) {
+    $linkArg = '-L' + $libDir
+    if ($linkArgsBase -notcontains $linkArg) {
+        $linkArgsBase += $linkArg
+    }
+}
 
 function Format-Command {
     param(
