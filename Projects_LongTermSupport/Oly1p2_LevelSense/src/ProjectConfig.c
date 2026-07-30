@@ -593,10 +593,23 @@ const size_t ElectrodeLEDConfigsSize = sizeof(ElectrodeLEDConfigs) / sizeof(Elec
 uint32_t ElectrodeLED_CurrentState = 0x0001;
 COMPILE_TIME_ASSERT(sizeof(ElectrodeLEDConfigs) / sizeof(ElectrodeLEDConfigs[0]) <= 32, ElectrodeLEDConfigs_must_not_exceed_32_for_ElectrodeLED_CurrentState);
 
+int16_t StudDetectValues[13] = {0};
+#define STUD_DETECT_THRESHOLD 375
+
+void UpdateStudDetectValues(int16_t* frameImage, int16_t* studDetectValues)
+{
+	// grab indexes that correspond to the stud detect values in the frame image
+	int indexes[13] = {1, 3, 5, 7, 9, 11, 13, 15, 16+1, 16+3, 16+5, 16+7, 16+9};
+	for(size_t i = 0; i < 13; ++i)
+	{
+		studDetectValues[i] = frameImage[indexes[i]];
+	}
+}
+
 void CustomMeasEndOfFrameCallback(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
 {
     // User-defined end of frame processing can be added here
-
+	UpdateStudDetectValues(pCustomMeasTaskInfo->pResultsArray[0].result, StudDetectValues);
 	// button handling
 	uint32_t newButtonState = 0;
 	for(size_t i = 0; i < sizeof(ElectrodeButtonConfigs) / sizeof(ElectrodeButtonConfigs[0]); ++i)
@@ -622,21 +635,29 @@ void CustomMeasEndOfFrameCallback(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
 				DEBUG_PRINTF("Button %d pressed\n", i);
 				const uint32_t numLeds = sizeof(ElectrodeLEDConfigs) / sizeof(ElectrodeLEDConfigs[0]);
 				const uint32_t ledMask = (1u << numLeds) - 1u;
-				if(i == 0)
+				if(i == 1)
 				{
-					// AS button: move LED left (wrap from LSB to MSB)
-					ElectrodeLED_CurrentState = ((ElectrodeLED_CurrentState >> 1) | (ElectrodeLED_CurrentState << (numLeds - 1))) & ledMask;
-				}
-				else if(i == 1)
-				{
-					// DS button: move LED right (wrap from MSB to LSB)
-					ElectrodeLED_CurrentState = ((ElectrodeLED_CurrentState << 1) | (ElectrodeLED_CurrentState >> (numLeds - 1))) & ledMask;
+					// DS button: force comp
+					CustomMeasPersistData.CustomMeasGroupInfoArray[0].CalConfig |= GROUP_CALCONFIG_FORCECAL; // Force compensation
+					DEBUG_PRINTF("Force compensation triggered for Group 0\n");
 				}
 				DEBUG_PRINTF("ElectrodeLED_CurrentState: 0x%08X\n", ElectrodeLED_CurrentState);
 			}
 		}
 	}
 	ButtonState = newButtonState;
+	// set electrode leds based on stud detect values
+	for(size_t i = 0; i < sizeof(StudDetectValues) / sizeof(StudDetectValues[0]); ++i)
+	{
+		if(StudDetectValues[i] > STUD_DETECT_THRESHOLD)
+		{
+			ElectrodeLED_CurrentState |= (1 << i);
+		}
+		else
+		{
+			ElectrodeLED_CurrentState &= ~(1 << i);
+		}
+	}
 
 }
 

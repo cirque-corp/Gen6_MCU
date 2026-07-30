@@ -11,7 +11,7 @@
   <GroupConfigs>
     <GroupConfig_Olympus1p1>
       <Mode>Self_V2V</Mode>
-      <CalibrationEnabled>false</CalibrationEnabled>
+      <CalibrationEnabled>true</CalibrationEnabled>
       <Calibration>SnapShot</Calibration>
       <FramesBetweenComps>750</FramesBetweenComps>
       <NegativeThreshold>-75</NegativeThreshold>
@@ -65,9 +65,9 @@
       <MeasConfig>
         <Enable>true</Enable>
         <GroupIndex>0</GroupIndex>
-        <ElectrodeStates>030704070407040704070407040704070404040404040404040404000000000000000000000000000000000101010101</ElectrodeStates>
-        <GlobalGain>3</GlobalGain>
-        <GlobalOffset>31</GlobalOffset>
+        <ElectrodeStates>060906090609060906090609060906090604060406040604060406000000000000000000000000000000000101010101</ElectrodeStates>
+        <GlobalGain>9</GlobalGain>
+        <GlobalOffset>0</GlobalOffset>
         <ChannelOffsetMultiplier>0</ChannelOffsetMultiplier>
         <ChannelOffsets>
           <byte>0</byte>
@@ -104,9 +104,9 @@
       <MeasConfig>
         <Enable>true</Enable>
         <GroupIndex>0</GroupIndex>
-        <ElectrodeStates>030404040404040404040404040404040407040704070407040704000000000000000000000000000000000101010101</ElectrodeStates>
-        <GlobalGain>3</GlobalGain>
-        <GlobalOffset>31</GlobalOffset>
+        <ElectrodeStates>060406040604060406040604060406040609060906090609060906000000000000000000000000000000000101010101</ElectrodeStates>
+        <GlobalGain>9</GlobalGain>
+        <GlobalOffset>0</GlobalOffset>
         <ChannelOffsetMultiplier>0</ChannelOffsetMultiplier>
         <ChannelOffsets>
           <byte>0</byte>
