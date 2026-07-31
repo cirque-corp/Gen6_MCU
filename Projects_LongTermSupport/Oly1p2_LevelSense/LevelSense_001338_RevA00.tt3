@@ -66,8 +66,8 @@
         <Enable>true</Enable>
         <GroupIndex>0</GroupIndex>
         <ElectrodeStates>060906090609060906090609060906090604060406040604060406000000000000000000000000000000000101010101</ElectrodeStates>
-        <GlobalGain>9</GlobalGain>
-        <GlobalOffset>0</GlobalOffset>
+        <GlobalGain>13</GlobalGain>
+        <GlobalOffset>-40</GlobalOffset>
         <ChannelOffsetMultiplier>0</ChannelOffsetMultiplier>
         <ChannelOffsets>
           <byte>0</byte>
@@ -89,7 +89,7 @@
         </ChannelOffsets>
         <ToggleFrequency>19</ToggleFrequency>
         <ApertureLength>39</ApertureLength>
-        <Waveform>0</Waveform>
+        <Waveform>2</Waveform>
         <ADCMask>43690</ADCMask>
       </MeasConfig>
       <NoiseConfig>
@@ -105,8 +105,8 @@
         <Enable>true</Enable>
         <GroupIndex>0</GroupIndex>
         <ElectrodeStates>060406040604060406040604060406040609060906090609060906000000000000000000000000000000000101010101</ElectrodeStates>
-        <GlobalGain>9</GlobalGain>
-        <GlobalOffset>0</GlobalOffset>
+        <GlobalGain>13</GlobalGain>
+        <GlobalOffset>-40</GlobalOffset>
         <ChannelOffsetMultiplier>0</ChannelOffsetMultiplier>
         <ChannelOffsets>
           <byte>0</byte>
@@ -128,7 +128,7 @@
         </ChannelOffsets>
         <ToggleFrequency>19</ToggleFrequency>
         <ApertureLength>39</ApertureLength>
-        <Waveform>0</Waveform>
+        <Waveform>2</Waveform>
         <ADCMask>682</ADCMask>
       </MeasConfig>
       <NoiseConfig>
@@ -144,7 +144,7 @@
         <Enable>true</Enable>
         <GroupIndex>1</GroupIndex>
         <ElectrodeStates>000000000000000000000000000000000000000000000000000000000000000000000000000000000000000707010101</ElectrodeStates>
-        <GlobalGain>13</GlobalGain>
+        <GlobalGain>16</GlobalGain>
         <GlobalOffset>0</GlobalOffset>
         <ChannelOffsetMultiplier>0</ChannelOffsetMultiplier>
         <ChannelOffsets>
@@ -167,7 +167,7 @@
         </ChannelOffsets>
         <ToggleFrequency>19</ToggleFrequency>
         <ApertureLength>0</ApertureLength>
-        <Waveform>0</Waveform>
+        <Waveform>1</Waveform>
         <ADCMask>6144</ADCMask>
       </MeasConfig>
       <NoiseConfig>

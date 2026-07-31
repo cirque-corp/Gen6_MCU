@@ -14,6 +14,7 @@
 #include "CustomMeas_Olympus.h"
 #include "CustomMeas_Olympus_AFEConfigData.h"
 #include "AfePwrMgmt_Olympus.h"
+#include "MultiSample_WaveformConfig.h"
 
 /******   Cirque APIs    ******/
 
@@ -594,7 +595,8 @@ uint32_t ElectrodeLED_CurrentState = 0x0001;
 COMPILE_TIME_ASSERT(sizeof(ElectrodeLEDConfigs) / sizeof(ElectrodeLEDConfigs[0]) <= 32, ElectrodeLEDConfigs_must_not_exceed_32_for_ElectrodeLED_CurrentState);
 
 int16_t StudDetectValues[13] = {0};
-#define STUD_DETECT_THRESHOLD 375
+#define STUD_DETECT_THRESHOLD 700
+#define STUD_DETECT_HYSTERESIS 100
 
 void UpdateStudDetectValues(int16_t* frameImage, int16_t* studDetectValues)
 {
@@ -649,13 +651,23 @@ void CustomMeasEndOfFrameCallback(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
 	// set electrode leds based on stud detect values
 	for(size_t i = 0; i < sizeof(StudDetectValues) / sizeof(StudDetectValues[0]); ++i)
 	{
-		if(StudDetectValues[i] > STUD_DETECT_THRESHOLD)
+		// Apply hysteresis to avoid LED chattering near threshold.
+		const uint32_t ledMask = (1u << i);
+		const bool wasOn = (ElectrodeLED_CurrentState & ledMask) != 0u;
+
+		if(wasOn)
 		{
-			ElectrodeLED_CurrentState |= (1 << i);
+			if(StudDetectValues[i] < (STUD_DETECT_THRESHOLD - STUD_DETECT_HYSTERESIS))
+			{
+				ElectrodeLED_CurrentState &= ~ledMask;
+			}
 		}
 		else
 		{
-			ElectrodeLED_CurrentState &= ~(1 << i);
+			if(StudDetectValues[i] > (STUD_DETECT_THRESHOLD + STUD_DETECT_HYSTERESIS))
+			{
+				ElectrodeLED_CurrentState |= ledMask;
+			}
 		}
 	}
 
@@ -684,7 +696,7 @@ CustomMeasTaskInfo_t CustomMeasTaskInfo =
     .pMeasEngine = &measEngineOlympus,
 	.pMeasEngineSet = &CustomMeasMeasEngineSet,
     .pMeasEngineDescriptor = &CustomMeasMeasEngineDescriptor,
-	.pWFandFilterData = &CustomMeasWFandFilterData,
+	.pWFandFilterData = &MultiSample_FilterAndWF,
 
 	.filterAndWaveformNeedsSetup = true,
     .frameTimeStampActive = false,
