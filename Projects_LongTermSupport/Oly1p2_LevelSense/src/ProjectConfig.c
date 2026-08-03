@@ -595,16 +595,31 @@ uint32_t ElectrodeLED_CurrentState = 0x0001;
 COMPILE_TIME_ASSERT(sizeof(ElectrodeLEDConfigs) / sizeof(ElectrodeLEDConfigs[0]) <= 32, ElectrodeLEDConfigs_must_not_exceed_32_for_ElectrodeLED_CurrentState);
 
 int16_t StudDetectValues[13] = {0};
+bool RecalibrationNeeded = false;
 #define STUD_DETECT_THRESHOLD 700
 #define STUD_DETECT_HYSTERESIS 100
+#define NEGATIVITY_SUM_THRESHOLD -6000
 
 void UpdateStudDetectValues(int16_t* frameImage, int16_t* studDetectValues)
 {
 	// grab indexes that correspond to the stud detect values in the frame image
-	int indexes[13] = {1, 3, 5, 7, 9, 11, 13, 15, 16+1, 16+3, 16+5, 16+7, 16+9};
+	static int indexes[13] = {1, 3, 5, 7, 9, 11, 13, 15, 16+1, 16+3, 16+5, 16+7, 16+9};
+	int32_t negativitySum = 0;
 	for(size_t i = 0; i < 13; ++i)
 	{
 		studDetectValues[i] = frameImage[indexes[i]];
+		if(studDetectValues[i] < 0)
+		{
+			negativitySum += studDetectValues[i];
+		}
+	}
+	if(negativitySum < NEGATIVITY_SUM_THRESHOLD)
+	{
+		RecalibrationNeeded = true;
+	}
+	else
+	{
+		RecalibrationNeeded = false;
 	}
 }
 
@@ -635,8 +650,6 @@ void CustomMeasEndOfFrameCallback(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
 			if(!wasPressed && isPressed)
 			{
 				DEBUG_PRINTF("Button %d pressed\n", i);
-				const uint32_t numLeds = sizeof(ElectrodeLEDConfigs) / sizeof(ElectrodeLEDConfigs[0]);
-				const uint32_t ledMask = (1u << numLeds) - 1u;
 				if(i == 1)
 				{
 					// DS button: force comp
@@ -669,6 +682,18 @@ void CustomMeasEndOfFrameCallback(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
 				ElectrodeLED_CurrentState |= ledMask;
 			}
 		}
+	}
+	if(RecalibrationNeeded)
+	{
+		ElectrodeLED_CurrentState |= (1u << 14); // turn on LIVE_WIRE_LED to show a calibration is needed
+	}
+	else
+	{
+		ElectrodeLED_CurrentState &= ~(1u << 14); // turn off LIVE_WIRE_LED to show a calibration is not needed
+	}
+	if(true)
+	{
+		ElectrodeLED_CurrentState |= (1u << 13); // turn on LOW_POWER_LED to show the system is active
 	}
 
 }
