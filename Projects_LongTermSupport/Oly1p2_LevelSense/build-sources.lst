@@ -26,6 +26,7 @@
 ..\..\Environment\Oly_1p2\Platform\TimerLib.c
 ..\..\Environment\Oly_1p2\Platform\UartLib.c
 ..\..\Environment\Oly_1p2\Platform\WatchDog_Olympus.c
+..\..\Environment\Oly_1p2\Platform\InactivityShutdown.c
 ..\..\Environment\Oly_1p2\Platform\ShutdownControl.c
 ..\..\Generic\Util\GenericRingBuffer\GenericRingBuffer.c
 ..\..\Generic\Util\ExtractionToContacts\ExtractionToContacts.c

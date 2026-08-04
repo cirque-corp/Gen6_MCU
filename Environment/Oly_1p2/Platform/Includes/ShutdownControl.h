@@ -9,6 +9,7 @@ extern "C" {
 
 void ShutdownControl_Init(void);
 void ShutdownControl_Process(void);
+void ShutdownControl_Shutdown(void);
 
 #endif // __SHUTDOWN_CONTROL_H__
 

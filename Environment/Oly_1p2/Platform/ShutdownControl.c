@@ -55,7 +55,15 @@ void ShutdownControl_Process(void)
         esi_interrupt_set_mask(esi_interrupt_get_mask() | (1u << VectorNumber_Vshutdown));
         return;
     }
+    ShutdownControl_Shutdown();
+}
+
+void ShutdownControl_Shutdown(void)
+{
+    uint32_t ldoReg;
+
     shtdHigh = true;
+    ldoReg = OLY_REG_READ(_SysController.LDO, A_SYS_LDO);
 
     // Clear any latched SHTD interrupt flag so it cannot confuse later bring-up.
     ldoReg |= A_SYS_LDO__SHTD_REQ_IRQ;

@@ -36,11 +36,14 @@
 #include "UpsetRecovery.h"
 #include "CustomMeas.h"
 #include "CustomMeas_Olympus.h"
+#include "InactivityShutdown.h"
 #include "Watchdog.h"
 #include "DebugPrintf.h"
 
 // debug
 #include "DebugGpio.h"
+
+#define INACTIVITY_SHUTDOWN_TIMEOUT_US (45u * 1000u * 1000u)
 
 extern CustomMeasTaskInfo_t CustomMeasTaskInfo;
 extern UpsetRecoveryChecksumRegionSet UpsetChecksumRegions;
@@ -129,12 +132,11 @@ int main()
 		UpsetRecovery_SetChecksum(UpsetRecovery_GenChecksum());
 	}
 
+	InactivityShutdown_Init(INACTIVITY_SHUTDOWN_TIMEOUT_US);
+
 	// Main Processing Loop
 	while (1)
 	{
-#if (SHTD_FEATURE_ENABLE == 1)
-		ShutdownControl_Process();
-#endif
 
         // Process CustomMeas task
 		CustomMeas_TaskProcess(&CustomMeasTaskInfo);
@@ -143,6 +145,8 @@ int main()
         //ExtAccessCmdInterface_ProcessCommand( &ExtAccessCmdInterface);
 
 		Config_ProcessCommands();
+
+		InactivityShutdown_Process();
 
 		// reset the watchdog
 		Watchdog_Kick();

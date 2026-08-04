@@ -33,7 +33,12 @@ const CRQ_HidHwFunctions_t * CONST_API Cirque_HidHw = &Cirque_HidHw_I2c;
 #include "CustomMeas_BckGndComp.h"
 #include "CustomMeas_TransientSuppression.h"
 #include "CustomMeas_PersistentStorage.h"
+#include "InactivityShutdown.h"
 #include "MeasurementConfigs_Load.h"
+
+#if (SHTD_FEATURE_ENABLE == 1)
+#include "ShutdownControl.h"
+#endif
 
 // debug
 #include "DebugGpio.h"
@@ -294,7 +299,7 @@ void Interrupts_Setup(void)
 		bl->ISR_register( VectorNumber_Vpwm1234, PwmTimerIsr1);	// low power timer
 		bl->ISR_register( VectorNumber_Vi2cSlave, I2cSlaveIsr);
 #if (SHTD_FEATURE_ENABLE == 1)
-		bl->ISR_register( VectorNumber_Vshutdown, ShutdownIsr);
+		// bl->ISR_register( VectorNumber_Vshutdown, ShutdownIsr);
 #endif
 		//bl->ISR_register( VectorNumber_Vshutdown,);
 		//bl->ISR_register( VectorNumber_Vps2c,);
@@ -337,7 +342,7 @@ void Interrupts_Setup(void)
 		(1 << VectorNumber_Vpwm1234) |			// low power timer
 		(1 << VectorNumber_Vi2cSlave) |
 #if (SHTD_FEATURE_ENABLE == 1)
-		(1 << VectorNumber_Vshutdown) |
+		// (1 << VectorNumber_Vshutdown) |
 #endif
 		//(1 << VectorNumber_Vps2c) |
 		//(1 << VectorNumber_Vps2h) |
@@ -628,11 +633,26 @@ void UpdateStudDetectValues(int16_t* frameImage, int16_t* studDetectValues)
 	}
 }
 
+static bool WakeButtonState = false;
+void CheckWakeButton()
+{
+    // get wakebuttonState from ldo register
+    uint32_t ldoReg = OLY_REG_READ(_SysController.LDO, A_SYS_LDO);
+    bool newWakeButtonState = ((ldoReg & A_SYS_LDO__SHTD_REQ) != 0u);
+    if (WakeButtonState != newWakeButtonState)
+    {
+        InactivityShutdown_NotifyActivity();
+    }
+    WakeButtonState = newWakeButtonState;
+}
+
 void CustomMeasEndOfFrameCallback(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
 {
     // User-defined end of frame processing can be added here
 	UpdateStudDetectValues(pCustomMeasTaskInfo->pResultsArray[0].result, StudDetectValues);
 	// button handling
+    CheckWakeButton();
+	// electrode button handling
 	uint32_t newButtonState = 0;
 	for(size_t i = 0; i < sizeof(ElectrodeButtonConfigs) / sizeof(ElectrodeButtonConfigs[0]); ++i)
 	{
@@ -654,7 +674,14 @@ void CustomMeasEndOfFrameCallback(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
 			bool isPressed = (newButtonState & (1 << i)) != 0;
 			if(!wasPressed && isPressed)
 			{
+				InactivityShutdown_NotifyActivity();
 				DEBUG_PRINTF("Button %d pressed\n", i);
+				if(i == 0)
+				{
+					// AS button: shutdown
+					DEBUG_PRINTF("Shutdown triggered by AS button\n");
+					ShutdownControl_Shutdown();
+				}
 				if(i == 1)
 				{
 					// DS button: force comp
