@@ -26,6 +26,10 @@
 #include "Isr.h"
 #include "ProjectConfig.h"
 
+#if (SHTD_FEATURE_ENABLE == 1)
+#include "ShutdownControl.h"
+#endif
+
 #include "GpioIsrManager.h"
 #include "PowerLib.h"
 #include "CRQ_HostDataReadyApi_Gpio.h"
@@ -86,6 +90,10 @@ int main()
     PowerManager_Init(200000, (Config_PowerManagement_NonPersist_t *)GlobalConfig_RO.power.configDataHeader.nonPersistData);
     PowerManager_SuspendLowPowerUntil(0);
 
+#if (SHTD_FEATURE_ENABLE == 1)
+	ShutdownControl_Init();
+#endif
+
     // power up the AFE, get the electrodes in a known state
     AfePwrMgmt_SetPower_Olympus( NULL, AfePwrMgmtStatus_Ready );
     MeasEngine_Olympus_Init(CustomMeasTaskInfo.pMeasEngine, CustomMeasTaskInfo.pWFandFilterData);
@@ -124,6 +132,10 @@ int main()
 	// Main Processing Loop
 	while (1)
 	{
+#if (SHTD_FEATURE_ENABLE == 1)
+		ShutdownControl_Process();
+#endif
+
         // Process CustomMeas task
 		CustomMeas_TaskProcess(&CustomMeasTaskInfo);
 

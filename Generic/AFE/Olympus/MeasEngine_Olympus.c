@@ -70,7 +70,7 @@ static void WriteShiftContents(ESelShiftRegs_t *shiftRegs)
     OLY_REG_WRITE(_AFE.E_SEL_SHIFT[5], A_AFE_E_SEL_SHIFT5, shiftRegs->SHIFT[5]);
 }
 
-static void SetupElectrodesForIdle(void)
+void MeasEngine_Olympus_SetupElectrodesForIdle(void)
 {
     ESelUnion_t eSel;
     uint16_t E_SEL_MASK[3];
@@ -108,7 +108,7 @@ void MeasEngine_Olympus_ISR( void )
 
     // Clear interrupt
     OLY_REG_WRITE( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL, OLY_REG_READ( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL ) );
-    SetupElectrodesForIdle();
+    MeasEngine_Olympus_SetupElectrodesForIdle();
 
     // Set status now in-case the callback kicks off another measurement cycle
     IsrContext->status = MeasEngineStatus_Inactive;

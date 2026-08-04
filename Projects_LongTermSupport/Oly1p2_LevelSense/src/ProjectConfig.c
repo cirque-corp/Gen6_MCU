@@ -293,6 +293,9 @@ void Interrupts_Setup(void)
 		//bl->ISR_register( VectorNumber_Vpwm0, PwmTimerIsr0);
 		bl->ISR_register( VectorNumber_Vpwm1234, PwmTimerIsr1);	// low power timer
 		bl->ISR_register( VectorNumber_Vi2cSlave, I2cSlaveIsr);
+#if (SHTD_FEATURE_ENABLE == 1)
+		bl->ISR_register( VectorNumber_Vshutdown, ShutdownIsr);
+#endif
 		//bl->ISR_register( VectorNumber_Vshutdown,);
 		//bl->ISR_register( VectorNumber_Vps2c,);
 		//bl->ISR_register( VectorNumber_Vps2h,);
@@ -333,7 +336,9 @@ void Interrupts_Setup(void)
 		//(1 << VectorNumber_Vpwm0) |
 		(1 << VectorNumber_Vpwm1234) |			// low power timer
 		(1 << VectorNumber_Vi2cSlave) |
-		//(1 << VectorNumber_Vshutdown) |
+#if (SHTD_FEATURE_ENABLE == 1)
+		(1 << VectorNumber_Vshutdown) |
+#endif
 		//(1 << VectorNumber_Vps2c) |
 		//(1 << VectorNumber_Vps2h) |
 		//(1 << VectorNumber_Vi2cMaster) |

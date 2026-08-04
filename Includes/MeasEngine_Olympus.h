@@ -415,4 +415,11 @@ extern MeasEngineInterface MeasEngineInterface_Olympus;
 /** Olympus ISR handler for MeasMachine */
 void MeasEngine_Olympus_ISR(void);
 
+/**
+ * Put Olympus electrodes into the idle grounded state used after measurements.
+ * This can be reused by power-management/shutdown flows that need the same
+ * known-safe electrode state.
+ */
+void MeasEngine_Olympus_SetupElectrodesForIdle(void);
+
 #endif //_MEAS_MACHINE__OLYMPUS_H_
