@@ -646,6 +646,10 @@ void CheckWakeButton()
     WakeButtonState = newWakeButtonState;
 }
 
+void ProcessElectrodeButtons(Olympus_MeasurementResult_t *pResultsArray);
+
+void SetElectrodeLeds();
+
 void CustomMeasEndOfFrameCallback(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
 {
     // User-defined end of frame processing can be added here
@@ -653,81 +657,89 @@ void CustomMeasEndOfFrameCallback(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
 	// button handling
     CheckWakeButton();
 	// electrode button handling
-	uint32_t newButtonState = 0;
-	for(size_t i = 0; i < sizeof(ElectrodeButtonConfigs) / sizeof(ElectrodeButtonConfigs[0]); ++i)
-	{
-		// process each electrode button config
-		ElectrodeButtonConfig_t* btnConfig = &ElectrodeButtonConfigs[i];
-		int16_t rawValue = pCustomMeasTaskInfo->pResultsArray[btnConfig->measIndex].result[btnConfig->resultIndex];
-		if (rawValue > btnConfig->threshold)
-		{
-			// handle button press
-			newButtonState |= (1 << i);
-		}
-	}
-	if(newButtonState != ButtonState)
-	{
-		// handle button state change - only act on press events
-		for(size_t i = 0; i < sizeof(ElectrodeButtonConfigs) / sizeof(ElectrodeButtonConfigs[0]); ++i)
-		{
-			bool wasPressed = (ButtonState & (1 << i)) != 0;
-			bool isPressed = (newButtonState & (1 << i)) != 0;
-			if(!wasPressed && isPressed)
-			{
-				InactivityShutdown_NotifyActivity();
-				DEBUG_PRINTF("Button %d pressed\n", i);
-				if(i == 0)
-				{
-					// AS button: shutdown
-					DEBUG_PRINTF("Shutdown triggered by AS button\n");
-					ShutdownControl_Shutdown();
-				}
-				if(i == 1)
-				{
-					// DS button: force comp
-					CustomMeasPersistData.CustomMeasGroupInfoArray[0].CalConfig |= GROUP_CALCONFIG_FORCECAL; // Force compensation
-					DEBUG_PRINTF("Force compensation triggered for Group 0\n");
-				}
-				DEBUG_PRINTF("ElectrodeLED_CurrentState: 0x%08X\n", ElectrodeLED_CurrentState);
-			}
-		}
-	}
-	ButtonState = newButtonState;
-	// set electrode leds based on stud detect values
-	for(size_t i = 0; i < sizeof(StudDetectValues) / sizeof(StudDetectValues[0]); ++i)
-	{
-		// Apply hysteresis to avoid LED chattering near threshold.
-		const uint32_t ledMask = (1u << i);
-		const bool wasOn = (ElectrodeLED_CurrentState & ledMask) != 0u;
+    ProcessElectrodeButtons(pCustomMeasTaskInfo->pResultsArray);
+    SetElectrodeLeds();
+}
 
-		if(wasOn)
-		{
-			if(StudDetectValues[i] < (STUD_DETECT_THRESHOLD - STUD_DETECT_HYSTERESIS))
-			{
-				ElectrodeLED_CurrentState &= ~ledMask;
-			}
-		}
-		else
-		{
-			if(StudDetectValues[i] > (STUD_DETECT_THRESHOLD + STUD_DETECT_HYSTERESIS))
-			{
-				ElectrodeLED_CurrentState |= ledMask;
-			}
-		}
-	}
-	if(RecalibrationNeeded)
-	{
-		ElectrodeLED_CurrentState |= (1u << 14); // turn on LIVE_WIRE_LED to show a calibration is needed
-	}
-	else
-	{
-		ElectrodeLED_CurrentState &= ~(1u << 14); // turn off LIVE_WIRE_LED to show a calibration is not needed
-	}
-	if(true)
-	{
-		ElectrodeLED_CurrentState |= (1u << 13); // turn on LOW_POWER_LED to show the system is active
-	}
+void SetElectrodeLeds()
+{
+    // set electrode leds based on stud detect values
+    for (size_t i = 0; i < sizeof(StudDetectValues) / sizeof(StudDetectValues[0]); ++i)
+    {
+        // Apply hysteresis to avoid LED chattering near threshold.
+        const uint32_t ledMask = (1u << i);
+        const bool wasOn = (ElectrodeLED_CurrentState & ledMask) != 0u;
 
+        if (wasOn)
+        {
+            if (StudDetectValues[i] < (STUD_DETECT_THRESHOLD - STUD_DETECT_HYSTERESIS))
+            {
+                ElectrodeLED_CurrentState &= ~ledMask;
+            }
+        }
+        else
+        {
+            if (StudDetectValues[i] > (STUD_DETECT_THRESHOLD + STUD_DETECT_HYSTERESIS))
+            {
+                ElectrodeLED_CurrentState |= ledMask;
+            }
+        }
+    }
+    if (RecalibrationNeeded)
+    {
+        ElectrodeLED_CurrentState |= (1u << 14); // turn on LIVE_WIRE_LED to show a calibration is needed
+    }
+    else
+    {
+        ElectrodeLED_CurrentState &= ~(1u << 14); // turn off LIVE_WIRE_LED to show a calibration is not needed
+    }
+    if (true)
+    {
+        ElectrodeLED_CurrentState |= (1u << 13); // turn on LOW_POWER_LED to show the system is active
+    }
+}
+
+void ProcessElectrodeButtons(Olympus_MeasurementResult_t *pResultsArray)
+{
+    uint32_t newButtonState = 0;
+    for (size_t i = 0; i < sizeof(ElectrodeButtonConfigs) / sizeof(ElectrodeButtonConfigs[0]); ++i)
+    {
+        // process each electrode button config
+        ElectrodeButtonConfig_t *btnConfig = &ElectrodeButtonConfigs[i];
+        int16_t rawValue = pResultsArray[btnConfig->measIndex].result[btnConfig->resultIndex];
+        if (rawValue > btnConfig->threshold)
+        {
+            // handle button press
+            newButtonState |= (1 << i);
+        }
+    }
+    if (newButtonState != ButtonState)
+    {
+        // handle button state change - only act on press events
+        for (size_t i = 0; i < sizeof(ElectrodeButtonConfigs) / sizeof(ElectrodeButtonConfigs[0]); ++i)
+        {
+            bool wasPressed = (ButtonState & (1 << i)) != 0;
+            bool isPressed = (newButtonState & (1 << i)) != 0;
+            if (!wasPressed && isPressed)
+            {
+                InactivityShutdown_NotifyActivity();
+                DEBUG_PRINTF("Button %d pressed\n", i);
+                if (i == 0)
+                {
+                    // AS button: shutdown
+                    DEBUG_PRINTF("Shutdown triggered by AS button\n");
+                    ShutdownControl_Shutdown();
+                }
+                if (i == 1)
+                {
+                    // DS button: force calibration
+                    CustomMeasPersistData.CustomMeasGroupInfoArray[0].CalConfig |= GROUP_CALCONFIG_FORCECAL; // Force compensation
+                    DEBUG_PRINTF("Force compensation triggered for Group 0\n");
+                }
+            }
+        }
+    }
+    ButtonState = newButtonState;
 }
 
 CustomMeasTaskInfo_t CustomMeasTaskInfo =
