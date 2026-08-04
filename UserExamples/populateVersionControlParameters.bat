@@ -37,7 +37,7 @@ IF %ERRORLEVEL%==0 (
 )
 
 rem Check if this is an svn repo
-if %svnCmdExists% EQU 1 (
+if "%svnCmdExists%"=="1" (
     svn info > nul 2>&1
     if !ERRORLEVEL! EQU 0 (
         rem echo SVN Repo Valid
@@ -47,7 +47,7 @@ if %svnCmdExists% EQU 1 (
 )
 
 rem Check if this is a git repo
-if %gitCmdExists% EQU 1 (
+if "%gitCmdExists%"=="1" (
     git status --short > nul 2>&1
     if !ERRORLEVEL! EQU 0 (
         rem echo Git Repo Valid
@@ -56,12 +56,12 @@ if %gitCmdExists% EQU 1 (
     )
 )
 
-if %svnRepoValid% EQU 0 (
-    if %gitRepoValid% EQU 0 (
-        if %svnCmdExists% EQU 0 (
+if "%svnRepoValid%"=="0" (
+    if "%gitRepoValid%"=="0" (
+        if "%svnCmdExists%"=="0" (
             echo Command 'svn' is not found. Please install and add to PATH variable.
         )
-        if %gitCmdExists% EQU 0 (
+        if "%gitCmdExists%"=="0" (
             echo Command 'git' is not found. Please install and add to PATH variable.
         )
         echo Error: Not an SVN or GIT repo!
@@ -70,8 +70,8 @@ if %svnRepoValid% EQU 0 (
     )
 )
 
-if %svnRepoValid% EQU 1 (goto :GetInfoFromSVN)
-if %gitRepoValid% EQU 1 (goto :GetInfoFromGit)
+if "%svnRepoValid%"=="1" goto :GetInfoFromSVN
+if "%gitRepoValid%"=="1" goto :GetInfoFromGit
 
 
 :GetInfoFromSVN
@@ -104,7 +104,7 @@ FOR /F "tokens=* USEBACKQ" %%a IN (`svn status -q`) DO (
     )
 )
 
-cd %previousDir%
+cd /d "%previousDir%"
 
 rem If no SVN info was retrieved, return an error
 IF "%versionControlID%"=="" (
@@ -161,7 +161,7 @@ IF %ERRORLEVEL% EQU 0 (
 )
 
 
-cd %previousDir%
+cd /d "%previousDir%"
 goto :BackupValues
 
 
