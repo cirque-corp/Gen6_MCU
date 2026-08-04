@@ -30,6 +30,20 @@ Optional commands:
 - `build.bat dry-run`
 - `build.bat clean`
 - `build.bat rebuild`
+- `build.bat sync-intellisense`
+
+### IntelliSense Defines
+
+Direct-build projects now generate VS Code C/C++ IntelliSense settings from each project's
+`build-config.ps1`.
+
+- Generated file: `.vscode/c_cpp_properties.json`
+- Source values: `CommonDefines`, `IncludeDirs`, and `ENV_*` IDs derived from each project's
+	`VendorId`, `ProductId`, `VersionId`, and `PcbId`
+- Refresh behavior: `build.bat build` and `build.bat rebuild` automatically run the sync step
+
+In VS Code, choose the matching C/C++ configuration name for the project you are editing
+(for example `Oly1p2_CustomMeas` or `Oly1p2_LevelSense`).
 - `build.bat sources`
 
 ### Building in VS Code

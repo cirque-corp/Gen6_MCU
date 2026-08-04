@@ -31,6 +31,7 @@ call :setToolPaths || exit /b 1
 if /i "%ACTION%"=="build" goto build
 if /i "%ACTION%"=="rebuild" goto rebuild
 if /i "%ACTION%"=="clean" goto clean
+if /i "%ACTION%"=="sync-intellisense" goto syncintellisense
 if /i "%ACTION%"=="sources" goto sources
 if /i "%ACTION%"=="dry-run" goto dryrun
 if /i "%ACTION%"=="help" goto help
@@ -40,16 +41,24 @@ echo.
 goto help
 
 :build
+call :syncIntelliSense
+if not %ERRORLEVEL%==0 exit /b %ERRORLEVEL%
 echo Using eSi-RISC bin: %ESIRISC_BIN%
 call :invokeDriver build
 exit /b %ERRORLEVEL%
 
 :rebuild
+call :syncIntelliSense
+if not %ERRORLEVEL%==0 exit /b %ERRORLEVEL%
 call :invokeDriver rebuild
 exit /b %ERRORLEVEL%
 
 :clean
 call :invokeDriver clean
+exit /b %ERRORLEVEL%
+
+:syncintellisense
+call :syncIntelliSense
 exit /b %ERRORLEVEL%
 
 :sources
@@ -62,14 +71,26 @@ call :invokeDriver dry-run
 exit /b %ERRORLEVEL%
 
 :help
-echo Usage: build.bat [build^|rebuild^|clean^|sources^|dry-run^|help]
+echo Usage: build.bat [build^|rebuild^|clean^|sync-intellisense^|sources^|dry-run^|help]
 echo.
 echo build    - Compile and link Oly1p2_CustomMeas directly with the eSi-RISC tools.
 echo rebuild  - Clean the local output directory, then build again.
 echo clean    - Remove generated direct-build outputs from Debug.
+echo sync-intellisense - Refresh VS Code C/C++ IntelliSense config from build-config.ps1 values.
 echo sources  - Print the checked-in source manifest used by the direct build.
 echo dry-run  - Print the commands the direct build would execute.
 exit /b 0
+
+:syncIntelliSense
+powershell -NoProfile -ExecutionPolicy Bypass -File "%BUILD_DRIVER%" ^
+    -Action "sync-intellisense" ^
+    -ProjectDir "%PROJECT_DIR%" ^
+    -BuildDir "%BUILD_DIR%" ^
+    -RepoRoot "%REPO_ROOT%" ^
+    -ToolchainBin "%ESIRISC_BIN%" ^
+    -SourceManifest "%SOURCE_MANIFEST%" ^
+    -BuildConfig "%BUILD_CONFIG%"
+exit /b %ERRORLEVEL%
 
 :setToolPaths
 if not defined ESIRISC_DIR (
