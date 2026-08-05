@@ -10,6 +10,7 @@ set "BUILD_DIR=%PROJECT_DIR%\Debug"
 set "BUILD_DRIVER=%REPO_ROOT%\Projects_LongTermSupport\build-direct.ps1"
 set "SOURCE_MANIFEST=%PROJECT_DIR%\build-sources.lst"
 set "BUILD_CONFIG=%PROJECT_DIR%\build-config.ps1"
+set "BL_HEADER_TOOL=%REPO_ROOT%\Tools\Software\BootloaderHeaderPostProcessor\Release\BootloaderHeaderPostProcessor.exe"
 
 if not exist "%BUILD_DRIVER%" (
     echo Expected build driver was not found: "%BUILD_DRIVER%"
@@ -41,17 +42,23 @@ echo.
 goto help
 
 :build
+call :checkBuildDependencies || exit /b 1
 call :syncIntelliSense
 if not %ERRORLEVEL%==0 exit /b %ERRORLEVEL%
 echo Using eSi-RISC bin: %ESIRISC_BIN%
 call :invokeDriver build
-exit /b %ERRORLEVEL%
+set "BUILD_RC=%ERRORLEVEL%"
+call :reportBuildSummary build %BUILD_RC%
+exit /b %BUILD_RC%
 
 :rebuild
+call :checkBuildDependencies || exit /b 1
 call :syncIntelliSense
 if not %ERRORLEVEL%==0 exit /b %ERRORLEVEL%
 call :invokeDriver rebuild
-exit /b %ERRORLEVEL%
+set "BUILD_RC=%ERRORLEVEL%"
+call :reportBuildSummary rebuild %BUILD_RC%
+exit /b %BUILD_RC%
 
 :clean
 call :invokeDriver clean
@@ -118,6 +125,51 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "%BUILD_DRIVER%" ^
     -SourceManifest "%SOURCE_MANIFEST%" ^
     -BuildConfig "%BUILD_CONFIG%"
 exit /b %ERRORLEVEL%
+
+:checkBuildDependencies
+if not exist "%BL_HEADER_TOOL%" (
+    echo Missing required build tool: "%BL_HEADER_TOOL%"
+    echo.
+    echo To install or restore build tools, run:
+    echo   powershell -NoProfile -ExecutionPolicy Bypass -File "%REPO_ROOT%\Tools\install-build-tools.ps1"
+    exit /b 1
+)
+exit /b 0
+
+:reportBuildSummary
+setlocal EnableDelayedExpansion
+set "BUILD_ACTION=%~1"
+set "BUILD_RC=%~2"
+
+echo.
+echo ==================== Build Summary ====================
+echo Action: %BUILD_ACTION%
+if "%BUILD_RC%"=="0" (
+    echo Result: SUCCESS
+) else (
+    echo Result: FAILED (exit code %BUILD_RC%)
+)
+echo.
+echo Artifacts under "%BUILD_DIR%":
+call :printMatches "%BUILD_DIR%\*.elf" "ELF"
+call :printMatches "%BUILD_DIR%\*+BL.hex" "+BL_HEX"
+call :printMatches "%BUILD_DIR%\*-BL.hex" "-BL_HEX"
+echo =======================================================
+
+endlocal
+exit /b 0
+
+:printMatches
+setlocal EnableDelayedExpansion
+set "FOUND=0"
+for /f "delims=" %%F in ('dir /b /a:-d "%~1" 2^>nul') do (
+    if "!FOUND!"=="0" echo   %~2:
+    set "FOUND=1"
+    echo     %%~fF
+)
+if "!FOUND!"=="0" echo   %~2: (none)
+endlocal
+exit /b 0
 
 :normalizePath
 set "%~2=%~f1"
