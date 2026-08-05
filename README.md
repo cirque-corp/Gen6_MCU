@@ -159,6 +159,35 @@ Open the repo root folder in VS Code.  Build tasks are pre-configured in
 
 ---
 
+## Copying a Project
+
+Use `copyProject.ps1` from the repository root to clone an existing Oly1p2
+project under `Projects_LongTermSupport` and apply project-name renames.
+
+Syntax:
+
+```powershell
+.\copyProject.ps1 <SourceProjectName> <DestinationProjectName> [-Force]
+```
+
+Example:
+
+```powershell
+.\copyProject.ps1 Oly1p2_CustomMeas Oly1p2_SampleProject
+```
+
+Notes:
+
+- If the destination folder already exists, the script stops unless you pass
+  `-Force`.
+- Generated `Debug` outputs are intentionally not copied.
+- The script resets `VendorId`, `ProductId`, and `VersionId` to `0x0000` in
+  the copied project's `build-config.ps1`.
+- After copy, set `VendorId`, `ProductId`, and `VersionId` (plus any other
+  project metadata) before building.
+
+---
+
 ## Customizing for Your Project
 
 All project-specific settings live in

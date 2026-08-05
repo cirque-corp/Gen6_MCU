@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('build', 'rebuild', 'clean', 'sources', 'dry-run')]
+    [ValidateSet('build', 'rebuild', 'clean', 'sources', 'dry-run', 'sync-intellisense')]
     [string]$Action = 'build',
     [Parameter(Mandatory = $true)]
     [string]$ProjectDir,
@@ -167,6 +167,191 @@ function Normalize-HexValue {
     }
 
     return ('0x{0}' -f $text.PadLeft($Digits, '0').ToUpperInvariant())
+}
+
+function Expand-ConfigTokensForContext {
+    param(
+        [string]$Value,
+        [string]$ProjectDirPath,
+        [string]$BuildDirPath,
+        [string]$RepoRootPath
+    )
+
+    if ([string]::IsNullOrWhiteSpace($Value)) {
+        return $Value
+    }
+
+    return $Value.Replace('{ProjectDir}', $ProjectDirPath).Replace('{BuildDir}', $BuildDirPath).Replace('{RepoRoot}', $RepoRootPath)
+}
+
+function Resolve-ConfiguredPathForContext {
+    param(
+        [string]$ConfiguredPath,
+        [string]$ProjectDirPath,
+        [string]$BuildDirPath,
+        [string]$RepoRootPath
+    )
+
+    if ([string]::IsNullOrWhiteSpace($ConfiguredPath)) {
+        throw 'Configured include path was empty.'
+    }
+
+    $expanded = Expand-ConfigTokensForContext -Value $ConfiguredPath -ProjectDirPath $ProjectDirPath -BuildDirPath $BuildDirPath -RepoRootPath $RepoRootPath
+    if ([System.IO.Path]::IsPathRooted($expanded)) {
+        return [System.IO.Path]::GetFullPath($expanded)
+    }
+
+    return [System.IO.Path]::GetFullPath((Join-Path $ProjectDirPath $expanded))
+}
+
+function Get-DirectBuildProjects {
+    $projectsRoot = Join-Path $RepoRoot 'Projects_LongTermSupport'
+    if (-not (Test-Path $projectsRoot)) {
+        return @()
+    }
+
+    return Get-ChildItem -Path $projectsRoot -Directory |
+        Where-Object {
+            (Test-Path (Join-Path $_.FullName 'build.bat')) -and
+            (Test-Path (Join-Path $_.FullName 'build-config.ps1'))
+        } |
+        ForEach-Object {
+            [PSCustomObject]@{
+                Name        = $_.Name
+                ProjectDir  = $_.FullName
+                BuildDir    = Join-Path $_.FullName 'Debug'
+                BuildConfig = Join-Path $_.FullName 'build-config.ps1'
+            }
+        }
+}
+
+function Load-BuildConfigForContext {
+    param(
+        [string]$ProjectDirPath,
+        [string]$BuildDirPath,
+        [string]$BuildConfigPath
+    )
+
+    if (-not (Test-Path $BuildConfigPath)) {
+        throw "Build config file was not found: $BuildConfigPath"
+    }
+
+    $config = & $BuildConfigPath
+    if ($null -eq $config) {
+        throw "Build config did not return any data: $BuildConfigPath"
+    }
+
+    $vendorId = Normalize-HexValue -Name 'VendorId' -Value (Get-ConfigProperty -Config $config -Name 'VendorId') -Digits 4
+    $productId = Normalize-HexValue -Name 'ProductId' -Value (Get-ConfigProperty -Config $config -Name 'ProductId') -Digits 4
+    $versionId = Normalize-HexValue -Name 'VersionId' -Value (Get-ConfigProperty -Config $config -Name 'VersionId') -Digits 4
+    $pcbId = Normalize-HexValue -Name 'PcbId' -Value (Get-ConfigProperty -Config $config -Name 'PcbId') -Digits 2
+
+    $configuredDefines = Convert-ToStringArray -Value (Get-ConfigProperty -Config $config -Name 'CommonDefines' -DefaultValue @())
+    $configuredDefines = $configuredDefines | Where-Object {
+        $_ -and $_ -notmatch '^-DENV_(VENDOR_ID|PRODUCT_ID|VERSION_ID|ENV_PCB_ID|PCB_ID)='
+    }
+
+    $defaultIncludeDirs = @(
+        (Join-Path $ProjectDirPath 'src'),
+        $BuildDirPath,
+        (Join-Path $RepoRoot 'Environment\Oly_1p2\Platform\Includes'),
+        (Join-Path $RepoRoot 'Includes'),
+        (Join-Path $RepoRoot 'Bootloader'),
+        (Join-Path $RepoRoot 'UserExamples\Firmware\Includes'),
+        (Join-Path $RepoRoot 'Generic\Plugins')
+    )
+
+    $configuredIncludeDirs = Convert-ToStringArray -Value (Get-ConfigProperty -Config $config -Name 'IncludeDirs' -DefaultValue $defaultIncludeDirs)
+    $resolvedIncludeDirs = $configuredIncludeDirs |
+        ForEach-Object {
+            Resolve-ConfiguredPathForContext -ConfiguredPath $_ -ProjectDirPath $ProjectDirPath -BuildDirPath $BuildDirPath -RepoRootPath $RepoRoot
+        } |
+        Select-Object -Unique
+
+    return @{
+        VendorId      = $vendorId
+        ProductId     = $productId
+        VersionId     = $versionId
+        PcbId         = $pcbId
+        CommonDefines = $configuredDefines
+        IncludeDirs   = $resolvedIncludeDirs
+    }
+}
+
+function Convert-DefineToIntelliSense {
+    param([string]$Define)
+
+    if ([string]::IsNullOrWhiteSpace($Define)) {
+        return $null
+    }
+
+    if ($Define.StartsWith('-D')) {
+        return $Define.Substring(2)
+    }
+
+    if ($Define.StartsWith('/D')) {
+        return $Define.Substring(2)
+    }
+
+    return $Define
+}
+
+function Sync-IntelliSenseConfig {
+    $projects = Get-DirectBuildProjects | Sort-Object Name
+    if ($null -eq $projects -or $projects.Count -eq 0) {
+        throw 'No direct-build projects with build.bat and build-config.ps1 were found under Projects_LongTermSupport.'
+    }
+
+    $compilerPath = Join-Path $ToolchainBin 'esirisc-elf-gcc.exe'
+    $configurations = New-Object System.Collections.Generic.List[object]
+
+    foreach ($project in $projects) {
+        $projectConfigValues = Load-BuildConfigForContext -ProjectDirPath $project.ProjectDir -BuildDirPath $project.BuildDir -BuildConfigPath $project.BuildConfig
+
+        $defines = New-Object System.Collections.Generic.List[string]
+        foreach ($define in (Convert-ToStringArray -Value $projectConfigValues.CommonDefines)) {
+            $normalizedDefine = Convert-DefineToIntelliSense -Define $define
+            if (-not [string]::IsNullOrWhiteSpace($normalizedDefine)) {
+                $defines.Add($normalizedDefine)
+            }
+        }
+
+        $defines.Add('ENV_VENDOR_ID=' + $projectConfigValues.VendorId)
+        $defines.Add('ENV_PRODUCT_ID=' + $projectConfigValues.ProductId)
+        $defines.Add('ENV_VERSION_ID=' + $projectConfigValues.VersionId)
+        $defines.Add('ENV_PCB_ID=' + $projectConfigValues.PcbId)
+        $defineList = @($defines | Select-Object -Unique)
+        $includePathList = @(Convert-ToStringArray -Value $projectConfigValues.IncludeDirs)
+
+        $configurations.Add([ordered]@{
+                name            = $project.Name
+                compilerPath    = $compilerPath
+                intelliSenseMode = 'gcc-x64'
+                cStandard       = 'c11'
+                cppStandard     = 'c++17'
+                defines         = $defineList
+                includePath     = $includePathList
+                browse          = [ordered]@{
+                    path                         = $includePathList
+                    limitSymbolsToIncludedHeaders = $true
+                }
+            })
+    }
+
+    $configurationArray = @($configurations.ToArray())
+    $cppProperties = @{
+        version        = 4
+        configurations = $configurationArray
+    }
+
+    $vscodeDir = Join-Path $RepoRoot '.vscode'
+    $cppPropertiesPath = Join-Path $vscodeDir 'c_cpp_properties.json'
+    New-Item -ItemType Directory -Path $vscodeDir -Force | Out-Null
+
+    $json = $cppProperties | ConvertTo-Json -Depth 10
+    Set-Content -Path $cppPropertiesPath -Value $json -Encoding Ascii
+
+    Write-Host "Synced IntelliSense config: $cppPropertiesPath"
 }
 
 function Load-BuildConfig {
@@ -493,6 +678,10 @@ function Link-Objects {
 }
 
 switch ($Action) {
+    'sync-intellisense' {
+        Sync-IntelliSenseConfig
+        exit 0
+    }
     'sources' {
         Get-ManifestSources | ForEach-Object { Write-Host $_ }
         exit 0

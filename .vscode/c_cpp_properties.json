@@ -1,0 +1,94 @@
+{
+    "version":  4,
+    "configurations":  [
+                           {
+                               "name":  "Oly1p2_CustomMeas",
+                               "compilerPath":  "C:\\dev\\Gen6_MCU\\Tools\\esi-risc\\gnu\\bin\\esirisc-elf-gcc.exe",
+                               "intelliSenseMode":  "gcc-x64",
+                               "cStandard":  "c11",
+                               "cppStandard":  "c++17",
+                               "defines":  [
+                                               "REAL_HW=1",
+                                               "NDEBUG",
+                                               "AFE_OLYMPUS_VER=102",
+                                               "DEBUG_TRACING=1",
+                                               "ANYMEAS_AFE_TYPE=4",
+                                               "ALL_IN_ONE_COMPILE=1",
+                                               "I2C_FAST_MODE_PLUS=1",
+                                               "PWM_START_STOP_DELAY=0",
+                                               "HOST_DR_USE_DELAY=1",
+                                               "ENV_VENDOR_ID=0x0488",
+                                               "ENV_PRODUCT_ID=0x1015",
+                                               "ENV_VERSION_ID=0x0015",
+                                               "ENV_PCB_ID=0x00"
+                                           ],
+                               "includePath":  [
+                                                   "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Oly1p2_CustomMeas\\src",
+                                                   "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Oly1p2_CustomMeas\\Debug",
+                                                   "C:\\dev\\Gen6_MCU\\Environment\\Oly_1p2\\Platform\\Includes",
+                                                   "C:\\dev\\Gen6_MCU\\Includes",
+                                                   "C:\\dev\\Gen6_MCU\\Bootloader",
+                                                   "C:\\dev\\Gen6_MCU\\UserExamples\\Firmware\\Includes",
+                                                   "C:\\dev\\Gen6_MCU\\Generic\\Plugins"
+                                               ],
+                               "browse":  {
+                                              "path":  [
+                                                           "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Oly1p2_CustomMeas\\src",
+                                                           "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Oly1p2_CustomMeas\\Debug",
+                                                           "C:\\dev\\Gen6_MCU\\Environment\\Oly_1p2\\Platform\\Includes",
+                                                           "C:\\dev\\Gen6_MCU\\Includes",
+                                                           "C:\\dev\\Gen6_MCU\\Bootloader",
+                                                           "C:\\dev\\Gen6_MCU\\UserExamples\\Firmware\\Includes",
+                                                           "C:\\dev\\Gen6_MCU\\Generic\\Plugins"
+                                                       ],
+                                              "limitSymbolsToIncludedHeaders":  true
+                                          }
+                           },
+                           {
+                               "name":  "Oly1p2_LevelSense",
+                               "compilerPath":  "C:\\dev\\Gen6_MCU\\Tools\\esi-risc\\gnu\\bin\\esirisc-elf-gcc.exe",
+                               "intelliSenseMode":  "gcc-x64",
+                               "cStandard":  "c11",
+                               "cppStandard":  "c++17",
+                               "defines":  [
+                                               "REAL_HW=1",
+                                               "DEBUG_PRINTF_ENABLED=1",
+                                               "ELECTRODE_LED_ENABLED=1",
+                                               "SHTD_FEATURE_ENABLE=1",
+                                               "NDEBUG",
+                                               "AFE_OLYMPUS_VER=102",
+                                               "DEBUG_TRACING=1",
+                                               "ANYMEAS_AFE_TYPE=4",
+                                               "ALL_IN_ONE_COMPILE=1",
+                                               "I2C_FAST_MODE_PLUS=1",
+                                               "PWM_START_STOP_DELAY=0",
+                                               "HOST_DR_USE_DELAY=1",
+                                               "ENV_VENDOR_ID=0x0488",
+                                               "ENV_PRODUCT_ID=0x1015",
+                                               "ENV_VERSION_ID=0x0000",
+                                               "ENV_PCB_ID=0x00"
+                                           ],
+                               "includePath":  [
+                                                   "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Oly1p2_LevelSense\\src",
+                                                   "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Oly1p2_LevelSense\\Debug",
+                                                   "C:\\dev\\Gen6_MCU\\Environment\\Oly_1p2\\Platform\\Includes",
+                                                   "C:\\dev\\Gen6_MCU\\Includes",
+                                                   "C:\\dev\\Gen6_MCU\\Bootloader",
+                                                   "C:\\dev\\Gen6_MCU\\UserExamples\\Firmware\\Includes",
+                                                   "C:\\dev\\Gen6_MCU\\Generic\\Plugins"
+                                               ],
+                               "browse":  {
+                                              "path":  [
+                                                           "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Oly1p2_LevelSense\\src",
+                                                           "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Oly1p2_LevelSense\\Debug",
+                                                           "C:\\dev\\Gen6_MCU\\Environment\\Oly_1p2\\Platform\\Includes",
+                                                           "C:\\dev\\Gen6_MCU\\Includes",
+                                                           "C:\\dev\\Gen6_MCU\\Bootloader",
+                                                           "C:\\dev\\Gen6_MCU\\UserExamples\\Firmware\\Includes",
+                                                           "C:\\dev\\Gen6_MCU\\Generic\\Plugins"
+                                                       ],
+                                              "limitSymbolsToIncludedHeaders":  true
+                                          }
+                           }
+                       ]
+}

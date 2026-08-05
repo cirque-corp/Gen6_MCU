@@ -68,7 +68,7 @@ extern "C" {
 /** @brief The group id used for noise measurements*/
 #define CUSTOMMEAS_NOISE_MEAS_GROUP_ID (4)
 
-/** @brief The number of µs offset subtracted from the frame time target in low power mode 0 */
+/** @brief The number of ï¿½s offset subtracted from the frame time target in low power mode 0 */
 #define LOW_POWER_0_US_OFFSET	(1900)
 
 
@@ -206,6 +206,9 @@ typedef struct CustomMeasNoiseData_t
 /** A transient suppression information t. */
 typedef struct TransientSuppressionInfo_t TransientSuppressionInfo_t; 
 
+/** Callback for end of frame */
+typedef void (*CustomMeas_FrameCallback_t)(CustomMeasTaskInfo_t* pCustomMeasTaskInfo);
+
 #pragma pack()
 
 /**
@@ -257,6 +260,7 @@ typedef struct CustomMeasTaskInfo_t
     CustomMeasNoiseData_t* pNoiseDataArray;						/**< pointer to the noise data array */
     uint32_t* pChannelNoiseArray;								/**< pointer to the channel noise array */
 
+    CustomMeas_FrameCallback_t pEndOfFrameCallback;				/**< Callback for end of frame */
 
 } CustomMeasTaskInfo_t;
 

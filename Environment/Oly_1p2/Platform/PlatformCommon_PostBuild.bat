@@ -263,7 +263,7 @@ set FW_UPDATE_CONFIG_ARGS=%FW_UPDATE_CONFIG_ARGS% /SignatureValidationTimeoutMs_
 
 
 rem Remove existing folder, if any before populating with new files
-rmdir /S /Q "%DECORATED_BASE_PATH%"
+if exist "%DECORATED_BASE_PATH%" rmdir /S /Q "%DECORATED_BASE_PATH%"
 
 rem Copy generated files to Top Level output directory
 rem ------------------------------------------------------
@@ -333,5 +333,6 @@ IF NOT %ERRORLEVEL%==0 (
 goto :eof
 
 :DeleteOutputAndExit
-rmdir /S /Q "%DECORATED_BASE_PATH%"
+if exist "%DECORATED_BASE_PATH%" rmdir /S /Q "%DECORATED_BASE_PATH%"
 exit 1
+

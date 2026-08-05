@@ -37,6 +37,50 @@
       "options": {
         "cwd": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_CustomMeas"
       }
+    },
+    {
+      "label": "Oly1p2_LevelSense: build",
+      "type": "shell",
+      "command": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_LevelSense\\build.bat",
+      "args": [
+        "build"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_LevelSense"
+      }
+    },
+    {
+      "label": "Oly1p2_LevelSense: clean",
+      "type": "shell",
+      "command": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_LevelSense\\build.bat",
+      "args": [
+        "clean"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_LevelSense"
+      }
+    },
+    {
+      "label": "Oly1p2_LevelSense: rebuild",
+      "type": "shell",
+      "command": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_LevelSense\\build.bat",
+      "args": [
+        "rebuild"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_LevelSense"
+      }
+    },
+    {
+      "label": "IntelliSense: sync direct-build defines",
+      "type": "shell",
+      "command": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_LevelSense\\build.bat",
+      "args": [
+        "sync-intellisense"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_LevelSense"
+      }
     }
   ]
 }

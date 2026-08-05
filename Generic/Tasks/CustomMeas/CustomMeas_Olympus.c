@@ -505,6 +505,12 @@ void CustomMeas_ProcessFrame( CustomMeasTaskInfo_t* pCustomMeasTaskInfo )
 #ifdef ENABLE_CUSTOM_MEAS_TRANSIENT_SUPPRESSION_DEBUG_DATA
 	CustomMeas_TransientSuppressionPostProcessDebug( pCustomMeasTaskInfo );
 #endif
+
+	// call end of frame callback if set
+	if(pCustomMeasTaskInfo->pEndOfFrameCallback != NULL)
+	{
+		pCustomMeasTaskInfo->pEndOfFrameCallback(pCustomMeasTaskInfo);
+	}
 }
 
 static void CustomMeas_ProcessMeas(void* callbackContext,
@@ -1075,6 +1081,22 @@ static bool CustomMeas_RestoreState(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
 
     return(true);
 }
+#if (ELECTRODE_LED_ENABLED == 1)
+void ElectrodeLED_LoadLedStateToElectrodes(uint8_t* pElectrodeStates)
+{
+	for(size_t i = 0; i < ElectrodeLEDConfigsSize; ++i)
+	{
+		uint8_t pinIndex = ElectrodeLEDConfigs[i].pinIndex;
+		bool isOn = (ElectrodeLED_CurrentState & (1 << i)) != 0;
+		// set the electrode state based on isOn
+		uint8_t arrayIndex = pinIndex / 2;
+		bool isEven = (pinIndex % 2) == 0;
+		uint8_t mask = isEven ? 0x01 : 0x10;
+		pElectrodeStates[arrayIndex] &= ~mask; // clear the bits corresponding to this electrode
+		pElectrodeStates[arrayIndex] |= isOn ? 0 : mask; // set the bits if the led if off
+	}
+}
+#endif // ELECTRODE_LED_ENABLED
 
 static void CustomMeas_LoadMeasFromCustomMeas(CustomMeasTaskInfo_t* pCustomMeasTaskInfo, size_t measIndex)
 {
@@ -1131,6 +1153,9 @@ static void CustomMeas_LoadMeasFromCustomMeas(CustomMeasTaskInfo_t* pCustomMeasT
 	pElectrodeVect->OS_2X_G = CustomMeas_GlobalOffsetTable[globalOffsetIndex].os_2x_g;
 	pOffset2Vect->G_OS_CM_IDX0 = CustomMeas_GlobalOffsetTable[globalOffsetIndex].g_os_cm;
 	// electrode patterns
+#if (ELECTRODE_LED_ENABLED == 1)
+	ElectrodeLED_LoadLedStateToElectrodes(pCustomMeasInfo->ElectrodeStates);
+#endif // ELECTRODE_LED_ENABLED
 	CustomMeas_ElectrodeStatesToESELs(pMeasEngineSet, pCustomMeasInfo->ElectrodeStates, &pCustomMeasTaskInfo->pTransientSuppressionInfoArray[measIndex]);
 	// gain
 	pElectrodeVect->CC2_GR_MULT = CustomMeas_GainCfgTable[gainIndex].cc2_gr_mult;
