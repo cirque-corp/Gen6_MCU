@@ -34,6 +34,8 @@
 #include "CustomMeas_Olympus.h"
 #include "Watchdog.h"
 
+#include "AppLogic.h"
+
 // debug
 #include "DebugGpio.h"
 
@@ -76,6 +78,7 @@ int main()
 
     // Initialize HID
     hHID = InitHidAndReportHandlers(NULL);
+	DebugPrintf_Init(hHID);
     FeedControl__Init( &GlobalConfig_RW.feedControl, I2C_FEED_INTERFACE, PS2_FEED_INTERFACE );
 
 
@@ -119,12 +122,15 @@ int main()
 		UpsetRecovery_SetChecksum(UpsetRecovery_GenChecksum());
 	}
 
+	AppLogic_Init();
+
 	// Main Processing Loop
 	while (1)
 	{
         // Process CustomMeas task
 		CustomMeas_TaskProcess(&CustomMeasTaskInfo);
 
+		AppLogic_Process();
 		// Process command interfaces
         //ExtAccessCmdInterface_ProcessCommand( &ExtAccessCmdInterface);
 

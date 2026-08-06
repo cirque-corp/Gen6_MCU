@@ -33,6 +33,8 @@ const CRQ_HidHwFunctions_t * CONST_API Cirque_HidHw = &Cirque_HidHw_I2c;
 #include "CustomMeas_TransientSuppression.h"
 #include "CustomMeas_PersistentStorage.h"
 
+#include "AppLogic.h"
+
 // debug
 #include "DebugGpio.h"
 
@@ -577,6 +579,8 @@ CustomMeasTaskInfo_t CustomMeasTaskInfo =
 	.pNoiseConfigArray = CustomMeasPersistData.CustomMeasNoiseConfigArray,
 	.pNoiseDataArray = CustomMeasNoiseDataArray,
 	.pChannelNoiseArray = CustomMeasChannelNoiseArray,
+
+	.pEndOfFrameCallback = AppLogic_FrameCallback,
 };
 
 ////-----------------------------------------------------------------------------
