@@ -110,6 +110,7 @@
 ..\..\Generic\DebugTools\QuickMemAccess.c
 ..\..\Generic\DebugTools\Stopwatch.c
 ..\..\Generic\DebugTools\XYFTrackEvalCmdInterface.c
+..\..\Generic\DebugTools\DebugPrintf.c
 ..\..\Generic\Config\Config_Generic.c
 ..\..\Generic\Config\Config_LegacyAdapter.c
 ..\..\Generic\CTP\CTP.c
