@@ -38,6 +38,7 @@
 
 // debug
 #include "DebugGpio.h"
+#include "DebugPrintf.h"
 
 extern CustomMeasTaskInfo_t CustomMeasTaskInfo;
 extern UpsetRecoveryChecksumRegionSet UpsetChecksumRegions;

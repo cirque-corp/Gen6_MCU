@@ -11,6 +11,7 @@
                                                "REAL_HW=1",
                                                "NDEBUG",
                                                "DEBUG_PRINTF_ENABLED=1",
+                                               "DELAY_CALLBACK=1",
                                                "AFE_OLYMPUS_VER=102",
                                                "DEBUG_TRACING=1",
                                                "ANYMEAS_AFE_TYPE=4",
