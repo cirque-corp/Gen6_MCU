@@ -14,9 +14,9 @@
       <CalibrationEnabled>true</CalibrationEnabled>
       <Calibration>Background</Calibration>
       <FramesBetweenComps>750</FramesBetweenComps>
-      <NegativeThreshold>-75</NegativeThreshold>
+      <NegativeThreshold>-100</NegativeThreshold>
       <SpeedThreshold>300</SpeedThreshold>
-      <ActivityThreshold>600</ActivityThreshold>
+      <ActivityThreshold>1500</ActivityThreshold>
       <ActivityTimeout>150</ActivityTimeout>
     </GroupConfig_Olympus1p1>
     <GroupConfig_Olympus1p1>
@@ -66,8 +66,8 @@
         <Enable>true</Enable>
         <GroupIndex>0</GroupIndex>
         <ElectrodeStates>040007000700000007000007000700000000000000000000000000000000000000000000000000000000000000000000</ElectrodeStates>
-        <GlobalGain>2</GlobalGain>
-        <GlobalOffset>-66</GlobalOffset>
+        <GlobalGain>4</GlobalGain>
+        <GlobalOffset>-48</GlobalOffset>
         <ChannelOffsetMultiplier>1</ChannelOffsetMultiplier>
         <ChannelOffsets>
           <byte>0</byte>
@@ -105,8 +105,8 @@
         <Enable>true</Enable>
         <GroupIndex>0</GroupIndex>
         <ElectrodeStates>040000000000000000000000000000000000000000000000000000000000000000000000000700070007000700000000</ElectrodeStates>
-        <GlobalGain>2</GlobalGain>
-        <GlobalOffset>-41</GlobalOffset>
+        <GlobalGain>4</GlobalGain>
+        <GlobalOffset>-48</GlobalOffset>
         <ChannelOffsetMultiplier>1</ChannelOffsetMultiplier>
         <ChannelOffsets>
           <byte>0</byte>

@@ -37,6 +37,60 @@ static const LedControl_PCA9532_Config_t ledConfig[LED_PCA9532_MAX_INSTANCES] = 
 	},
 };
 
+typedef enum 
+{
+	LED_PCA9532_INSTANCE_1 = 0,
+	LED_PCA9532_INSTANCE_2 = 1,
+} LedPca9532Instance_t;
+
+typedef struct ledAddr_t
+{
+	LedPca9532Instance_t deviceIndex;
+	uint8_t ledIndex;
+} ledAddr_t;
+
+typedef struct LedButtonControl_t
+{
+    uint8_t measIndex;
+    uint8_t adcIndex;
+    ledAddr_t ledAddr;
+    bool isPressed;
+    bool ledIsOn;
+} LedButtonControl_t;
+
+// if the sensitivity isn't uniform, we can add this to the button struct
+#define BUTTON_THRESHOLD 2000 
+
+typedef enum
+{
+    BTTN_1,
+    BTTN_2,
+    BTTN_3,
+    BTTN_4,
+    BTTN_5,
+    BTTN_6,
+    BTTN_7,
+    BTTN_8,
+    BTTN_9
+} ButtonIndex_t;
+
+#define NUM_BUTTONS 9
+LedButtonControl_t ledButtonControls[NUM_BUTTONS] = {
+    {0, 13, {LED_PCA9532_INSTANCE_2,  7}, false, false}, // BTTN_1
+    {1,  5, {LED_PCA9532_INSTANCE_2,  1}, false, false}, // BTTN_2
+    {0, 11, {LED_PCA9532_INSTANCE_2,  6}, false, false}, // BTTN_3
+    {0,  4, {LED_PCA9532_INSTANCE_2, 10}, false, false}, // BTTN_4
+    {0,  2, {LED_PCA9532_INSTANCE_2, 11}, false, false}, // BTTN_5
+    {1, 11, {LED_PCA9532_INSTANCE_2,  0}, false, false}, // BTTN_6
+    {1,  9, {LED_PCA9532_INSTANCE_2,  2}, false, false}, // BTTN_7
+    {1,  7, {LED_PCA9532_INSTANCE_2,  3}, false, false}, // BTTN_8
+    {0,  8, {LED_PCA9532_INSTANCE_2,  8}, false, false}, // BTTN_9
+};
+
+
+static void CheckSensorButtons(Olympus_MeasurementResult_t *pResultsArray);
+
+
 
 void AppLogic_Init(void)
 {
@@ -48,26 +102,48 @@ void AppLogic_Init(void)
 		if(ledHandles[i] != NULL)
 		{
 			uint16_t allLedMask = (ledConfig[i].ledCount >= 16u) ? UINT16_MAX : (uint16_t)((1u << ledConfig[i].ledCount) - 1u);
-			LED_PCA9532_SetTransitionWithMaskHandle(ledHandles[i], allLedMask, UINT8_MAX, 0); // start with all leds on
+			LED_PCA9532_SetTransitionWithMaskHandle(ledHandles[i], allLedMask, 0, 0); // start with all leds off
 		}
 	}
+
 }
 
 void AppLogic_FrameCallback(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
 {
 	(void)pCustomMeasTaskInfo;
+    // check button states and update LEDs accordingly
+    CheckSensorButtons(pCustomMeasTaskInfo->pResultsArray);
 }
 
-static uint8_t dutyCycle[LED_PCA9532_MAX_INSTANCES] = {0};
-uint8_t ledIndex[LED_PCA9532_MAX_INSTANCES] = {0};
+void CheckSensorButtons(Olympus_MeasurementResult_t *pResultsArray)
+{
+    for (size_t i = 0; i < NUM_BUTTONS; ++i)
+    {
+        LedButtonControl_t *buttonControl = &ledButtonControls[i];
+        uint8_t measIndex = buttonControl->measIndex;
+        uint8_t adcIndex = buttonControl->adcIndex;
+        bool previousState = buttonControl->isPressed;
+        bool currentState = (pResultsArray[measIndex].result[adcIndex] > BUTTON_THRESHOLD) ? true : false;
+        buttonControl->isPressed = currentState;
+
+        if (currentState && !previousState) // button pressed
+        {
+            uint8_t ledIndex = buttonControl->ledAddr.ledIndex;
+            LedPca9532Instance_t deviceIndex = buttonControl->ledAddr.deviceIndex;
+            if (ledHandles[deviceIndex] != NULL)
+            {
+                buttonControl->ledIsOn = !buttonControl->ledIsOn; // toggle LED state
+                uint8_t dutyCycle = buttonControl->ledIsOn ? UINT8_MAX : 0;
+                LED_PCA9532_SetTransitionHandle(ledHandles[deviceIndex], ledIndex, dutyCycle, 0); // immediate change
+                DEBUG_PRINTF("Button %d state changed: %d\n", i, buttonControl->ledIsOn);
+            }
+        }
+    }
+}
+
 
 void AppLogic_Process(void)
 {
-    if(ledHandles[0] == NULL)
-    {
-        return;
-    }
-
 	// heartbeat debug printf each second
 	static uint32_t lastDebugTimestamp = 0;
 	uint32_t currentTimestamp = Cirque_GetTimestampUs();
@@ -76,38 +152,5 @@ void AppLogic_Process(void)
         lastDebugTimestamp = currentTimestamp;
         DEBUG_PRINTF("Timestamp: %lu\n", currentTimestamp);
 
-		for(size_t i = 0; i < LED_PCA9532_MAX_INSTANCES; ++i)
-		{
-			if(ledHandles[i] != NULL)
-			{
-				// For PCA9532, PWM duty is shared per channel.
-				// Prime this LED's channel to the correct start, then do timed transition.
-				uint8_t targetDuty = dutyCycle[i];                          // 0 or 255 in your toggle scheme
-				uint8_t startDuty  = (targetDuty == 0) ? UINT8_MAX : 0; // fade-down starts at 255, fade-up starts at 0
-				// 1) Immediate prime so the channel has the right starting duty
-				LED_PCA9532_QueueStatesHandle(ledHandles[i]);
-				LED_PCA9532_SetTransitionHandle(ledHandles[i], ledIndex[i], startDuty, 0);
-				LED_PCA9532_FlushStatesHandle(ledHandles[i]);
-
-				// 2) Timed ramp over 0.5 s
-        		LED_PCA9532_SetTransitionHandle(ledHandles[i], ledIndex[i], targetDuty, 300000);
-				uint32_t tstamp = Cirque_GetTimestampUs();
-				DEBUG_PRINTF("%lu - LED[%u] index: %u, dutyCycle(target): %u\n", tstamp, i, ledIndex[i], dutyCycle[i]);
-
-				ledIndex[i]++;
-				if(ledIndex[i] >= ledConfig[i].ledCount)
-				{
-					ledIndex[i] = 0;
-					
-					// Toggle target between 0 and 255 each full pass
-					dutyCycle[i]++;
-					if(dutyCycle[i] > 0)
-					{
-						dutyCycle[i] = UINT8_MAX;
-					}
-				}
-
-			}
-		}
     }
 }
