@@ -33,11 +33,11 @@
       <Mode>Self_V2V</Mode>
       <CalibrationEnabled>true</CalibrationEnabled>
       <Calibration>Background</Calibration>
-      <FramesBetweenComps>750</FramesBetweenComps>
+      <FramesBetweenComps>500</FramesBetweenComps>
       <NegativeThreshold>-75</NegativeThreshold>
-      <SpeedThreshold>300</SpeedThreshold>
-      <ActivityThreshold>600</ActivityThreshold>
-      <ActivityTimeout>150</ActivityTimeout>
+      <SpeedThreshold>200</SpeedThreshold>
+      <ActivityThreshold>700</ActivityThreshold>
+      <ActivityTimeout>250</ActivityTimeout>
     </GroupConfig_Olympus1p1>
     <GroupConfig_Olympus1p1>
       <Mode>Mutual</Mode>
@@ -183,8 +183,8 @@
         <Enable>true</Enable>
         <GroupIndex>2</GroupIndex>
         <ElectrodeStates>040007000700000007000007000700070007000700000700000007000700070000000000000700070007000000000000</ElectrodeStates>
-        <GlobalGain>2</GlobalGain>
-        <GlobalOffset>-39</GlobalOffset>
+        <GlobalGain>9</GlobalGain>
+        <GlobalOffset>-55</GlobalOffset>
         <ChannelOffsetMultiplier>1</ChannelOffsetMultiplier>
         <ChannelOffsets>
           <byte>0</byte>

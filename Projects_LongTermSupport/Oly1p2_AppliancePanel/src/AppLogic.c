@@ -128,11 +128,14 @@ typedef enum
     STATUS_LED_PRESENCE = 1,
     STATUS_LED_POWER_ACTIVE = 2
 } StatusLedIndex_t;
+#define PRESENCE_THRESHOLD 800
 
 static void CheckSensorButtons(Olympus_MeasurementResult_t *pResultsArray);
 static void UpdateSliderState(Olympus_MeasurementResult_t *pResultsArray);
 static void SetSliderLedsToPosition(int32_t position);
 static void SetStatusLed(StatusLedIndex_t ledIndex, bool isOn);
+static void CheckForPresence(Olympus_MeasurementResult_t *pResultsArray);
+static int32_t CalculatePresenceValue(Olympus_MeasurementResult_t *pResultsArray);
 
 
 void AppLogic_Init(void)
@@ -160,6 +163,7 @@ void AppLogic_FrameCallback(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
     // check button states and update LEDs accordingly
     CheckSensorButtons(pCustomMeasTaskInfo->pResultsArray);
     UpdateSliderState(pCustomMeasTaskInfo->pResultsArray);
+    CheckForPresence(pCustomMeasTaskInfo->pResultsArray);
 }
 
 void CheckSensorButtons(Olympus_MeasurementResult_t *pResultsArray)
@@ -233,8 +237,6 @@ static void UpdateSliderState(Olympus_MeasurementResult_t *pResultsArray)
     }
 }
 
-
-
 static void SetSliderLedsToPosition(int32_t position)
 {
     for (size_t i = 0; i < NUM_SLIDER_LEDS; ++i)
@@ -260,6 +262,59 @@ static void SetStatusLed(StatusLedIndex_t ledIndex, bool isOn)
             LED_PCA9532_SetTransitionHandle(ledHandles[ledAddr.deviceIndex], ledAddr.ledIndex, dutyCycle, 0); // immediate change
         }
     }
+}
+
+static void CheckForPresence(Olympus_MeasurementResult_t *pResultsArray)
+{
+    // Assuming presence is detected by a specific measurement index and ADC index
+    int32_t presenceValue = CalculatePresenceValue(pResultsArray);
+    
+    // filter the presence value to avoid rapid toggling
+    static int32_t filteredPresenceValue = 0;
+    filteredPresenceValue = (filteredPresenceValue * 7 + presenceValue) / 8;
+    presenceValue = filteredPresenceValue;
+    
+    DEBUG_PRINTF("Presence value: %ld\n", presenceValue);
+
+    static bool lastPresenceDetected = false;
+    bool presenceDetected = (presenceValue > PRESENCE_THRESHOLD) ? true : false;
+    if(presenceDetected != lastPresenceDetected)
+    {
+        lastPresenceDetected = presenceDetected;
+        SetStatusLed(STATUS_LED_PRESENCE, presenceDetected);
+    }
+}
+
+static int32_t CalculatePresenceValue(Olympus_MeasurementResult_t *pResultsArray)
+{
+    uint8_t presenceMeasIndex = 3;
+    // sum up 8 greatest values from the presence measurement results
+    int32_t sum = 0;
+    // copy the results to a temporary array
+    int32_t temp[16];
+    for (size_t i = 0; i < 16; ++i)
+    {
+        temp[i] = pResultsArray[presenceMeasIndex].result[i];
+    }
+    // sort the temporary array in descending order
+    for (size_t i = 0; i < 16 - 1; ++i)
+    {
+        for (size_t j = i + 1; j < 16; ++j)
+        {
+            if (temp[j] > temp[i])
+            {
+                int32_t t = temp[i];
+                temp[i] = temp[j];
+                temp[j] = t;
+            }
+        }
+    }
+    // sum the 8 greatest values
+    for (size_t i = 0; i < 8; ++i)
+    {
+        sum += temp[i];
+    }
+    return sum;
 }
 
 void AppLogic_Process(void)
