@@ -87,9 +87,38 @@ LedButtonControl_t ledButtonControls[NUM_BUTTONS] = {
     {0,  8, {LED_PCA9532_INSTANCE_2,  8}, false, false}, // BTTN_9
 };
 
+#define SLIDER_THRESHOLD 200
+#define NUM_SLIDER_POINTS 7
+#define SLIDER_POSITION_FP_BITS 8
+#define SLIDER_POSITION_FP_SCALE (1 << SLIDER_POSITION_FP_BITS)
+static const uint8_t sliderMeasIndex = 2; // assuming slider measurements are in measIndex 2
+static const uint8_t sliderAdcIndices[NUM_SLIDER_POINTS] = 
+{
+    10, 
+    12, 
+    14, 
+    15, 
+    01, 
+    03, 
+    06
+};
+#define NUM_SLIDER_LEDS 8
+static const ledAddr_t sliderLedAddresses[NUM_SLIDER_LEDS] = 
+{
+    {LED_PCA9532_INSTANCE_1, 3}, // S_LED 3
+    {LED_PCA9532_INSTANCE_1, 2}, // S_LED 2
+    {LED_PCA9532_INSTANCE_1, 1}, // S_LED 1
+    {LED_PCA9532_INSTANCE_1, 0}, // S_LED 0
+    {LED_PCA9532_INSTANCE_1, 7}, // S_LED 7
+    {LED_PCA9532_INSTANCE_1, 6}, // S_LED 6
+    {LED_PCA9532_INSTANCE_1, 5}, // S_LED 5
+    {LED_PCA9532_INSTANCE_1, 4}, // S_LED 4
+}; 
+
 
 static void CheckSensorButtons(Olympus_MeasurementResult_t *pResultsArray);
-
+static void UpdateSliderState(Olympus_MeasurementResult_t *pResultsArray);
+static void SetSliderLedsToPosition(int32_t position);
 
 
 void AppLogic_Init(void)
@@ -105,7 +134,7 @@ void AppLogic_Init(void)
 			LED_PCA9532_SetTransitionWithMaskHandle(ledHandles[i], allLedMask, 0, 0); // start with all leds off
 		}
 	}
-
+    SetSliderLedsToPosition(0);
 }
 
 void AppLogic_FrameCallback(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
@@ -113,6 +142,7 @@ void AppLogic_FrameCallback(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
 	(void)pCustomMeasTaskInfo;
     // check button states and update LEDs accordingly
     CheckSensorButtons(pCustomMeasTaskInfo->pResultsArray);
+    UpdateSliderState(pCustomMeasTaskInfo->pResultsArray);
 }
 
 void CheckSensorButtons(Olympus_MeasurementResult_t *pResultsArray)
@@ -141,6 +171,66 @@ void CheckSensorButtons(Olympus_MeasurementResult_t *pResultsArray)
     }
 }
 
+static void UpdateSliderState(Olympus_MeasurementResult_t *pResultsArray)
+{
+    // extract slider measurements values from the results array
+    int16_t sliderValues[NUM_SLIDER_POINTS];
+    for (size_t i = 0; i < NUM_SLIDER_POINTS; ++i)
+    {
+        uint8_t adcIndex = sliderAdcIndices[i];
+        sliderValues[i] = pResultsArray[sliderMeasIndex].result[adcIndex]; // measIndex 2 for slider
+    }
+    // zero out anything below threshold
+    for (size_t i = 0; i < NUM_SLIDER_POINTS; ++i)
+    {
+        if (sliderValues[i] < SLIDER_THRESHOLD)
+        {
+            sliderValues[i] = 0;
+        }
+    }
+    // Take weighted average of the slider values to determine position
+    int32_t weightedSum = 0;
+    int32_t totalWeight = 0;
+    for (size_t i = 0; i < NUM_SLIDER_POINTS; ++i)
+    {
+        weightedSum += sliderValues[i] * (i); 
+        totalWeight += sliderValues[i];
+    }
+    int32_t sliderPosition_Q8 = -1; // -1 indicates no valid position
+    if (totalWeight > 0)
+    {
+        int32_t weightedSumScaled = weightedSum << SLIDER_POSITION_FP_BITS;
+        sliderPosition_Q8 = (weightedSumScaled + (totalWeight / 2)) / totalWeight;
+    }
+
+    static int32_t lastSliderPosition_Q8 = -1;
+    if (sliderPosition_Q8 != lastSliderPosition_Q8)
+    {
+        lastSliderPosition_Q8 = sliderPosition_Q8;
+        if(sliderPosition_Q8 >= 0)
+        {
+            int32_t scaledPosition = (sliderPosition_Q8 * NUM_SLIDER_LEDS) / NUM_SLIDER_POINTS; // scale to number of LEDs
+            int32_t sliderPositionIntRounded = (scaledPosition + (1 << (SLIDER_POSITION_FP_BITS - 1))) >> SLIDER_POSITION_FP_BITS;
+            SetSliderLedsToPosition(sliderPositionIntRounded);
+        }
+    }
+}
+
+
+
+static void SetSliderLedsToPosition(int32_t position)
+{
+    for (size_t i = 0; i < NUM_SLIDER_LEDS; ++i)
+    {
+        uint8_t ledIndex = sliderLedAddresses[i].ledIndex;
+        LedPca9532Instance_t deviceIndex = sliderLedAddresses[i].deviceIndex;
+        if (ledHandles[deviceIndex] != NULL)
+        {
+            uint8_t dutyCycle = (position >= i) ? UINT8_MAX : 0; // turn on the LED corresponding to the position
+            LED_PCA9532_SetTransitionHandle(ledHandles[deviceIndex], ledIndex, dutyCycle, 0); // assuming immediate transition
+        }
+    }
+}
 
 void AppLogic_Process(void)
 {
