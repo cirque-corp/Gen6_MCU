@@ -30,7 +30,7 @@ static const LedControl_PCA9532_Config_t ledConfig[LED_PCA9532_MAX_INSTANCES] = 
 	{
 		.i2cAddress = 0x61,
 		.ledCount = 12,
-		.pwmBitmask = 0x0000,
+		.pwmBitmask = 1 << 4, // LED 4 (HEARTBEAT) is PWM controlled
 		.hasResetPin = true,
 		.resetIcio = LED_PCA9532_RST_ICIO,
 		.pulseResetOnInit = false // Shared reset line: pulse once during primary init.
@@ -134,6 +134,7 @@ static void CheckSensorButtons(Olympus_MeasurementResult_t *pResultsArray);
 static void UpdateSliderState(Olympus_MeasurementResult_t *pResultsArray);
 static void SetSliderLedsToPosition(int32_t position);
 static void SetStatusLed(StatusLedIndex_t ledIndex, bool isOn);
+static void SetStatusLedPWM(StatusLedIndex_t ledIndex, bool isOn, uint32_t transitionTimeUs);
 static void CheckForPresence(Olympus_MeasurementResult_t *pResultsArray);
 static int32_t CalculatePresenceValue(Olympus_MeasurementResult_t *pResultsArray);
 
@@ -251,7 +252,8 @@ static void SetSliderLedsToPosition(int32_t position)
     }
 }
 
-static void SetStatusLed(StatusLedIndex_t ledIndex, bool isOn)
+
+static void SetStatusLedPWM(StatusLedIndex_t ledIndex, bool isOn, uint32_t transitionTimeUs)
 {
     if (ledIndex < NUM_STATUS_LEDS)
     {
@@ -259,9 +261,13 @@ static void SetStatusLed(StatusLedIndex_t ledIndex, bool isOn)
         if (ledHandles[ledAddr.deviceIndex] != NULL)
         {
             uint8_t dutyCycle = isOn ? UINT8_MAX : 0;
-            LED_PCA9532_SetTransitionHandle(ledHandles[ledAddr.deviceIndex], ledAddr.ledIndex, dutyCycle, 0); // immediate change
+            LED_PCA9532_SetTransitionHandle(ledHandles[ledAddr.deviceIndex], ledAddr.ledIndex, dutyCycle, transitionTimeUs);
         }
     }
+}
+static void SetStatusLed(StatusLedIndex_t ledIndex, bool isOn)
+{
+    SetStatusLedPWM(ledIndex, isOn, 0); // immediate transition
 }
 
 static void CheckForPresence(Olympus_MeasurementResult_t *pResultsArray)
@@ -329,7 +335,7 @@ void AppLogic_Process(void)
         // toggle status LED 1 to indicate system is alive
         static bool statusLed1State = false;
         statusLed1State = !statusLed1State;
-        SetStatusLed(STATUS_LED_HEARTBEAT, statusLed1State);
+        SetStatusLedPWM(STATUS_LED_HEARTBEAT, statusLed1State, 750000); // 500ms transition time
 
     }
 }
