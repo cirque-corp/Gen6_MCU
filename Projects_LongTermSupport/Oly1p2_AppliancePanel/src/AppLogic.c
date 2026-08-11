@@ -115,10 +115,24 @@ static const ledAddr_t sliderLedAddresses[NUM_SLIDER_LEDS] =
     {LED_PCA9532_INSTANCE_1, 4}, // S_LED 4
 }; 
 
+#define NUM_STATUS_LEDS 3
+static const ledAddr_t statusLeds[NUM_STATUS_LEDS] = 
+{
+    {LED_PCA9532_INSTANCE_2, 4}, // B_LED 13
+    {LED_PCA9532_INSTANCE_2, 5}, // B_LED 14
+    {LED_PCA9532_INSTANCE_2, 9}, // LED 18
+};
+typedef enum
+{
+    STATUS_LED_HEARTBEAT = 0,
+    STATUS_LED_PRESENCE = 1,
+    STATUS_LED_POWER_ACTIVE = 2
+} StatusLedIndex_t;
 
 static void CheckSensorButtons(Olympus_MeasurementResult_t *pResultsArray);
 static void UpdateSliderState(Olympus_MeasurementResult_t *pResultsArray);
 static void SetSliderLedsToPosition(int32_t position);
+static void SetStatusLed(StatusLedIndex_t ledIndex, bool isOn);
 
 
 void AppLogic_Init(void)
@@ -135,6 +149,9 @@ void AppLogic_Init(void)
 		}
 	}
     SetSliderLedsToPosition(0);
+    SetStatusLed(STATUS_LED_HEARTBEAT, false);
+    SetStatusLed(STATUS_LED_PRESENCE, false);
+    SetStatusLed(STATUS_LED_POWER_ACTIVE, true); // turn on status LED 3 to indicate system is active
 }
 
 void AppLogic_FrameCallback(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
@@ -232,15 +249,32 @@ static void SetSliderLedsToPosition(int32_t position)
     }
 }
 
+static void SetStatusLed(StatusLedIndex_t ledIndex, bool isOn)
+{
+    if (ledIndex < NUM_STATUS_LEDS)
+    {
+        ledAddr_t ledAddr = statusLeds[ledIndex];
+        if (ledHandles[ledAddr.deviceIndex] != NULL)
+        {
+            uint8_t dutyCycle = isOn ? UINT8_MAX : 0;
+            LED_PCA9532_SetTransitionHandle(ledHandles[ledAddr.deviceIndex], ledAddr.ledIndex, dutyCycle, 0); // immediate change
+        }
+    }
+}
+
 void AppLogic_Process(void)
 {
 	// heartbeat debug printf each second
 	static uint32_t lastDebugTimestamp = 0;
 	uint32_t currentTimestamp = Cirque_GetTimestampUs();
-    if(currentTimestamp - lastDebugTimestamp >= 500000)
+    if(currentTimestamp - lastDebugTimestamp >= 1000000)
     {
         lastDebugTimestamp = currentTimestamp;
         DEBUG_PRINTF("Timestamp: %lu\n", currentTimestamp);
+        // toggle status LED 1 to indicate system is alive
+        static bool statusLed1State = false;
+        statusLed1State = !statusLed1State;
+        SetStatusLed(STATUS_LED_HEARTBEAT, statusLed1State);
 
     }
 }
