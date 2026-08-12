@@ -132,6 +132,9 @@ typedef enum
     STATUS_LED_POWER_ACTIVE = 2
 } StatusLedIndex_t;
 #define PRESENCE_THRESHOLD 800
+#define INACTIVITY_TIMEOUT_US 15000000 // 30 seconds
+static bool ledsTurnedOffDueToInactivity = false;
+static uint32_t lastActivityTimestamp = 0;
 
 static void CheckSensorButtons(Olympus_MeasurementResult_t *pResultsArray);
 static void ProcessButtonState(ButtonIndex_t buttonIndex, bool currentState, bool previousState);
@@ -166,6 +169,8 @@ void AppLogic_Init(void)
     SetStatusLed(STATUS_LED_HEARTBEAT, false);
     SetStatusLed(STATUS_LED_PRESENCE, false);
     SetStatusLed(STATUS_LED_POWER_ACTIVE, true); // turn on status LED 3 to indicate system is active
+    ledButtonControls[BTTN_8].isPressed = true;
+    ProcessButtonState(BTTN_8, ledButtonControls[BTTN_8].isPressed, !ledButtonControls[BTTN_8].isPressed); // set initial state of button 8 LED
 }
 
 void AppLogic_FrameCallback(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
@@ -381,6 +386,7 @@ static void SetStatusLed(StatusLedIndex_t ledIndex, bool isOn)
     SetStatusLedPWM(ledIndex, isOn, 0); // immediate transition
 }
 
+
 static void CheckForPresence(Olympus_MeasurementResult_t *pResultsArray)
 {
     // Assuming presence is detected by a specific measurement index and ADC index
@@ -397,6 +403,21 @@ static void CheckForPresence(Olympus_MeasurementResult_t *pResultsArray)
     {
         lastPresenceDetected = presenceDetected;
         SetStatusLed(STATUS_LED_PRESENCE, presenceDetected);
+    }
+    if(presenceDetected)
+    {
+        lastActivityTimestamp = Cirque_GetTimestampUs();
+        if(ledsTurnedOffDueToInactivity)
+        {
+            // turn on all LEDs to previous states or default state
+            SetSliderLedsToPosition(SliderLedState >= 0 ? SliderLedState : 0);
+            for (size_t i = 0; i < NUM_BUTTONS; ++i)
+            {
+                SetButtonLed(&ledButtonControls[i], ledButtonControls[i].ledIsOn);
+            }
+            SetStatusLed(STATUS_LED_POWER_ACTIVE, true);
+            ledsTurnedOffDueToInactivity = false;
+        }
     }
 }
 
@@ -445,6 +466,15 @@ void AppLogic_Process(void)
         static bool statusLed1State = false;
         statusLed1State = !statusLed1State;
         SetStatusLedPWM(STATUS_LED_HEARTBEAT, statusLed1State, 750000); // 500ms transition time
-
+    }
+    // if no activity/presence for 30 seconds, save current LED states and turn off all LEDs
+    if(currentTimestamp - lastActivityTimestamp >= INACTIVITY_TIMEOUT_US && !ledsTurnedOffDueToInactivity)
+    {
+        // turn off all LEDs except heartbeat LED (status LED 1)
+        uint16_t ledDevice0Mask = (uint16_t)((1u << ledConfig[LED_PCA9532_INSTANCE_1].ledCount) - 1u);
+        LED_PCA9532_SetTransitionWithMaskHandle(ledHandles[0], ledDevice0Mask, 0, 0); // turn off all LEDs immediately
+        uint16_t ledDevice1Mask = 0xFFFF & ~(1 << statusLeds[STATUS_LED_HEARTBEAT].ledIndex); // turn off all except heartbeat LED
+        LED_PCA9532_SetTransitionWithMaskHandle(ledHandles[1], ledDevice1Mask, 0, 0); // turn off all LEDs slowly
+        ledsTurnedOffDueToInactivity = true;
     }
 }

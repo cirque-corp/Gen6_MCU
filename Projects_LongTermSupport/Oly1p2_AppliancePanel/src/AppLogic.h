@@ -38,6 +38,8 @@ to drive LED feedback in real time so that panel state is immediately visible an
 5, The buttons to the left and right of the slider provide decrement and increment control,
     respectively: a short press adjusts the slider by one position, and a long press repeats
     adjustment continuously while held.
+6, If no interaction occurs for 30 seconds, all LEDs turn OFF. When hand proximity is detected again, all LEDs turn ON and then restore to
+    their previous state after proximity is removed.
 
 */
 
