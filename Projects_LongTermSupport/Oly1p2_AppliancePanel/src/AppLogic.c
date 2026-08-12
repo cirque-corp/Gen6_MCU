@@ -280,8 +280,6 @@ static void CheckForPresence(Olympus_MeasurementResult_t *pResultsArray)
     filteredPresenceValue = (filteredPresenceValue * 7 + presenceValue) / 8;
     presenceValue = filteredPresenceValue;
     
-    DEBUG_PRINTF("Presence value: %ld\n", presenceValue);
-
     static bool lastPresenceDetected = false;
     bool presenceDetected = (presenceValue > PRESENCE_THRESHOLD) ? true : false;
     if(presenceDetected != lastPresenceDetected)

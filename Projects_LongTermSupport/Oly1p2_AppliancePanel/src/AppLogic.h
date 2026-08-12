@@ -5,6 +5,8 @@
 
 /** Appliance Panel Application Logic 
 
+PCB Number: 02-001225-00_RevA00
+
 ***** Physical Layout of LED Labels ******
 |   B_LED13  |      B_LED14     |                                   |      LED18      |   B_LED17  |
 |   B_LED12  |      B_LED11     |     B_LED9      |      LED20      |      LED19      |   B_LED15  |
