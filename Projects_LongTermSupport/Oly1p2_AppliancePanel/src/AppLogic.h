@@ -33,6 +33,11 @@ to drive LED feedback in real time so that panel state is immediately visible an
     (and turn OFF when proximity is no longer detected, if applicable).
 3, When the slider is touched, LEDs illuminate progressively from the start position 
     up to the current touch position.
+4, The row of buttons above the slider behaves as a radio group, where only one mapped LED
+    is ON at any time and selecting one button turns the previously selected LED OFF.
+5, The buttons to the left and right of the slider provide decrement and increment control,
+    respectively: a short press adjusts the slider by one position, and a long press repeats
+    adjustment continuously while held.
 
 */
 

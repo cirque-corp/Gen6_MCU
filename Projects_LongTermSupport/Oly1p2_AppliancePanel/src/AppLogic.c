@@ -83,9 +83,11 @@ LedButtonControl_t ledButtonControls[NUM_BUTTONS] = {
     {0,  2, {LED_PCA9532_INSTANCE_2, 11}, false, false}, // BTTN_5
     {1, 11, {LED_PCA9532_INSTANCE_2,  0}, false, false}, // BTTN_6
     {1,  9, {LED_PCA9532_INSTANCE_2,  2}, false, false}, // BTTN_7
-    {1,  7, {LED_PCA9532_INSTANCE_2,  3}, false, false}, // BTTN_8
+    {1,  7, {LED_PCA9532_INSTANCE_2,  3}, false, true }, // BTTN_8
     {0,  8, {LED_PCA9532_INSTANCE_2,  8}, false, false}, // BTTN_9
 };
+#define NUM_RADIO_GROUP_BUTTONS 6
+ButtonIndex_t radioGroupButtons[NUM_RADIO_GROUP_BUTTONS] = {BTTN_3, BTTN_4, BTTN_5, BTTN_6, BTTN_7, BTTN_8}; // buttons that behave as a radio group
 
 #define SLIDER_THRESHOLD 200
 #define NUM_SLIDER_POINTS 7
@@ -114,6 +116,7 @@ static const ledAddr_t sliderLedAddresses[NUM_SLIDER_LEDS] =
     {LED_PCA9532_INSTANCE_1, 5}, // S_LED 5
     {LED_PCA9532_INSTANCE_1, 4}, // S_LED 4
 }; 
+static int32_t SliderLedState = -1; // -1 indicates no valid state
 
 #define NUM_STATUS_LEDS 3
 static const ledAddr_t statusLeds[NUM_STATUS_LEDS] = 
@@ -131,7 +134,14 @@ typedef enum
 #define PRESENCE_THRESHOLD 800
 
 static void CheckSensorButtons(Olympus_MeasurementResult_t *pResultsArray);
+static void ProcessButtonState(ButtonIndex_t buttonIndex, bool currentState, bool previousState);
+static void SimpleButtonPressedHandler(LedButtonControl_t *buttonControl, bool currentState, bool previousState);
+static void SetButtonLed(LedButtonControl_t *buttonControl, bool newState);
+static void RadioButtonPressedHandler(ButtonIndex_t buttonIndex, bool currentState, bool previousState);
+static void IncDecSliderButtonHandler(ButtonIndex_t buttonIndex, bool currentState, bool previousState);
+static void IncDecSlider(ButtonIndex_t buttonIndex);
 static void UpdateSliderState(Olympus_MeasurementResult_t *pResultsArray);
+static void SetSliderToPosition(int32_t sliderPosition_Q8);
 static void SetSliderLedsToPosition(int32_t position);
 static void SetStatusLed(StatusLedIndex_t ledIndex, bool isOn);
 static void SetStatusLedPWM(StatusLedIndex_t ledIndex, bool isOn, uint32_t transitionTimeUs);
@@ -167,7 +177,7 @@ void AppLogic_FrameCallback(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
     CheckForPresence(pCustomMeasTaskInfo->pResultsArray);
 }
 
-void CheckSensorButtons(Olympus_MeasurementResult_t *pResultsArray)
+static void CheckSensorButtons(Olympus_MeasurementResult_t *pResultsArray)
 {
     for (size_t i = 0; i < NUM_BUTTONS; ++i)
     {
@@ -177,20 +187,115 @@ void CheckSensorButtons(Olympus_MeasurementResult_t *pResultsArray)
         bool previousState = buttonControl->isPressed;
         bool currentState = (pResultsArray[measIndex].result[adcIndex] > BUTTON_THRESHOLD) ? true : false;
         buttonControl->isPressed = currentState;
+        ProcessButtonState((ButtonIndex_t)i, currentState, previousState);
+    }
+}
+static void ProcessButtonState(ButtonIndex_t buttonIndex, bool currentState, bool previousState)
+{
+    LedButtonControl_t *buttonControl = &ledButtonControls[buttonIndex];
+    switch(buttonIndex)
+    {
+        case BTTN_1:
+        case BTTN_2:
+            IncDecSliderButtonHandler(buttonIndex, currentState, previousState);
+            break;
+        case BTTN_3:
+        case BTTN_4:
+        case BTTN_5:
+        case BTTN_6:
+        case BTTN_7:
+        case BTTN_8:
+            RadioButtonPressedHandler(buttonIndex, currentState, previousState);
+            break;
+        case BTTN_9:
+            SimpleButtonPressedHandler(buttonControl, currentState, previousState);
+            break;
+        default:
+            break;
+    }
+}
 
-        if (currentState && !previousState) // button pressed
+static void SimpleButtonPressedHandler(LedButtonControl_t *buttonControl, bool currentState, bool previousState)
+{
+    if (currentState && !previousState) // button pressed
+    {
+        SetButtonLed(buttonControl, !buttonControl->ledIsOn); // toggle LED state
+    }
+}
+static void SetButtonLed(LedButtonControl_t *buttonControl, bool newState)
+{
+    uint8_t ledIndex = buttonControl->ledAddr.ledIndex;
+    LedPca9532Instance_t deviceIndex = buttonControl->ledAddr.deviceIndex;
+    if (ledHandles[deviceIndex] != NULL)
+    {
+        uint8_t dutyCycle = newState ? UINT8_MAX : 0;
+        LED_PCA9532_SetTransitionHandle(ledHandles[deviceIndex], ledIndex, dutyCycle, 0); // immediate change
+
+        buttonControl->ledIsOn = newState;
+        size_t buttonIndex = buttonControl - ledButtonControls; // calculate index based on pointer arithmetic
+        DEBUG_PRINTF("Button %d state changed: %d\n", buttonIndex, buttonControl->ledIsOn);
+    }
+}
+static void RadioButtonPressedHandler(ButtonIndex_t buttonIndex, bool currentState, bool previousState)
+{
+    if (currentState && !previousState) // button pressed
+    {
+        // turn off all other buttons in the radio group
+        for (size_t i = 0; i < NUM_RADIO_GROUP_BUTTONS; ++i)
         {
-            uint8_t ledIndex = buttonControl->ledAddr.ledIndex;
-            LedPca9532Instance_t deviceIndex = buttonControl->ledAddr.deviceIndex;
-            if (ledHandles[deviceIndex] != NULL)
-            {
-                buttonControl->ledIsOn = !buttonControl->ledIsOn; // toggle LED state
-                uint8_t dutyCycle = buttonControl->ledIsOn ? UINT8_MAX : 0;
-                LED_PCA9532_SetTransitionHandle(ledHandles[deviceIndex], ledIndex, dutyCycle, 0); // immediate change
-                DEBUG_PRINTF("Button %d state changed: %d\n", i, buttonControl->ledIsOn);
-            }
+            LedButtonControl_t *otherButton = &ledButtonControls[radioGroupButtons[i]];
+            bool newButtonState = (otherButton == &ledButtonControls[buttonIndex]);
+            SetButtonLed(otherButton, newButtonState);
         }
     }
+}
+    
+static void IncDecSliderButtonHandler(ButtonIndex_t buttonIndex, bool currentState, bool previousState)
+{
+    static uint32_t lastRepeatTimestamp[2] = {0,0};
+    uint32_t currentTimestamp = Cirque_GetTimestampUs();
+    SetButtonLed(&ledButtonControls[buttonIndex], currentState); // update LED state to reflect button press/release
+    if(currentState && !previousState) // button pressed
+    {
+        IncDecSlider(buttonIndex);
+        lastRepeatTimestamp[buttonIndex] = currentTimestamp;
+    }
+    else if(currentState && previousState) // button held down
+    {
+        if(currentTimestamp - lastRepeatTimestamp[buttonIndex] >= 500000) // repeat every 500ms
+        {
+            lastRepeatTimestamp[buttonIndex] = currentTimestamp;
+            IncDecSlider(buttonIndex);
+        }
+    }
+    else if(!currentState && previousState) // button released
+    {
+        // reset the repeat timestamp to allow immediate response on next press
+        lastRepeatTimestamp[buttonIndex] = 0;
+    }
+}
+
+static void IncDecSlider(ButtonIndex_t buttonIndex)
+{
+    int32_t currentSliderPosition = SliderLedState;
+    if (buttonIndex == BTTN_2) // decrement
+    {
+        currentSliderPosition -= 1; // decrement by one position
+    }
+    else if (buttonIndex == BTTN_1) // increment
+    {
+        currentSliderPosition += 1; // increment by one position
+    }
+    // clamp the value to valid range
+    if (currentSliderPosition < 0)
+    {
+        currentSliderPosition = 0;
+    }
+    else if (currentSliderPosition > NUM_SLIDER_LEDS - 1)
+    {
+        currentSliderPosition = NUM_SLIDER_LEDS - 1;
+    }
+    SetSliderLedsToPosition(currentSliderPosition);
 }
 
 static void UpdateSliderState(Olympus_MeasurementResult_t *pResultsArray)
@@ -224,11 +329,15 @@ static void UpdateSliderState(Olympus_MeasurementResult_t *pResultsArray)
         int32_t weightedSumScaled = weightedSum << SLIDER_POSITION_FP_BITS;
         sliderPosition_Q8 = (weightedSumScaled + (totalWeight / 2)) / totalWeight;
     }
-
-    static int32_t lastSliderPosition_Q8 = -1;
-    if (sliderPosition_Q8 != lastSliderPosition_Q8)
+    SetSliderToPosition(sliderPosition_Q8);
+    
+}
+static void SetSliderToPosition(int32_t sliderPosition_Q8)
+{
+    static int32_t lastSliderPositionReport_Q8 = -1;
+    if (sliderPosition_Q8 != lastSliderPositionReport_Q8)
     {
-        lastSliderPosition_Q8 = sliderPosition_Q8;
+        lastSliderPositionReport_Q8 = sliderPosition_Q8;
         if(sliderPosition_Q8 >= 0)
         {
             int32_t scaledPosition = (sliderPosition_Q8 * NUM_SLIDER_LEDS) / NUM_SLIDER_POINTS; // scale to number of LEDs
@@ -238,8 +347,10 @@ static void UpdateSliderState(Olympus_MeasurementResult_t *pResultsArray)
     }
 }
 
+
 static void SetSliderLedsToPosition(int32_t position)
 {
+    SliderLedState = position;
     for (size_t i = 0; i < NUM_SLIDER_LEDS; ++i)
     {
         uint8_t ledIndex = sliderLedAddresses[i].ledIndex;
