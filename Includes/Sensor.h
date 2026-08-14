@@ -15,7 +15,6 @@ typedef struct _Sensor_t Sensor_t;
 #include "FrameManager.h"
 #include "PluginManager.h"
 #include "PwrMgmt.h"
-#include "NFCDetect.h"
 
 /** Data related to a sensor */
 struct _Sensor_t{
@@ -32,8 +31,7 @@ struct _Sensor_t{
     
     int16_t                             *compMatrix;        /**< Pointer to the [primary] and current comp matrix */
     uint16_t                            compMatrixSize;     /**< Length, in bytes, of the compMatrix pointer. Can be multiple matrices and the Size should reflect that. */
-    
-    NFCDetectData						*pNFCDetectData;	/**< Pointer to the NFCDetect data*/
+
 };
 
 /**

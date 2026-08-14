@@ -19,7 +19,6 @@
 #ifndef __CUSTOMMEAS_OLYMPUS_AFE_CONFIG_DATA_H__
 #define __CUSTOMMEAS_OLYMPUS_AFE_CONFIG_DATA_H__
 
-#include "PatternGen.h"
 #include "MeasEngine_Olympus.h"
 #include "AFEConfig.h"
 #include "Sensor.h"
