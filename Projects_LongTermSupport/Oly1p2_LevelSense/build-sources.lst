@@ -39,7 +39,6 @@
 ..\..\Generic\DebugTools\ExtAccess_PeripheralInterfaces_I2c.c
 ..\..\Generic\DebugTools\GuisePipe.c
 ..\..\Generic\DebugTools\HostProfiler.c
-..\..\Generic\DebugTools\XYFTrackEvalCmdInterface.c
 ..\..\Generic\DebugTools\DebugPrintf.c
 ..\..\Generic\Config\Config_Generic.c
 ..\..\Generic\AFE\Olympus\AfePwrMgmt_Olympus.c
