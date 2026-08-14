@@ -36,7 +36,6 @@
 #include "ExtAccess_MeasInterfaces_CustomMeas.h"
 #include "HID.h"
 #include "CustomMeas_BckgndComp.h"
-#include "CustomMeas_TransientSuppression.h"
 
 #include "CustomMeas.h"
 #include "CustomMeas_Olympus.h"
@@ -492,19 +491,9 @@ bool CustomMeas_IsIdle( CustomMeasTaskInfo_t* pCustomMeasTaskInfo )
 
 void CustomMeas_ProcessFrame( CustomMeasTaskInfo_t* pCustomMeasTaskInfo )
 {
-	CustomMeas_ProcessTransientSuppression( pCustomMeasTaskInfo );
-
-#ifdef ENABLE_CUSTOM_MEAS_TRANSIENT_SUPPRESSION_DEBUG_DATA
-	CustomMeas_TransientSuppressionPreProcessDebug( pCustomMeasTaskInfo );
-#endif
-
 	CustomMeas_ProcessNoiseGroup( pCustomMeasTaskInfo );
 	CustomMeas_ProcessStandardGroups( pCustomMeasTaskInfo );
 	CustomMeas_SendResults( pCustomMeasTaskInfo );
-
-#ifdef ENABLE_CUSTOM_MEAS_TRANSIENT_SUPPRESSION_DEBUG_DATA
-	CustomMeas_TransientSuppressionPostProcessDebug( pCustomMeasTaskInfo );
-#endif
 
 	// call end of frame callback if set
 	if(pCustomMeasTaskInfo->pEndOfFrameCallback != NULL)
@@ -631,9 +620,6 @@ static void CustomMeas_ProcessNoiseGroup( CustomMeasTaskInfo_t* pCustomMeasTaskI
 							// capture current results as new calibration
 							for(uint32_t k = 0; k < CUSTOMMEAS_NUM_RESULTS_PER_MEAS; ++k)
 							{
-								// dont process results on glitch detection channel
-								if(k == pCustomMeasTaskInfo->pTransientSuppressionInfoArray[i].ADCChannel) continue;
-			
 								pCustomMeasTaskInfo->pCalibrationArray[i].result[k] =
 									pCustomMeasTaskInfo->pResultsArray[i].result[k];
 							}
@@ -643,9 +629,6 @@ static void CustomMeas_ProcessNoiseGroup( CustomMeasTaskInfo_t* pCustomMeasTaskI
 						int32_t val;
 						for(uint32_t k = 0; k < CUSTOMMEAS_NUM_RESULTS_PER_MEAS; ++k)
 						{
-							// dont process results on glitch detection channel
-							if(k == pCustomMeasTaskInfo->pTransientSuppressionInfoArray[i].ADCChannel) continue;
-								
 							val = (int32_t)pCustomMeasTaskInfo->pResultsArray[i].result[k] -
 									(int32_t)pCustomMeasTaskInfo->pCalibrationArray[i].result[k];
 
@@ -708,9 +691,6 @@ static void CustomMeas_ProcessNoiseGroup( CustomMeasTaskInfo_t* pCustomMeasTaskI
 					uint32_t resultSum = 0;
 					for(uint32_t k = 0; k < CUSTOMMEAS_NUM_RESULTS_PER_MEAS; ++k)
 					{
-						// dont process results on glitch detection channel
-						if(k == pCustomMeasTaskInfo->pTransientSuppressionInfoArray[i].ADCChannel) continue;
-
 						resultSum += Abs32(pCustomMeasTaskInfo->pResultsArray[i].result[k]);
 					}
 					pCustomMeasTaskInfo->pChannelNoiseArray[noiseChannel] = resultSum;
@@ -774,9 +754,6 @@ static void CustomMeas_ProcessMeasNoise( CustomMeasTaskInfo_t* pCustomMeasTaskIn
                 // integrate raw offset at specified weighting
             	for(uint32_t k = 0; k < CUSTOMMEAS_NUM_RESULTS_PER_MEAS; ++k)
 				{
-					// dont process results on glitch detection channel of this measurment
-					if(k == pCustomMeasTaskInfo->pTransientSuppressionInfoArray[measIndex].ADCChannel) continue;
-					
 					// get a pointer to alternate frequency offset for result k of meas measIndex
             		int16_t* pCurrentAltOffset = &pCustomMeasTaskInfo->pAltFreqOffsetArray[measIndex].result[k];
 
@@ -823,9 +800,6 @@ static void CustomMeas_ProcessMeasNoise( CustomMeasTaskInfo_t* pCustomMeasTaskIn
                 // use the alt results + alt offsets, move them to primary result array
             	for(uint32_t k = 0; k < CUSTOMMEAS_NUM_RESULTS_PER_MEAS; ++k)
             	{
-					// dont process results on glitch detection channel
-					if(k == pCustomMeasTaskInfo->pTransientSuppressionInfoArray[measIndex].ADCChannel) continue;
-					
             		// calculate our output result as alt freq result plus it's offset
 					int32_t endResult = pCustomMeasTaskInfo->pAltFreqResultsArray[measIndex].result[k] +
 										pCustomMeasTaskInfo->pAltFreqOffsetArray[measIndex].result[k];
@@ -843,9 +817,6 @@ static void CustomMeas_ProcessMeasNoise( CustomMeasTaskInfo_t* pCustomMeasTaskIn
             	// calculate our output result as 50:50 average of frequency results (including alt frequency's offset)
 				for(uint32_t k = 0; k < CUSTOMMEAS_NUM_RESULTS_PER_MEAS; ++k)
 				{
-					// dont process results on glitch detection channel
-					if(k == pCustomMeasTaskInfo->pTransientSuppressionInfoArray[measIndex].ADCChannel) continue;
-								
 					int32_t endResult = (pCustomMeasTaskInfo->pResultsArray[measIndex].result[k] +
 										pCustomMeasTaskInfo->pAltFreqResultsArray[measIndex].result[k] +
 										pCustomMeasTaskInfo->pAltFreqOffsetArray[measIndex].result[k]) / 2;
@@ -888,9 +859,6 @@ static void CustomMeas_ProcessStandardGroups( CustomMeasTaskInfo_t* pCustomMeasT
 			{
 				for(uint32_t k = 0; k < CUSTOMMEAS_NUM_RESULTS_PER_MEAS; ++k)
 				{
-					// dont process results on glitch detection channel
-					if(k == pCustomMeasTaskInfo->pTransientSuppressionInfoArray[i].ADCChannel) continue;
-	
 					pCustomMeasTaskInfo->pAltFreqOffsetArray[i].result[k] = 0;
 				}
 			}
@@ -928,9 +896,6 @@ static void CustomMeas_ProcessStandardGroups( CustomMeasTaskInfo_t* pCustomMeasT
 							// capture current results as new calibration
 							for(uint32_t k = 0; k < CUSTOMMEAS_NUM_RESULTS_PER_MEAS; ++k)
 							{
-								// dont process results on glitch detection channel
-								if(k == pCustomMeasTaskInfo->pTransientSuppressionInfoArray[i].ADCChannel) continue;
-								
 								pCustomMeasTaskInfo->pCalibrationArray[i].result[k] =
 									pCustomMeasTaskInfo->pResultsArray[i].result[k];
 							}
@@ -940,9 +905,6 @@ static void CustomMeas_ProcessStandardGroups( CustomMeasTaskInfo_t* pCustomMeasT
 						int32_t val;
 						for(uint32_t k = 0; k < CUSTOMMEAS_NUM_RESULTS_PER_MEAS; ++k)
 						{
-							// dont process results on glitch detection channel
-							if(k == pCustomMeasTaskInfo->pTransientSuppressionInfoArray[i].ADCChannel) continue;
-								
 							val = (int32_t)pCustomMeasTaskInfo->pResultsArray[i].result[k] -
 									(int32_t)pCustomMeasTaskInfo->pCalibrationArray[i].result[k];
 
@@ -1156,7 +1118,7 @@ static void CustomMeas_LoadMeasFromCustomMeas(CustomMeasTaskInfo_t* pCustomMeasT
 #if (ELECTRODE_LED_ENABLED == 1)
 	ElectrodeLED_LoadLedStateToElectrodes(pCustomMeasInfo->ElectrodeStates);
 #endif // ELECTRODE_LED_ENABLED
-	CustomMeas_ElectrodeStatesToESELs(pMeasEngineSet, pCustomMeasInfo->ElectrodeStates, &pCustomMeasTaskInfo->pTransientSuppressionInfoArray[measIndex]);
+	CustomMeas_ElectrodeStatesToESELs(pMeasEngineSet, pCustomMeasInfo->ElectrodeStates);
 	// gain
 	pElectrodeVect->CC2_GR_MULT = CustomMeas_GainCfgTable[gainIndex].cc2_gr_mult;
 	pElectrodeVect->CC2_GR_DIV = CustomMeas_GainCfgTable[gainIndex].cc2_gr_div;
@@ -1267,7 +1229,7 @@ static void CustomMeas_LoadMeasFromCustomMeas(CustomMeasTaskInfo_t* pCustomMeasT
 
 }
 
-void CustomMeas_ElectrodeStatesToESELs(MeasEngineSet_Olympus_t* pMeasEngineSet, uint8_t* pElectrodeStates, TransientSuppressionInfo_t* pTransientSuppressionInfo)
+void CustomMeas_ElectrodeStatesToESELs(MeasEngineSet_Olympus_t* pMeasEngineSet, uint8_t* pElectrodeStates)
 {
 	//GPIO_DEBUG_PIN_HIGH(2)
 
@@ -1331,38 +1293,6 @@ void CustomMeas_ElectrodeStatesToESELs(MeasEngineSet_Olympus_t* pMeasEngineSet, 
 
 		pElectrodeVect->E_SEL2_47_16 |= ((val & 0x04) != 0 ? 0x10000 : 0) << (i * 2);
 		pElectrodeVect->E_SEL2_47_16 |= ((val & 0x40) != 0 ? 0x10000 : 0) << ((i * 2) + 1);
-	}
-
-	// lock out all possible RX assignments on the transient suppression ADC channel (if valid channel)
-	if(pTransientSuppressionInfo->ADCChannel < CUSTOMMEAS_NUM_RESULTS_PER_MEAS)
-	{
-		uint16_t RXLockout16BitValue = 1 << pTransientSuppressionInfo->ADCChannel;
-		uint32_t RXLockout32BitValue = 1 << (16 + pTransientSuppressionInfo->ADCChannel);
-
-		//  selected channel cannot be an RX in ES32-ES47, if configured as RX force to ground.
-		if((pElectrodeVect->E_SEL3_47_32 & RXLockout16BitValue) != 0)
-		{
-			pElectrodeVect->E_SEL3_47_32 &= ~RXLockout16BitValue;
-			pElectrodeVect->E_SEL2_47_16 &= ~RXLockout32BitValue;
-			pElectrodeVect->E_SEL1_47_32 &= ~RXLockout16BitValue;
-			pPatternVect->E_SEL0_47_32 &= ~RXLockout16BitValue;
-		}
-		//  selected channel cannot be an RX in ES16-ES31, if configured as RX force to ground.
-		if((pElectrodeVect->E_SEL3_31_0 & RXLockout32BitValue) != 0)
-		{
-			pElectrodeVect->E_SEL3_31_0 &= ~RXLockout32BitValue;
-			pElectrodeVect->E_SEL2_47_16 &= ~RXLockout16BitValue;
-			pElectrodeVect->E_SEL1_31_0 &= ~RXLockout32BitValue;
-			pPatternVect->E_SEL0_31_0 &= ~RXLockout32BitValue;
-		}
-		//  selected channel cannot be an RX in ES0-ES15, if configured as RX force to ground.
-		if((pElectrodeVect->E_SEL3_31_0 & RXLockout16BitValue) != 0)
-		{
-			pElectrodeVect->E_SEL3_31_0 &= ~RXLockout16BitValue;
-			pElectrodeVect->E_SEL2_15_0 &= ~RXLockout16BitValue;
-			pElectrodeVect->E_SEL1_31_0 &= ~RXLockout16BitValue;
-			pPatternVect->E_SEL0_31_0 &= ~RXLockout16BitValue;
-		}
 	}
 	//GPIO_DEBUG_PIN_LOW(2)
 }

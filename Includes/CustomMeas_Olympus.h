@@ -203,9 +203,6 @@ typedef struct CustomMeasNoiseData_t
 
 } CustomMeasNoiseData_t;
 
-/** A transient suppression information t. */
-typedef struct TransientSuppressionInfo_t TransientSuppressionInfo_t; 
-
 /** Callback for end of frame */
 typedef void (*CustomMeas_FrameCallback_t)(CustomMeasTaskInfo_t* pCustomMeasTaskInfo);
 
@@ -234,11 +231,7 @@ typedef struct CustomMeasTaskInfo_t
     Olympus_MeasurementResult_t* pAltFreqResultsArray;			/**< Array of results at alternate frequency */
     Olympus_MeasurementResult_t* pAltFreqOffsetArray;			/**< Array of offsets at alternate frequency */
 
-	TransientSuppressionInfo_t* pTransientSuppressionInfoArray;	/**< Pointer to transient suppression info */
-	uint16_t* pTransientSuppressionChannelData;					/**< Pointer to transient suppression channel data */
-	uint16_t* pTransientSuppressionChannelAltData;				/**< Pointer to transient suppression alt channel data */
-    
-    MeasEngine_Olympus_t* pMeasEngine;							/**< The meas engine */
+	MeasEngine_Olympus_t* pMeasEngine;							/**< The meas engine */
     MeasEngineSet_Olympus_t* pMeasEngineSet;					/**< the meas engine set */
     MeasEngineDescriptor_Olympus_t* pMeasEngineDescriptor; 		/**< Information describing the meas engine */
     Olympus_WFandDecimationData_t* pWFandFilterData;			/**< Information describing the wf and filter data */
@@ -377,15 +370,14 @@ typedef struct
 
 
 /**
- * @fn void CustomMeas_ElectrodeStatesToESELs(MeasEngineSet_Olympus_t* pMeasEngineSet, uint8_t* pElectrodeStates, TransientSuppressionInfo_t* pTransientSuppressionInfo)
+ * @fn void CustomMeas_ElectrodeStatesToESELs(MeasEngineSet_Olympus_t* pMeasEngineSet, uint8_t* pElectrodeStates
  *
  * @brief Custom meas electrode states to esels
  *
  * @param [in,out] pMeasEngineSet   If non-null, set the meas engine belongs to.
  * @param [in,out] pElectrodeStates If non-null, list of states of the electrodes.
- * @param [in,out] pTransientSuppressionInfo If non-null, the transient suppression info.
  */
-void CustomMeas_ElectrodeStatesToESELs(MeasEngineSet_Olympus_t* pMeasEngineSet, uint8_t* pElectrodeStates, TransientSuppressionInfo_t* pTransientSuppressionInfo);
+void CustomMeas_ElectrodeStatesToESELs(MeasEngineSet_Olympus_t* pMeasEngineSet, uint8_t* pElectrodeStates);
 
 #endif // __CUSTOMMEAS_OLYMPUS_H__
 

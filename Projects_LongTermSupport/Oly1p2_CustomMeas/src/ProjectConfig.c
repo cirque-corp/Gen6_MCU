@@ -30,7 +30,6 @@ const CRQ_HidHwFunctions_t * CONST_API Cirque_HidHw = &Cirque_HidHw_I2c;
 #include "PowerManager.h"
 #include "UpsetRecovery.h"
 #include "CustomMeas_BckGndComp.h"
-#include "CustomMeas_TransientSuppression.h"
 #include "CustomMeas_PersistentStorage.h"
 
 // debug
@@ -200,10 +199,6 @@ Config_QuickMeasView_NonPersist_t  QMVDataControl =
 	.AnyMeasData		= (QMV_DISABLED | QMV_TRANSPORT_UARTSERIAL),
 	.CompEvalData		= (QMV_DISABLED | QMV_TRANSPORT_UARTSERIAL),
 	.TextData           = (QMV_ENABLED | QMV_TRANSPORT_UARTSERIAL),
-
-#ifdef ENABLE_CUSTOM_MEAS_TRANSIENT_SUPPRESSION_DEBUG_DATA
-	.ProjectSpecificData = (QMV_ENABLED | QMV_TRANSPORT_UARTSERIAL),
-#endif
 
 };
 #endif
@@ -442,12 +437,6 @@ void CustomMeasPersistedInfoInit(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
 		pCustomMeasTaskInfo->pNoiseConfigArray[i].AltAdjustmentFilterWeight = 25;
 		pCustomMeasTaskInfo->pNoiseConfigArray[i].CleanCleanCountThreshold = 5;
 
-		// init transient suppression configs
-		pCustomMeasTaskInfo->pTransientSuppressionInfoArray[i].ADCChannel = TRANSIENT_SUPPRESSION_ADC_CHANNEL;
-		pCustomMeasTaskInfo->pTransientSuppressionInfoArray[i].MaxConsecutive = TRANSIENT_SUPPRESSION_MAX_CONSECUTIVE;
-		pCustomMeasTaskInfo->pTransientSuppressionInfoArray[i].MinThreshold = TRANSIENT_SUPPRESSION_MIN_THRESHOLD;
-		pCustomMeasTaskInfo->pTransientSuppressionInfoArray[i].MaxThreshold = TRANSIENT_SUPPRESSION_MAX_THRESHOLD;
-		pCustomMeasTaskInfo->pTransientSuppressionInfoArray[i].CalibrationWeight = TRANSIENT_SUPPRESSION_CAL_WEIGHT;
 	}
 }
 
@@ -455,9 +444,6 @@ Olympus_MeasurementResult_t CustomMeasResultArray[CUSTOMMEAS_NUM_RESULT_SLOTS];
 Olympus_MeasurementResult_t CustomMeasAltFreqResultArray[CUSTOMMEAS_NUM_RESULT_SLOTS];
 Olympus_MeasurementResult_t CustomMeasAltFreqOffsetArray[CUSTOMMEAS_NUM_RESULT_SLOTS] = {0};
 CustomMeasNoiseData_t CustomMeasNoiseDataArray[CUSTOMMEAS_NUM_RESULT_SLOTS] = {0};
-
-uint16_t TransientSuppressionChannelData[CUSTOMMEAS_NUM_MEAS] = {0};
-uint16_t TransientSuppressionChannelAltData[CUSTOMMEAS_NUM_MEAS] = {0};
 
 __attribute__((section(".sect_UpsetRecovery"))) Olympus_MeasurementResult_t CustomMeasCalibrationArray[CUSTOMMEAS_NUM_RESULT_SLOTS] = {0};
 
@@ -544,9 +530,6 @@ CustomMeasTaskInfo_t CustomMeasTaskInfo =
 	.pAltFreqResultsArray = CustomMeasAltFreqResultArray,
 	.pAltFreqOffsetArray = CustomMeasAltFreqOffsetArray,
 	//.pProcessedResultsArray = CustomMeasProcessArray,
-	.pTransientSuppressionInfoArray = CustomMeasPersistData.CustomMeasTransientSuppressionInfoArray,
-	.pTransientSuppressionChannelData = TransientSuppressionChannelData,
-	.pTransientSuppressionChannelAltData = TransientSuppressionChannelAltData,
 
     .pMeasEngine = &measEngineOlympus,
 	.pMeasEngineSet = &CustomMeasMeasEngineSet,
@@ -581,7 +564,6 @@ ExtAccess_MeasInterface_CustomMeas_Info_t ExtAccess_MeasInterface_CustomMeas_Inf
 	.resultDataRegionInfo = {(uint8_t*)CustomMeasResultArray, sizeof(CustomMeasResultArray), sizeof(CustomMeasResultArray[0])},
 	.calibrationDataRegionInfo = {(uint8_t*)CustomMeasCalibrationArray, sizeof(CustomMeasCalibrationArray),sizeof(CustomMeasCalibrationArray[0])},
 	.noiseInfoDataRegionInfo = {(uint8_t*)CustomMeasPersistData.CustomMeasNoiseConfigArray, sizeof(CustomMeasPersistData.CustomMeasNoiseConfigArray),sizeof(CustomMeasPersistData.CustomMeasNoiseConfigArray[0])},
-	.transientSuppressionInfoDataRegionInfo = {(uint8_t*)CustomMeasPersistData.CustomMeasTransientSuppressionInfoArray, sizeof(CustomMeasPersistData.CustomMeasTransientSuppressionInfoArray),sizeof(CustomMeasPersistData.CustomMeasTransientSuppressionInfoArray[0])},
 	.bCustomMeasWritten = false,
 };
 

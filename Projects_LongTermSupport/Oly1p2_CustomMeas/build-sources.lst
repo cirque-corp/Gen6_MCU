@@ -21,7 +21,6 @@
 ..\..\Generic\Tasks\CustomMeas\CustomMeas_BckgndComp.c
 ..\..\Generic\Tasks\CustomMeas\CustomMeas_Olympus.c
 ..\..\Generic\Tasks\CustomMeas\CustomMeas_Olympus_AFEConfigData.c
-..\..\Generic\Tasks\CustomMeas\CustomMeas_TransientSuppression.c
 ..\..\Generic\Tasks\CustomMeas\ExtAccess_MeasInterfaces_CustomMeas.c
 ..\..\Generic\PowerManagement\PowerManager.c
 ..\..\Generic\HostInterface\FeedControl.c

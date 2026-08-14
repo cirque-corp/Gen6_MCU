@@ -38,7 +38,6 @@ typedef struct CustomMeasPersistData_t
     CustomMeasGroupInfo_t CustomMeasGroupInfoArray[CUSTOMMEAS_NUM_GROUP_INFO_SLOTS];    /**< The custom meas group information array[ custommeas number group information slots] */
     CustomMeasInfo_t CustomMeasInfoArray[CUSTOMMEAS_NUM_INFO_SLOTS];    /**< The custom meas information array[ custommeas number information slots] */
     CustomMeasNoiseConfig_t CustomMeasNoiseConfigArray[CUSTOMMEAS_NUM_RESULT_SLOTS];    /**< The custom meas noise configuration array[ custommeas number result slots] */
-    TransientSuppressionInfo_t CustomMeasTransientSuppressionInfoArray[CUSTOMMEAS_NUM_INFO_SLOTS];  /**< The custom meas transient suppression information array[ custommeas number information slots] */
 
 } CustomMeasPersistData_t;
 
