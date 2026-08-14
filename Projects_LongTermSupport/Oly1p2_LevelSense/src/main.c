@@ -2,16 +2,12 @@
  * Level Sense Application
  */
 
-#include <stdio.h>
-#include <string.h>
 #include <esirisc/interrupt.h>
 #include "olympus_1p2.h"
-#include "BL_interface.h"
 #include "PlatformFunctions.h"
 #include "CRQ_API.h"
 #include "CRQ_DebugOutApi_UART.h"
 #include "CRQ_TimestampApi.h"
-#include "TimerHw.h"
 #include "Config.h"
 #include "FeedControl.h"
 #include "HID.h"
@@ -19,10 +15,6 @@
 #include "PowerManager.h"
 #include "AfePwrMgmt.h"
 #include "AfePwrMgmt_Olympus.h"
-
-#include "ExtAccessCmdInterface.h"
-
-#include "cmsis_os.h"
 #include "Isr.h"
 #include "ProjectConfig.h"
 
@@ -39,9 +31,6 @@
 #include "InactivityShutdown.h"
 #include "Watchdog.h"
 #include "DebugPrintf.h"
-
-// debug
-#include "DebugGpio.h"
 
 #define INACTIVITY_SHUTDOWN_TIMEOUT_US (45u * 1000u * 1000u)
 

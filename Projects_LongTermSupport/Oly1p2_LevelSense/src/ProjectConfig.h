@@ -3,7 +3,6 @@
 #define PROJECTCONFIG_H_
 
 #include "HID.h"
-#include "BL.h"
 
 #include "Config.h"
 #include "Config_SysInfo.h"
@@ -14,11 +13,6 @@
 
 #include "ExtAccess_PeripheralInterfaces.h"
 
-#include "PatternGen.h"
-#include "MeasEngine_Olympus.h"
-#include "AFEConfig.h"
-#include "Sensor.h"
-#include "DotProductEngine.h"
 #include "CustomMeas_Olympus.h"
 #include "ElectrodeLedConfig.h"
 

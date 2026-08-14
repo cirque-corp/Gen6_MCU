@@ -271,7 +271,6 @@ const GlobalConfig_RO_t     GlobalConfig_RO = {
 /******   Interrupts    ******/
 #include <esirisc/interrupt.h>
 #include "MeasEngine_Olympus.h"
-#include "olympus_1p2.h"
 #include "Isr.h"
 #include "BL_interface.h"
 
@@ -939,7 +938,6 @@ UpsetRecoveryChecksumRegionSet UpsetChecksumRegions =
 //-----------------------------------------------------------------------------
 
 #ifdef EMERGENCY_BOOTLOADER_ACCESS
-#include "BL_interface.h"
 void EmergencyBootloaderAccessCheck(void)
 {
 	// EMERGENCY_BOOTLOADER_GPIO grounded at POR to activate bootloader
