@@ -22,8 +22,6 @@
 ..\..\Environment\Oly_1p2\Platform\UartLib.c
 ..\..\Environment\Oly_1p2\Platform\WatchDog_Olympus.c
 ..\..\Generic\Util\GenericRingBuffer\GenericRingBuffer.c
-..\..\Generic\Util\ContactDiameter.c
-..\..\Generic\Util\RadiCal_DelGordo.c
 ..\..\Generic\UpsetRecovery\UpsetRecovery.c
 ..\..\Generic\Tasks\CustomMeas\CustomMeas_BckgndComp.c
 ..\..\Generic\Tasks\CustomMeas\CustomMeas_Olympus.c
@@ -61,7 +59,6 @@
 ..\..\Generic\CTP\CTP.c
 ..\..\Generic\AFE\Olympus\AfePwrMgmt_Olympus.c
 ..\..\Generic\AFE\Olympus\MeasEngine_Olympus.c
-..\..\Generic\AFE\Olympus\StickPointerProcessing_Olympus.c
 ..\..\Generic\Utils.c
 ..\..\UserExamples\Firmware\CMSIS_OS\no_RTOS_to_CMSIS_adapter.c
 ..\..\Environment\Oly_1p2\Bootloader\Exports\BL_AppInterface.c
