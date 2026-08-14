@@ -353,15 +353,6 @@ void __attribute__((interrupt)) AfeIsr( void )
 	MeasEngine_Olympus_ISR();
 }
 
-#include "DotProductEngine.h"
-void __attribute__((interrupt)) DotProductIsr( void )
-{
-	// process dot product interrupt
-	DotProductEngine_InterruptHandler();
-	// clear EnSillica interrupt routed to Cirque DotProduct block
-    esi_interrupt_acknowledge(VectorNumber_VdotProduct);
-}
-
 //-----------------------------------------------------------------------------
 // CmdInterfaces
 //-----------------------------------------------------------------------------
