@@ -13,7 +13,6 @@ typedef struct _Sensor_t Sensor_t;
 
 #include "CirqueApi.h"
 #include "FrameManager.h"
-#include "PluginManager.h"
 #include "PwrMgmt.h"
 
 /** Data related to a sensor */
