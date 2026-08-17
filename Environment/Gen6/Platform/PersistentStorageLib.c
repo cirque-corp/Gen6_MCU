@@ -113,7 +113,7 @@ static CRQ_PersistStatus_t PersistentStorage_Set(uint32_t signature, uint8_t *he
 	// at the same time.
     StopTimestamp();
 	// Wait until meas engine is not busy to work with flash
-	while(OLY_REG_READ( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL ) & A_AFE_ADC_CONTROL__MEAS_STRT_STP);
+	while(GEN6_REG_READ( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL ) & A_AFE_ADC_CONTROL__MEAS_STRT_STP);
 
     // Are we deleting?
     if ((headerData == NULL) && (data == NULL))

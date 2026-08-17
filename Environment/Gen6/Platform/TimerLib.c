@@ -55,7 +55,7 @@ typedef struct {
 } ensilica_timer_t;
 
 typedef struct {
-	OLY_PwmTimer_t  *hw;
+	GEN6_PwmTimer_t  *hw;
     TimerCtx_t *data;
 } pwm_timer_t;
 
@@ -86,13 +86,13 @@ static ensilica_timer_t const ensilica_timer[] = {
 static pwm_timer_t const pwm_timer[] = {
 #ifdef ENABLE_T64
     {
-        .hw = (OLY_PwmTimer_t*)&_PwmTimer1,    // Input clock is optional to the 64k clock, runs as long as OSC64K is running
+        .hw = (GEN6_PwmTimer_t*)&_PwmTimer1,    // Input clock is optional to the 64k clock, runs as long as OSC64K is running
         .data = &timers[COUNT_OF_LOW_POWER_TIMERS - 1],
     },
 #endif
 #ifdef ENABLE_PWM_TIMER
     {
-        .hw = (OLY_PwmTimer_t*)_PwmTimer0,    // Input clock is fixed to the SYS clock
+        .hw = (GEN6_PwmTimer_t*)_PwmTimer0,    // Input clock is fixed to the SYS clock
         .data = &timers[COUNT_OF_LOW_POWER_TIMERS + 2],
     },
 #endif

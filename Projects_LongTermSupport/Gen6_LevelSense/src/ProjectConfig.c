@@ -350,7 +350,7 @@ void Interrupts_Setup(void)
 void __attribute__((interrupt)) AfeIsr( void )
 {
 	// clear AFE peripheral interrupt
-	OLY_REG_WRITE( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL, OLY_REG_READ( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL ) );
+	GEN6_REG_WRITE( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL, GEN6_REG_READ( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL ) );
 	// clear EnSillica interrupt routed to Cirque AFE block
 	esi_interrupt_acknowledge(VectorNumber_Vafe);
 	// re-enable global interrupts to let higher priority ints in.
@@ -609,7 +609,7 @@ static bool WakeButtonState = false;
 void CheckWakeButton()
 {
     // get wakebuttonState from ldo register
-    uint32_t ldoReg = OLY_REG_READ(_SysController.LDO, A_SYS_LDO);
+    uint32_t ldoReg = GEN6_REG_READ(_SysController.LDO, A_SYS_LDO);
     bool newWakeButtonState = ((ldoReg & A_SYS_LDO__SHTD_REQ) != 0u);
     if (WakeButtonState != newWakeButtonState)
     {

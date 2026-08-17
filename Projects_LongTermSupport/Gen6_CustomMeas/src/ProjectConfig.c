@@ -337,7 +337,7 @@ void Interrupts_Setup(void)
 void __attribute__((interrupt)) AfeIsr( void )
 {
 	// clear AFE peripheral interrupt
-	OLY_REG_WRITE( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL, OLY_REG_READ( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL ) );
+	GEN6_REG_WRITE( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL, GEN6_REG_READ( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL ) );
 	// clear EnSillica interrupt routed to Cirque AFE block
 	esi_interrupt_acknowledge(VectorNumber_Vafe);
 	// re-enable global interrupts to let higher priority ints in.

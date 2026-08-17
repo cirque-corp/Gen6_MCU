@@ -120,7 +120,7 @@ bool WriteRawMemory(uint32_t address, uint32_t length, const uint8_t *data)
         {
             while( length - i >= 4 )
             {
-                // Oly 1.x is little endian
+                // Gen6 1.x is little endian
                 val = data[i + 3];
                 val <<= 8;
                 val |= data[i + 2];

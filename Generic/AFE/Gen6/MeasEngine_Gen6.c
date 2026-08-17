@@ -41,33 +41,33 @@ typedef union {
 
 static void CaptureESelDataIntoShiftRegisters(void)
 {
-    OLY_REG_WRITE(_AFE.CFG_SHIFT[0], A_AFE_CFG_SHIFT, A_AFE_CFG_SHIFT__MANUAL_SHIFT | A_AFE_CFG_SHIFT__CAPTURE_SHIFT);
+    GEN6_REG_WRITE(_AFE.CFG_SHIFT[0], A_AFE_CFG_SHIFT, A_AFE_CFG_SHIFT__MANUAL_SHIFT | A_AFE_CFG_SHIFT__CAPTURE_SHIFT);
     // Wait until shift finishes
-    while( OLY_REG_READ(_AFE.CFG_SHIFT[0], A_AFE_CFG_SHIFT) & A_AFE_CFG_SHIFT__MANUAL_SHIFT);
+    while( GEN6_REG_READ(_AFE.CFG_SHIFT[0], A_AFE_CFG_SHIFT) & A_AFE_CFG_SHIFT__MANUAL_SHIFT);
 }
 static void ShiftOutESelShiftData(void)
 {
-    OLY_REG_WRITE(_AFE.CFG_SHIFT[0],   A_AFE_CFG_SHIFT,   A_AFE_CFG_SHIFT__MANUAL_SHIFT | A_AFE_CFG_SHIFT__MANUAL_LOAD);
+    GEN6_REG_WRITE(_AFE.CFG_SHIFT[0],   A_AFE_CFG_SHIFT,   A_AFE_CFG_SHIFT__MANUAL_SHIFT | A_AFE_CFG_SHIFT__MANUAL_LOAD);
     // We could wait for the shift to finish here, but other CPU code
     // can be executed while this shift happens.
 }
 static void ReadShiftContents(ESelShiftRegs_t *shiftRegs)
 {
-    shiftRegs->SHIFT[0] = OLY_REG_READ(_AFE.E_SEL_SHIFT[0], A_AFE_E_SEL_SHIFT0);
-    shiftRegs->SHIFT[1] = OLY_REG_READ(_AFE.E_SEL_SHIFT[1], A_AFE_E_SEL_SHIFT1);
-    shiftRegs->SHIFT[2] = OLY_REG_READ(_AFE.E_SEL_SHIFT[2], A_AFE_E_SEL_SHIFT2);
-    shiftRegs->SHIFT[3] = OLY_REG_READ(_AFE.E_SEL_SHIFT[3], A_AFE_E_SEL_SHIFT3);
-    shiftRegs->SHIFT[4] = OLY_REG_READ(_AFE.E_SEL_SHIFT[4], A_AFE_E_SEL_SHIFT4);
-    shiftRegs->SHIFT[5] = OLY_REG_READ(_AFE.E_SEL_SHIFT[5], A_AFE_E_SEL_SHIFT5);
+    shiftRegs->SHIFT[0] = GEN6_REG_READ(_AFE.E_SEL_SHIFT[0], A_AFE_E_SEL_SHIFT0);
+    shiftRegs->SHIFT[1] = GEN6_REG_READ(_AFE.E_SEL_SHIFT[1], A_AFE_E_SEL_SHIFT1);
+    shiftRegs->SHIFT[2] = GEN6_REG_READ(_AFE.E_SEL_SHIFT[2], A_AFE_E_SEL_SHIFT2);
+    shiftRegs->SHIFT[3] = GEN6_REG_READ(_AFE.E_SEL_SHIFT[3], A_AFE_E_SEL_SHIFT3);
+    shiftRegs->SHIFT[4] = GEN6_REG_READ(_AFE.E_SEL_SHIFT[4], A_AFE_E_SEL_SHIFT4);
+    shiftRegs->SHIFT[5] = GEN6_REG_READ(_AFE.E_SEL_SHIFT[5], A_AFE_E_SEL_SHIFT5);
 }
 static void WriteShiftContents(ESelShiftRegs_t *shiftRegs)
 {
-    OLY_REG_WRITE(_AFE.E_SEL_SHIFT[0], A_AFE_E_SEL_SHIFT0, shiftRegs->SHIFT[0]);
-    OLY_REG_WRITE(_AFE.E_SEL_SHIFT[1], A_AFE_E_SEL_SHIFT1, shiftRegs->SHIFT[1]);
-    OLY_REG_WRITE(_AFE.E_SEL_SHIFT[2], A_AFE_E_SEL_SHIFT2, shiftRegs->SHIFT[2]);
-    OLY_REG_WRITE(_AFE.E_SEL_SHIFT[3], A_AFE_E_SEL_SHIFT3, shiftRegs->SHIFT[3]);
-    OLY_REG_WRITE(_AFE.E_SEL_SHIFT[4], A_AFE_E_SEL_SHIFT4, shiftRegs->SHIFT[4]);
-    OLY_REG_WRITE(_AFE.E_SEL_SHIFT[5], A_AFE_E_SEL_SHIFT5, shiftRegs->SHIFT[5]);
+    GEN6_REG_WRITE(_AFE.E_SEL_SHIFT[0], A_AFE_E_SEL_SHIFT0, shiftRegs->SHIFT[0]);
+    GEN6_REG_WRITE(_AFE.E_SEL_SHIFT[1], A_AFE_E_SEL_SHIFT1, shiftRegs->SHIFT[1]);
+    GEN6_REG_WRITE(_AFE.E_SEL_SHIFT[2], A_AFE_E_SEL_SHIFT2, shiftRegs->SHIFT[2]);
+    GEN6_REG_WRITE(_AFE.E_SEL_SHIFT[3], A_AFE_E_SEL_SHIFT3, shiftRegs->SHIFT[3]);
+    GEN6_REG_WRITE(_AFE.E_SEL_SHIFT[4], A_AFE_E_SEL_SHIFT4, shiftRegs->SHIFT[4]);
+    GEN6_REG_WRITE(_AFE.E_SEL_SHIFT[5], A_AFE_E_SEL_SHIFT5, shiftRegs->SHIFT[5]);
 }
 
 void MeasEngine_Gen6_SetupElectrodesForIdle(void)
@@ -107,7 +107,7 @@ void MeasEngine_Gen6_ISR( void )
     //bool nextMeasStarted;
 
     // Clear interrupt
-    OLY_REG_WRITE( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL, OLY_REG_READ( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL ) );
+    GEN6_REG_WRITE( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL, GEN6_REG_READ( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL ) );
     MeasEngine_Gen6_SetupElectrodesForIdle();
 
     // Set status now in-case the callback kicks off another measurement cycle
@@ -117,7 +117,7 @@ void MeasEngine_Gen6_ISR( void )
     // Call callback if available
     if ( IsrContext->measCallback != NULL )
     {
-        MeasEngineDescriptor_Gen6_t descriptor = ( ( MeasEngineDescriptor_Gen6_t * ) OLY_REG_READ( _AFE.DESC_BASE_ADDR, A_AFE_DESC_BASE_ADDR ) )[index];
+        MeasEngineDescriptor_Gen6_t descriptor = ( ( MeasEngineDescriptor_Gen6_t * ) GEN6_REG_READ( _AFE.DESC_BASE_ADDR, A_AFE_DESC_BASE_ADDR ) )[index];
         IsrContext->measCallback( IsrContext->callbackContext, descriptor, (Gen6_MeasurementResult_t*)A_AFE_ADC_RESULT0, NULL );
     }
 
@@ -144,7 +144,7 @@ void MeasEngine_Gen6_UpdateFrameElectrodeExtension( Gen6_FrameElectrodeExtension
 {
     const uint32_t FEEM_FEEC_mask = A_AFE_WF_CONFIG__FEEM_MASK | A_AFE_WF_CONFIG__FEEC_MASK;
     const uint32_t newSettings = ( frameSettings.u8 << 16 ) & FEEM_FEEC_mask;
-    OLY_REG_WRITE( _AFE.WF_CONFIG, A_AFE_WF_CONFIG, ( OLY_REG_READ( _AFE.WF_CONFIG, A_AFE_WF_CONFIG ) & ~FEEM_FEEC_mask ) | newSettings );
+    GEN6_REG_WRITE( _AFE.WF_CONFIG, A_AFE_WF_CONFIG, ( GEN6_REG_READ( _AFE.WF_CONFIG, A_AFE_WF_CONFIG ) & ~FEEM_FEEC_mask ) | newSettings );
 }
 
 MeasEngineStatus_t StartMeasSet_Gen6(
@@ -161,12 +161,12 @@ MeasEngineStatus_t StartMeasSet_Gen6(
     context->descriptorIndex = 0;
     context->measCallback = measSet->measCallback;
     context->callbackContext = measSet->callbackContext;
-    OLY_REG_WRITE( _AFE.DESC_BASE_ADDR, A_AFE_DESC_BASE_ADDR, ( uint32_t ) measSet->descriptorBaseAddr );
-    OLY_REG_WRITE( _AFE.ELEC_BASE_ADDR, A_AFE_ELEC_BASE_ADDR, ( uint32_t ) measSet->electrodeBaseAddr );
-    OLY_REG_WRITE( _AFE.PAT_BASE_ADDR, A_AFE_PAT_BASE_ADDR, ( uint32_t ) measSet->patternBaseAddr );
-    OLY_REG_WRITE( _AFE.OS_BASE_ADDR, A_AFE_OS_BASE_ADDR, ( uint32_t ) measSet->offsetBaseAddr );
-    OLY_REG_WRITE( _AFE.OS2_BASE_ADDR, A_AFE_OS2_BASE_ADDR, ( uint32_t ) measSet->offset2BaseAddr );
-    OLY_REG_WRITE( _AFE.MISC_BASE_ADDR, A_AFE_MISC_BASE_ADDR, ( uint32_t ) measSet->miscBaseAddr );
+    GEN6_REG_WRITE( _AFE.DESC_BASE_ADDR, A_AFE_DESC_BASE_ADDR, ( uint32_t ) measSet->descriptorBaseAddr );
+    GEN6_REG_WRITE( _AFE.ELEC_BASE_ADDR, A_AFE_ELEC_BASE_ADDR, ( uint32_t ) measSet->electrodeBaseAddr );
+    GEN6_REG_WRITE( _AFE.PAT_BASE_ADDR, A_AFE_PAT_BASE_ADDR, ( uint32_t ) measSet->patternBaseAddr );
+    GEN6_REG_WRITE( _AFE.OS_BASE_ADDR, A_AFE_OS_BASE_ADDR, ( uint32_t ) measSet->offsetBaseAddr );
+    GEN6_REG_WRITE( _AFE.OS2_BASE_ADDR, A_AFE_OS2_BASE_ADDR, ( uint32_t ) measSet->offset2BaseAddr );
+    GEN6_REG_WRITE( _AFE.MISC_BASE_ADDR, A_AFE_MISC_BASE_ADDR, ( uint32_t ) measSet->miscBaseAddr );
 
     // Auto record data
     if ( measSet->autoStoreResults )
@@ -175,7 +175,7 @@ MeasEngineStatus_t StartMeasSet_Gen6(
         {
             uint32_t value = (uint32_t)measSet->resultBaseAddr & A_AFE_RSLT_BASE_ADDR__ADDR_MASK;
             value |= ( ( measSet->orthoMatrixSize / 4 ) - 1 ) << A_AFE_RSLT_BASE_ADDR__MATRIX_SIZE_SHIFT;
-            OLY_REG_WRITE( _AFE.RSLT_BASE_ADDR, A_AFE_RSLT_BASE_ADDR, value );
+            GEN6_REG_WRITE( _AFE.RSLT_BASE_ADDR, A_AFE_RSLT_BASE_ADDR, value );
         }
         //else
         {
@@ -183,7 +183,7 @@ MeasEngineStatus_t StartMeasSet_Gen6(
             uint8_t adcCount = measSet->maxEnabledADCCount;
             if(adcCount & 0x01) ++adcCount;	// HW work-around where this count must be even.
             value |= adcCount << A_AFE_RSLT2_BASE_ADDR__LEN_SHIFT;
-            OLY_REG_WRITE( _AFE.RSLT2_BASE_ADDR, A_AFE_RSLT2_BASE_ADDR, value );
+            GEN6_REG_WRITE( _AFE.RSLT2_BASE_ADDR, A_AFE_RSLT2_BASE_ADDR, value );
         }
 
     }
@@ -196,16 +196,16 @@ MeasEngineStatus_t StartMeasSet_Gen6(
             return MeasEngineStatus_Error;
         }
         
-        uint32_t WF_Config_reg = OLY_REG_READ( _AFE.WF_CONFIG, A_AFE_WF_CONFIG );
+        uint32_t WF_Config_reg = GEN6_REG_READ( _AFE.WF_CONFIG, A_AFE_WF_CONFIG );
 
         WF_Config_reg = ( WF_Config_reg & ~( A_AFE_WF_CONFIG__FEEM_MASK | A_AFE_WF_CONFIG__FEEC_MASK ) );
         WF_Config_reg |= ( measSet->electrodeFreqArray[measSet->targetEF].u8 << A_AFE_WF_CONFIG__FEEM_SHIFT ) & ( A_AFE_WF_CONFIG__FEEM_MASK | A_AFE_WF_CONFIG__FEEC_MASK );
 
-        OLY_REG_WRITE( _AFE.WF_CONFIG, A_AFE_WF_CONFIG, WF_Config_reg );
+        GEN6_REG_WRITE( _AFE.WF_CONFIG, A_AFE_WF_CONFIG, WF_Config_reg );
     }
 
 
-    adcControl = OLY_REG_READ( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL );
+    adcControl = GEN6_REG_READ( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL );
 
     if ( measSet->autoStoreResults )
     {
@@ -214,7 +214,7 @@ MeasEngineStatus_t StartMeasSet_Gen6(
 
     context->status = MeasEngineStatus_Measuring;
 
-    OLY_REG_WRITE( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL, adcControl | A_AFE_ADC_CONTROL__AFE_CLK__INTERNAL | A_AFE_ADC_CONTROL__MEAS_STRT_STP | A_AFE_ADC_CONTROL__INT_EN | A_AFE_ADC_CONTROL__MEAS_END_INT );
+    GEN6_REG_WRITE( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL, adcControl | A_AFE_ADC_CONTROL__AFE_CLK__INTERNAL | A_AFE_ADC_CONTROL__MEAS_STRT_STP | A_AFE_ADC_CONTROL__INT_EN | A_AFE_ADC_CONTROL__MEAS_END_INT );
 
     return MeasEngineStatus_Measuring;
 }
@@ -227,7 +227,7 @@ MeasEngineStatus_t StopMeasSet_Gen6(
     MeasEngineStatus_t returnStatus;
     uint32_t intStatus = Platform_DisableInterrupts();
 
-    adcControl = OLY_REG_READ( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL );
+    adcControl = GEN6_REG_READ( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL );
 
     if ( adcControl & (A_AFE_ADC_CONTROL__MEAS_STRT_STP | A_AFE_ADC_CONTROL__MEAS_END_INT) )
     {
@@ -244,7 +244,7 @@ MeasEngineStatus_t StopMeasSet_Gen6(
 #if AFE_GEN6_VER >= 102
         // This bug was fixed in Gen6 ASIC
         adcControl &= ~A_AFE_ADC_CONTROL__MEAS_STRT_STP;
-        OLY_REG_WRITE( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL, adcControl );
+        GEN6_REG_WRITE( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL, adcControl );
 #endif
 
         returnStatus = MeasEngineStatus_Stopping;
@@ -287,37 +287,37 @@ void MeasEngine_Gen6_SetupFilterAndWaveform( const Gen6_WFandDecimationData_t *r
 
 void MeasEngine_Gen6_SetupFilterAndWaveformConfig( const Gen6_WFandDecimationData_t *regFileData )
 {
-    OLY_REG_WRITE( _AFE.DEC_FILT_CFG, A_AFE_DEC_FILT_CFG, regFileData->Register_DEC_FILT_CFG );
-    OLY_REG_WRITE( _AFE.FILT_ACC_START, A_AFE_FILT_ACC_START, regFileData->Register_FILT_ACC_START );
+    GEN6_REG_WRITE( _AFE.DEC_FILT_CFG, A_AFE_DEC_FILT_CFG, regFileData->Register_DEC_FILT_CFG );
+    GEN6_REG_WRITE( _AFE.FILT_ACC_START, A_AFE_FILT_ACC_START, regFileData->Register_FILT_ACC_START );
 
-    OLY_REG_WRITE( _AFE.ADC_MEAS_CONFIG, A_AFE_ADC_MEAS_CONFIG, regFileData->Register_ADC_MEAS_CONFIG );
-    OLY_REG_WRITE( _AFE.WF_CONFIG, A_AFE_WF_CONFIG, regFileData->Register_WF_Config );
+    GEN6_REG_WRITE( _AFE.ADC_MEAS_CONFIG, A_AFE_ADC_MEAS_CONFIG, regFileData->Register_ADC_MEAS_CONFIG );
+    GEN6_REG_WRITE( _AFE.WF_CONFIG, A_AFE_WF_CONFIG, regFileData->Register_WF_Config );
 
-    OLY_REG_WRITE( _AFE.WF_START, A_AFE_WF_START, regFileData->Register_WF_Start );
+    GEN6_REG_WRITE( _AFE.WF_START, A_AFE_WF_START, regFileData->Register_WF_Start );
 }
 
 void MeasEngine_Gen6_SetupFilterAndWaveformData( const Gen6_WFandDecimationData_t *regFileData )
 {
 	size_t i;
-	uint32_t clockSettings = OLY_REG_READ( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL );
+	uint32_t clockSettings = GEN6_REG_READ( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL );
 
 	// Clock must be set to IPS clock when writing to Register file
-	OLY_REG_WRITE( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL, ( clockSettings & ~A_AFE_ADC_CONTROL__AFE_CLK__MASK ) | A_AFE_ADC_CONTROL__AFE_CLK__IPS );
+	GEN6_REG_WRITE( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL, ( clockSettings & ~A_AFE_ADC_CONTROL__AFE_CLK__MASK ) | A_AFE_ADC_CONTROL__AFE_CLK__IPS );
 
 	// Put filter and waveform data into register file
-	OLY_REG_WRITE( _AFE.RF_ADDR, A_AFE_RF_WADDR, A_AFE_RF__FILTER_START_ADDR );
+	GEN6_REG_WRITE( _AFE.RF_ADDR, A_AFE_RF_WADDR, A_AFE_RF__FILTER_START_ADDR );
 	for ( i = 0; i < regFileData->filterAndWaveformElements; ++i )
 	{
-		OLY_REG_WRITE( _AFE.RF_DATA_BASE, A_AFE_RF_WDATA, regFileData->filterAndWaveformData[i] );
+		GEN6_REG_WRITE( _AFE.RF_DATA_BASE, A_AFE_RF_WDATA, regFileData->filterAndWaveformData[i] );
 	}
 
 	// Restore clock settings
-	OLY_REG_WRITE( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL, clockSettings );
+	GEN6_REG_WRITE( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL, clockSettings );
 }
 
 void MeasEngine_Gen6_SetupLFSR( const Gen6_LFSRData_t *lfsrData )
 {
-    OLY_REG_WRITE( _AFE.LFSR_SEED, A_AFE_LFSR_SEED, lfsrData->Seed );
-    OLY_REG_WRITE( _AFE.LFSR_MASK, A_AFE_LFSR_MASK, lfsrData->Mask & 0x1FF );
+    GEN6_REG_WRITE( _AFE.LFSR_SEED, A_AFE_LFSR_SEED, lfsrData->Seed );
+    GEN6_REG_WRITE( _AFE.LFSR_MASK, A_AFE_LFSR_MASK, lfsrData->Mask & 0x1FF );
 }
 

@@ -30,15 +30,15 @@ AfePwrMgmtInterface AfePwrMgmt_Gen6 = {
     .GetPower = AfePwrMgmt_GetPower_Gen6,
 };
 
-typedef enum OlyAfePowerState_t
+typedef enum Gen6AfePowerState_t
 {
 	Power_Off,
 	Power_TurningOn_WaitForPORReady,
 	Power_TurningOn_WaitForTimeElapse,
 	Power_On,
-} OlyAfePowerState_t;
+} Gen6AfePowerState_t;
 
-static OlyAfePowerState_t CurrentStatus;
+static Gen6AfePowerState_t CurrentStatus;
 static uint32_t Timestamp;
 static uint32_t TimeToTriggerPORReady;
 
@@ -79,7 +79,7 @@ AfePwrMgmtStatus_t AfePwrMgmt_GetPower_Gen6(
 {
     uint32_t reg;
 
-    reg = OLY_REG_READ( _SysController.LDO, A_SYS_LDO );
+    reg = GEN6_REG_READ( _SysController.LDO, A_SYS_LDO );
 
     if(CurrentStatus == Power_TurningOn_WaitForPORReady)
     {
@@ -126,7 +126,7 @@ static void TurnOnAfe(void)
 {
     uint32_t reg;
 
-    reg = OLY_REG_READ( _SysController.LDO, A_SYS_LDO );
+    reg = GEN6_REG_READ( _SysController.LDO, A_SYS_LDO );
 
     reg &= ~A_SYS_LDO__DFT_POR_OUT_EN;  // Disable DFT pull-ups on last 3 electrodes
     reg |= SYS_LDO__AFE_POR_EN | A_SYS_LDO__ADC_REF_EN_G | SYS_LDO__AFE_LDO_EN
@@ -136,13 +136,13 @@ static void TurnOnAfe(void)
     		;
 
     Timestamp = Cirque_GetTimestampUs();
-    OLY_REG_WRITE( _SysController.LDO, A_SYS_LDO, reg );
+    GEN6_REG_WRITE( _SysController.LDO, A_SYS_LDO, reg );
 
     CurrentStatus = Power_TurningOn_WaitForPORReady;
 
-    OLY_REG_WRITE( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL, ( OLY_REG_READ( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL ) & ~A_AFE_ADC_CONTROL__AFE_CLK__MASK ) | A_AFE_ADC_CONTROL__AFE_CLK__INTERNAL );
+    GEN6_REG_WRITE( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL, ( GEN6_REG_READ( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL ) & ~A_AFE_ADC_CONTROL__AFE_CLK__MASK ) | A_AFE_ADC_CONTROL__AFE_CLK__INTERNAL );
 
-    OLY_REG_WRITE( _SysController.CLKS_DISABLE, A_SYS_CLKS_DISABLE, OLY_REG_READ( _SysController.CLKS_DISABLE, A_SYS_CLKS_DISABLE) & ~(A_SYS_CLKS_DISABLE__AFE_CTRL|A_SYS_CLKS_DISABLE__DFC));
+    GEN6_REG_WRITE( _SysController.CLKS_DISABLE, A_SYS_CLKS_DISABLE, GEN6_REG_READ( _SysController.CLKS_DISABLE, A_SYS_CLKS_DISABLE) & ~(A_SYS_CLKS_DISABLE__AFE_CTRL|A_SYS_CLKS_DISABLE__DFC));
 }
 
 static void TurnOffAfe(void)
@@ -151,13 +151,13 @@ static void TurnOffAfe(void)
 
     CurrentStatus = Power_Off;
 
-    reg = OLY_REG_READ( _SysController.LDO, A_SYS_LDO );
+    reg = GEN6_REG_READ( _SysController.LDO, A_SYS_LDO );
 
     reg &= ~( A_SYS_LDO__ADC_REF_EN_G | SYS_LDO__AFE_LDO_EN );
 
-    OLY_REG_WRITE( _SysController.LDO, A_SYS_LDO, reg );
+    GEN6_REG_WRITE( _SysController.LDO, A_SYS_LDO, reg );
 
-    OLY_REG_WRITE( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL, ( OLY_REG_READ( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL ) & ~A_AFE_ADC_CONTROL__AFE_CLK__MASK ) | A_AFE_ADC_CONTROL__AFE_CLK__DISABLED );
+    GEN6_REG_WRITE( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL, ( GEN6_REG_READ( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL ) & ~A_AFE_ADC_CONTROL__AFE_CLK__MASK ) | A_AFE_ADC_CONTROL__AFE_CLK__DISABLED );
 
-    OLY_REG_WRITE( _SysController.CLKS_DISABLE, A_SYS_CLKS_DISABLE, OLY_REG_READ( _SysController.CLKS_DISABLE, A_SYS_CLKS_DISABLE) | (A_SYS_CLKS_DISABLE__AFE_CTRL|A_SYS_CLKS_DISABLE__DFC));
+    GEN6_REG_WRITE( _SysController.CLKS_DISABLE, A_SYS_CLKS_DISABLE, GEN6_REG_READ( _SysController.CLKS_DISABLE, A_SYS_CLKS_DISABLE) | (A_SYS_CLKS_DISABLE__AFE_CTRL|A_SYS_CLKS_DISABLE__DFC));
 }

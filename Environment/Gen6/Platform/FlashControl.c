@@ -8,8 +8,8 @@
 void startFlashCommand(uint32_t command)
 {
 	uint32_t intState = esi_interrupt_disable();
-	OLY_FL_CTL = command;
-    while( (OLY_FL_CTL & A_FL_CTL__FL_EWR_MASK) != 0){};
+	GEN6_FL_CTL = command;
+    while( (GEN6_FL_CTL & A_FL_CTL__FL_EWR_MASK) != 0){};
     esi_interrupt_restore(intState);
 }
 
@@ -68,7 +68,7 @@ bool flash__erase(uint32_t start_address, uint32_t length)
     	startFlashCommand(eraseCommand);
 
     	// Check for error
-    	if( OLY_FL_CTL & A_FL_CTL__SEC_ERR )
+    	if( GEN6_FL_CTL & A_FL_CTL__SEC_ERR )
     	{
     		return false;
     	}
@@ -151,13 +151,13 @@ bool flash__set_start_pointer(void * ptr)
     if (flash_array == 0) return false;
     
     // Unlock Flash using special sequence defined in specification
-    OLY_FL_PROTECT = A_FL_PROTECT__ENABLE_COOKIE | flash_array;
+    GEN6_FL_PROTECT = A_FL_PROTECT__ENABLE_COOKIE | flash_array;
     
     // The pointer in FL_PTR is the offset into the specified flash_array, divided by 4.
     // So, we need to subtract the offset from the pointer. (eg 0x11_F400 -> 0x00_F400)
     // The pointer in FL_PTR is the literal memory mapped value where the bottom two
     // bits are ignored since all flash accesses are in 32-bit chunks.
-    OLY_FL_PTR = (uint32_t)ptr;
+    GEN6_FL_PTR = (uint32_t)ptr;
     
     return true;
 }
@@ -181,21 +181,21 @@ void flash__program_data(uint8_t * data, uint32_t length, uint32_t start_offset)
         switch(start_offset)
         {
         case 1:
-            OLY_FL_DATA = offsetData;
+            GEN6_FL_DATA = offsetData;
             if(bytesUsed > 3)
             {
             	bytesUsed = 3;
             }
             break;
         case 2:
-            OLY_FL_DATA = (uint32_t) (((int32_t)offsetData) >> 1);
+            GEN6_FL_DATA = (uint32_t) (((int32_t)offsetData) >> 1);
             if(bytesUsed > 2)
             {
             	bytesUsed = 2;
             }
             break;
         case 3:
-            OLY_FL_DATA = (uint32_t) (((int32_t)offsetData) >> 2);
+            GEN6_FL_DATA = (uint32_t) (((int32_t)offsetData) >> 2);
             if(bytesUsed > 1)
             {
             	bytesUsed = 1;
@@ -217,7 +217,7 @@ void flash__program_data(uint8_t * data, uint32_t length, uint32_t start_offset)
     // Program flash using data, 32-bits at a time
     for (i = 0; i < length / sizeof(uint32_t); ++i, data += sizeof(uint32_t))
     {
-        OLY_FL_DATA = (uint32_t)(data[3] << 24) | (uint32_t)(data[2] << 16) | (uint32_t)(data[1] << 8) | (uint32_t)(data[0] << 0);
+        GEN6_FL_DATA = (uint32_t)(data[3] << 24) | (uint32_t)(data[2] << 16) | (uint32_t)(data[1] << 8) | (uint32_t)(data[0] << 0);
         
         startFlashCommand(A_FL_CTL__AUTO_INC | A_FL_CTL__WORD_WRITE);
     }
@@ -242,7 +242,7 @@ void flash__program_data(uint8_t * data, uint32_t length, uint32_t start_offset)
             return;
         }
         
-        OLY_FL_DATA = dataU32;
+        GEN6_FL_DATA = dataU32;
 
         startFlashCommand(A_FL_CTL__AUTO_INC | A_FL_CTL__WORD_WRITE);
     }
@@ -253,6 +253,6 @@ void flash__program_data(uint8_t * data, uint32_t length, uint32_t start_offset)
 void flash__end_programming(void)
 {
     // Clear protect bits to make Flash read-only again.
-	OLY_FL_CTL = 0;
-    OLY_FL_PROTECT = 0;
+	GEN6_FL_CTL = 0;
+    GEN6_FL_PROTECT = 0;
 }
