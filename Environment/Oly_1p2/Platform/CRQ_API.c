@@ -27,10 +27,6 @@ extern TaskOlympusMeasToContactInfo_t	MeasToContactTaskInfo;
 #include "Lenovo_3HBDynamicPalm.h"
 #endif
 
-#if (HOST_PROFILER == 1)
-    #include "HostProfiler.h"
-#endif
-
 #if (I2C_HW_BUG_FIXED__ACK_FALSE_POSITIVE == 0)
 void I2c_CheckTxTimer(uint32_t timestampUs);
 #endif
@@ -182,11 +178,6 @@ void CirqueApiInit(void)
 	
 	// Power sub-system
 	Power_Init();
-
-#if (HOST_PROFILER == 1)
-	// Must be before HostDataReady is initialized
-    HostProfiler_Init(&GlobalConfig_RO.hostProfiler);
-#endif
 	
 	// Host Data Ready
 	Cirque_HostDataReadyApi->Init();

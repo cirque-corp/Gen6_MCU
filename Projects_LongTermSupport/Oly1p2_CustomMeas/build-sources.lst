@@ -34,7 +34,6 @@
 ..\..\Generic\DebugTools\ExtAccess_PeripheralInterfaces.c
 ..\..\Generic\DebugTools\ExtAccess_PeripheralInterfaces_GPIO.c
 ..\..\Generic\DebugTools\ExtAccess_PeripheralInterfaces_I2c.c
-..\..\Generic\DebugTools\HostProfiler.c
 ..\..\Generic\Config\Config_Generic.c
 ..\..\Generic\AFE\Olympus\AfePwrMgmt_Olympus.c
 ..\..\Generic\AFE\Olympus\MeasEngine_Olympus.c

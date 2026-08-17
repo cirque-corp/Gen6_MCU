@@ -6,9 +6,6 @@
 #if (HOST_DR_USE_DELAY == 1)
 #include "PlatformFunctions.h"
 #endif
-#if (HOST_PROFILER == 1)
-#include "HostProfiler.h"
-#endif
 
 // HOST_DR_xxx defines in ProjectConfig.h
 
@@ -29,9 +26,6 @@ static void HostDr_Clear ( void )
 	_GPIO.DATA_OUT &= ~(HOST_DR_GPIO_MASK);
 #else
     _GPIO.DATA_OUT |= HOST_DR_GPIO_MASK;
-#endif
-#if (HOST_PROFILER == 1)
-    HostProfiler_LogEvent(host_profiler_dr_deassert_event_id);
 #endif
 }
 
@@ -81,9 +75,6 @@ static void HostDr_Set ( void )
     _GPIO.DATA_OUT |= HOST_DR_GPIO_MASK;
 #else
 	_GPIO.DATA_OUT &= ~(HOST_DR_GPIO_MASK);
-#endif
-#if (HOST_PROFILER == 1)
-    HostProfiler_LogEvent(host_profiler_dr_assert_event_id);
 #endif
 }
 

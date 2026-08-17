@@ -3,7 +3,6 @@
 
 #include <stdbool.h>
 #include <stdint.h>
-#include "CRQ_LedApi.h"
 #include "PwmGpio.h"
 
 typedef struct LedInfo_Oly_t
