@@ -3,7 +3,6 @@
 ..\..\Environment\Oly_1p2\Platform\CRQ_HostDataReadyApi_Gpio.c
 ..\..\Environment\Oly_1p2\Platform\FlashControl.c
 ..\..\Environment\Oly_1p2\Platform\GpioIsrManager.c
-..\..\Environment\Oly_1p2\Platform\HapticCommunication.c
 ..\..\Environment\Oly_1p2\Platform\I2cLib.c
 ..\..\Environment\Oly_1p2\Platform\I2cMasterHw.c
 ..\..\Environment\Oly_1p2\Platform\LedControl_Oly.c

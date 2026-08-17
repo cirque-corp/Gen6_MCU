@@ -22,11 +22,6 @@ extern TaskOlympusMeasToContactInfo_t	MeasToContactTaskInfo;
 #include "CRQ_DelayCallback_Olympus.h"
 #endif
 
-
-#if ((HAPTIC_FEATURE == 1) && (HAPTIC_VENDOR_ID == 3))
-#include "Lenovo_3HBDynamicPalm.h"
-#endif
-
 #if (I2C_HW_BUG_FIXED__ACK_FALSE_POSITIVE == 0)
 void I2c_CheckTxTimer(uint32_t timestampUs);
 #endif
@@ -62,12 +57,6 @@ static void Timestamp_IsrHandler(void)
 	I2c_CheckTxTimer(TimestampTickUs);
 #endif
 
-#if ((HAPTIC_FEATURE == 1) && (HAPTIC_VENDOR_ID == 3))
-    if( (_GPIO.DATA_IN & (1 << TRACK_POINT_4_ACTIVITY_PIN_ICIO)) == 0 )
-    {
-        Lenovo_3HBDynamicPalm_ReportTrackPointActivity(TimestampTickUs);
-    }
-#endif
 }
 static uint32_t GetTimestampUs(void)
 {
@@ -182,13 +171,6 @@ void CirqueApiInit(void)
 	// Host Data Ready
 	Cirque_HostDataReadyApi->Init();
 
-
-#if ((HAPTIC_FEATURE == 1) && (HAPTIC_VENDOR_ID == 3))
-    #if (TRACK_POINT_4_ACTIVITY_PIN_ICIO == 10) || ((TRACK_POINT_4_ACTIVITY_PIN_ICIO >= 12) && (TRACK_POINT_4_ACTIVITY_PIN_ICIO <= 14))
-        _SysController.SECURITY |= A_SYS_PROT_CODE | A_SYS_SECURITY_JTAG_DIS_MASK;
-    #endif
-    _GPIO.IE |= (1 << TRACK_POINT_4_ACTIVITY_PIN_ICIO);
-#endif
 
 #if (TYPE_GUARD_FEATURE == 1)
     TypeGuardPin_Init();
