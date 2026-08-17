@@ -1,5 +1,5 @@
 #include "TimerHw.h"
-#include "olympus_1p2.h"
+#include "Gen6_1p3.h"
 #include <stddef.h>
 #include <string.h>
 #include <esirisc/multichannel_timer.h>

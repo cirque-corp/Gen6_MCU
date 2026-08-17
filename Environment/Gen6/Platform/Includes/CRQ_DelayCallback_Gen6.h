@@ -2,8 +2,8 @@
 extern "C" {
 #endif
 
-#ifndef __CRQ_DELAY_CALLBACK_API_OLYMPUS_H__
-#define __CRQ_DELAY_CALLBACK_API_OLYMPUS_H__
+#ifndef __CRQ_DELAY_CALLBACK_API_GEN6_H__
+#define __CRQ_DELAY_CALLBACK_API_GEN6_H__
 
 #include "CRQ_DelayCallbackApi.h"
 
@@ -15,7 +15,7 @@ void Cirque_DelayCallback_PowerManagementCheck(void);
 
 #endif // (DELAY_CALLBACK == 1)
 
-#endif //__CRQ_DELAY_CALLBACK_API_OLYMPUS_H__
+#endif //__CRQ_DELAY_CALLBACK_API_GEN6_H__
 
 
 #ifdef __cplusplus

@@ -4,9 +4,9 @@
 extern "C" {
 #endif
 
-#ifndef __CONFIG_SENSOR_OLYMPUS_H__
+#ifndef __CONFIG_SENSOR_GEN6_H__
 /** @cond GUARD_MACRO */
-#define __CONFIG_SENSOR_OLYMPUS_H__ /**< Guard macro */
+#define __CONFIG_SENSOR_GEN6_H__ /**< Guard macro */
 /** @endcond */
 
 #include <stdint.h>
@@ -16,11 +16,11 @@ extern "C" {
 #include "Utils.h"
 
 /** Schema value */
-#define CONFIG_SENSOR_OLYMPUS_SCHEMA_VALUE    (1)
+#define CONFIG_SENSOR_GEN6_SCHEMA_VALUE    (1)
 
 /** Configuration header init helper */
-#define CONFIG_SENSOR_OLYMPUS_INIT_HEADER(instance) { \
-		INIT_CFG_DATA_HEADER_ONLY(CfgId_Sensor, instance, sizeof(Config_Sensor_Olympus_RO_t), CONFIG_SENSOR_OLYMPUS_SCHEMA_VALUE) \
+#define CONFIG_SENSOR_GEN6_INIT_HEADER(instance) { \
+		INIT_CFG_DATA_HEADER_ONLY(CfgId_Sensor, instance, sizeof(Config_Sensor_Gen6_RO_t), CONFIG_SENSOR_GEN6_SCHEMA_VALUE) \
     }  
 
 /** Configuration data init helper for primary meas set data */
@@ -43,7 +43,7 @@ extern "C" {
 // must instead separately call at least the _BASIC_VALUES macro. The _PRIMARY_MEAS_SET,
 // _SECONDARY_MEAS_SET, and _DEMUX_PATTERN macros can be called if they apply.
 #undef CONFIG_SENSOR_INIT_VALUES // Override the macro in Config_Sensor.h
-#if (OLYMPUS_TASK_NOISE == 1)
+#if (GEN6_TASK_NOISE == 1)
 /** Configuration data init helper */
 #define CONFIG_SENSOR_INIT_VALUES(physX, physY, electrodeX, electrodeY, afe)    \
     CONFIG_SENSOR_INIT_BASIC_VALUES(physX, physY, electrodeX, electrodeY, afe), \
@@ -66,12 +66,12 @@ extern "C" {
 typedef struct {
     Config_Sensor_RO_t sensorCommon;    /**< Config settings common to sensors */
 
-} Config_Sensor_Olympus_RO_t;
+} Config_Sensor_Gen6_RO_t;
 #pragma pack()
 #include "Utils.h"
-CHECK_STRUCT_ALIGNMENT(Config_Sensor_Olympus_RO_t, 4); /**< config must be aligned to 32-bit boundary */
+CHECK_STRUCT_ALIGNMENT(Config_Sensor_Gen6_RO_t, 4); /**< config must be aligned to 32-bit boundary */
 
-#endif //__CONFIG_SENSOR_OLYMPUS_H__
+#endif //__CONFIG_SENSOR_GEN6_H__
 
 
 #ifdef __cplusplus

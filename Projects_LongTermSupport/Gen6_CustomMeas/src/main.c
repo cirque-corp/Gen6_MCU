@@ -3,7 +3,7 @@
  */
 
 #include <esirisc/interrupt.h>
-#include "olympus_1p2.h"
+#include "Gen6_1p3.h"
 #include "PlatformFunctions.h"
 #include "CRQ_API.h"
 #include "CRQ_DebugOutApi_UART.h"
@@ -14,7 +14,7 @@
 #include "HidInfo.h"
 #include "PowerManager.h"
 #include "AfePwrMgmt.h"
-#include "AfePwrMgmt_Olympus.h"
+#include "AfePwrMgmt_Gen6.h"
 #include "Isr.h"
 #include "ProjectConfig.h"
 
@@ -23,7 +23,7 @@
 #include "CRQ_HostDataReadyApi_Gpio.h"
 #include "UpsetRecovery.h"
 #include "CustomMeas.h"
-#include "CustomMeas_Olympus.h"
+#include "CustomMeas_Gen6.h"
 #include "Watchdog.h"
 
 extern CustomMeasTaskInfo_t CustomMeasTaskInfo;
@@ -74,13 +74,13 @@ int main()
     PowerManager_SuspendLowPowerUntil(0);
 
     // power up the AFE, get the electrodes in a known state
-    AfePwrMgmt_SetPower_Olympus( NULL, AfePwrMgmtStatus_Ready );
-    MeasEngine_Olympus_Init(CustomMeasTaskInfo.pMeasEngine, CustomMeasTaskInfo.pWFandFilterData);
+    AfePwrMgmt_SetPower_Gen6( NULL, AfePwrMgmtStatus_Ready );
+    MeasEngine_Gen6_Init(CustomMeasTaskInfo.pMeasEngine, CustomMeasTaskInfo.pWFandFilterData);
     // make one default measuerment (defined in ProjectConfig.h) to get electrodes in proper states
-    StartMeasSet_Olympus(CustomMeasTaskInfo.pMeasEngine, CustomMeasTaskInfo.pMeasEngineSet);
-    while(GetMeasStatus_Olympus(CustomMeasTaskInfo.pMeasEngine) == MeasEngineStatus_Measuring)
+    StartMeasSet_Gen6(CustomMeasTaskInfo.pMeasEngine, CustomMeasTaskInfo.pMeasEngineSet);
+    while(GetMeasStatus_Gen6(CustomMeasTaskInfo.pMeasEngine) == MeasEngineStatus_Measuring)
     {}
-    AfePwrMgmt_SetPower_Olympus( NULL, AfePwrMgmtStatus_LowPower );
+    AfePwrMgmt_SetPower_Gen6( NULL, AfePwrMgmtStatus_LowPower );
 
 #ifdef ENABLE_UART_DEBUG_CHANNEL
 	Cirque_DebugOutApi_UART_Functions.Init(Uart_ByteReceivedCallback);

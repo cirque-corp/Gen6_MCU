@@ -2,7 +2,7 @@
 #include <stdbool.h>
 #include "PersistentStorageLib.h"
 #include "FlashControl.h"
-#include "olympus_1p2.h"
+#include "Gen6_1p3.h"
 #include "CRQ_API.h"
 
 #define WRITE_COMPLETE_VALUE    0xA5A55A5A

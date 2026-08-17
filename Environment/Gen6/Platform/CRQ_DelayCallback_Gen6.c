@@ -1,6 +1,6 @@
 
 #include <string.h>
-#include "CRQ_DelayCallback_Olympus.h"
+#include "CRQ_DelayCallback_Gen6.h"
 #include "CRQ_TimestampApi.h"
 #include "PowerManager.h"
 #include "PlatformFunctions.h"

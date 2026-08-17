@@ -1,7 +1,7 @@
 /**
  ******************************************************************************
- * @file    CustomMeas_Olympus_AFEConfigData.c
- * @brief   This file contains the CustomMeas Olympus Default AFE Config
+ * @file    CustomMeas_Gen6_AFEConfigData.c
+ * @brief   This file contains the CustomMeas Gen6 Default AFE Config
  *
  * @date    2020-09-04
  * @copyright(C) 2020 by Cirque Corporation
@@ -10,8 +10,8 @@
  ******************************************************************************
  */
 
-/** @addtogroup CustomMeas_Oly1p0_AFEConfigData CustomMeas Olympus AFE Config Data
- * @brief CustomMeas Olympus AFE Config Data
+/** @addtogroup CustomMeas_Gen6_AFEConfigData CustomMeas Gen6 AFE Config Data
+ * @brief CustomMeas Gen6 AFE Config Data
  * @{
  */
 
@@ -19,11 +19,11 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include <string.h>
-#include "MeasEngine_Olympus.h"
+#include "MeasEngine_Gen6.h"
 #include "CirqueApi.h"
 #include "CustomMeas.h"
-#include "CustomMeas_Olympus.h"
-#include "CustomMeas_Olympus_AFEConfigData.h"
+#include "CustomMeas_Gen6.h"
+#include "CustomMeas_Gen6_AFEConfigData.h"
 
 //------------------------------------------------------------------------------
 // Default AFE Const Configuration
@@ -328,10 +328,10 @@ const uint8_t CustomMeas_NumWFStartAddressIndices = 4;
 // Default AFE Variable Configuration
 //------------------------------------------------------------------------------
 
-Olympus_PatternVector_t CustomMeasPatternVector =
+Gen6_PatternVector_t CustomMeasPatternVector =
 {
 	.E_SEL0_31_0 = 0x00000000,
-	.E_SEL0_47_32 = 0xE000,		// Work-around for Olympus JTAG debugging. Force last 3 electrodes to inputs by default
+	.E_SEL0_47_32 = 0xE000,		// Work-around for Gen6 JTAG debugging. Force last 3 electrodes to inputs by default
 	.AWC = 0x00,
 	.AWM = 0x00,
 	.EEM = 0x01,
@@ -340,7 +340,7 @@ Olympus_PatternVector_t CustomMeasPatternVector =
 	.G_OS_TD = 0x00,
 };
 
-Olympus_ElectrodeVector_t CustomMeasElectrodeVector =
+Gen6_ElectrodeVector_t CustomMeasElectrodeVector =
 {
 	.E_SEL1_31_0 = 0x00000000,
 	.E_SEL1_47_32 = 0x0000,
@@ -377,7 +377,7 @@ Olympus_ElectrodeVector_t CustomMeasElectrodeVector =
 	.CH15_MAP = 15,
 };
 
-Olympus_OffsetVector_t CustomMeasOffsetVector =
+Gen6_OffsetVector_t CustomMeasOffsetVector =
 {
 	.CH_OS_TD0 = 0,
 	.CH_OS_P0 = 0,
@@ -413,7 +413,7 @@ Olympus_OffsetVector_t CustomMeasOffsetVector =
 	.CH_OS_P15 = 0,
 };
 
-Olympus_Offset2Vector_t CustomMeasOffset2Vector =
+Gen6_Offset2Vector_t CustomMeasOffset2Vector =
 {
 	.CH_OS_CM_IDX0 = 0x0F,
 	.G_OS_CM_IDX0 = 0x0F,
@@ -425,7 +425,7 @@ Olympus_Offset2Vector_t CustomMeasOffset2Vector =
 	.G_OS_CM_IDX3 = 0x00,
 };
 
-Olympus_MiscVector_t CustomMeasMiscVector =
+Gen6_MiscVector_t CustomMeasMiscVector =
 {
 	.BUFSEL_G = 0x00,
 	.Reserved4 = 0x00,
@@ -705,7 +705,7 @@ uint32_t CustomMeasFilterAndWaveformData[] =
 	0x00E0C004,
 };
 
-Olympus_WFandDecimationData_t CustomMeasWFandFilterData =
+Gen6_WFandDecimationData_t CustomMeasWFandFilterData =
 {
 	.Register_DEC_FILT_CFG = (0x1 << 31) | (0x1 << 30) | (0x1FFu << 20) | 0x0001,
 	.Register_FILT_ACC_START = (0x0 << 22) | (0x2u << 20) | 0xC0006,

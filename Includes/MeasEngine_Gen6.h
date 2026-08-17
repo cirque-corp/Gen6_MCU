@@ -1,14 +1,14 @@
 /** @file
- *  Implementation of @ref MeasEngineInterface for the Olympus AFE.
+ *  Implementation of @ref MeasEngineInterface for the Gen6 AFE.
  *
  *  The context structure needed for this API is initialized using the function
- *  @ref MeasEngine_Olympus_Init.
+ *  @ref MeasEngine_Gen6_Init.
  *
  *  For more details, see detailed description on MeasEngine.h.
  */
 
-#ifndef _MEAS_MACHINE__OLYMPUS_H_
-#define _MEAS_MACHINE__OLYMPUS_H_
+#ifndef _MEAS_MACHINE__GEN6_H_
+#define _MEAS_MACHINE__GEN6_H_
 
 #include <stdint.h>
 #include <stddef.h>
@@ -20,7 +20,7 @@
 /** Waveform generator and Decimation filter data.
     This data goes into the Register File memory space for the AFE and
     sets up the use of that data. */
-typedef struct Olympus_WFandDecimationData_t
+typedef struct Gen6_WFandDecimationData_t
 {
 	uint32_t Register_DEC_FILT_CFG;         /**< Contents of DEC_FILT_CFG register */
 	uint32_t Register_FILT_ACC_START;       /**< Contents of FILT_ACC_START register */
@@ -30,10 +30,10 @@ typedef struct Olympus_WFandDecimationData_t
     uint16_t filterAndWaveformElements;		/**< Number of entries in filter and Waveform data array */
 	const uint32_t *filterAndWaveformData;	/**< Pointer to the first entry of an array with filterAndWaveformElements entries in length */
 
-} Olympus_WFandDecimationData_t;
+} Gen6_WFandDecimationData_t;
 
-/** Olympus MeasEngine Descriptor data. Contains the needed indexes for one measurement's data. */
-typedef struct MeasEngineDescriptor_Olympus_t
+/** Gen6 MeasEngine Descriptor data. Contains the needed indexes for one measurement's data. */
+typedef struct MeasEngineDescriptor_Gen6_t
 {
     uint32_t P_IDX : 6;     /**< Index into the Pattern Configuration Vector. */
     uint32_t DR : 1;        /**< If set, Data Ready (DR) will assert when measurement completes. */
@@ -49,10 +49,10 @@ typedef struct MeasEngineDescriptor_Olympus_t
     uint32_t STOP : 1;      /**< If set, the measurement engine will stop. */
     uint32_t LAST : 1;      /**< Indicates that this is the last descriptor in the set. If STOP is 0, the descriptor base address will be reloaded and start again. */
 
-} MeasEngineDescriptor_Olympus_t;
+} MeasEngineDescriptor_Gen6_t;
 
 /** Pattern Vector descriptor */
-typedef struct Olympus_PatternVector_t
+typedef struct Gen6_PatternVector_t
 {
     uint32_t E_SEL0_31_0;       /**< Electrode select 0, for pins 31:0.
 
@@ -80,21 +80,21 @@ typedef struct Olympus_PatternVector_t
     uint32_t EEC : 3;           /**< Extends the number of clock cycles spend in the Toggle_Extend cycle of the waveform generator. Actual clock cycles is EEC * EEM. If FrameTogExt_EN (in Misc vector) is set, a different mechanism is used. */
     uint32_t G_OS_P : 1;        /**< Global Offset Polarity. 0=Positive, 1=Negative */
     uint32_t G_OS_TD : 4;       /**< Sets the duration of the offset current in the AFE. No offset, 1-15 37.5MHz clocks in 1 clock increments. Polarity determined by G_OS_P. The count is doubled if G_OS_TX_2X is set. */
-    uint32_t E_SEL0_47_32 : 16; /**< Electrode select 0, for pins 47:32. See @ref Olympus_PatternVector_t.E_SEL0_31_0 for details. */
+    uint32_t E_SEL0_47_32 : 16; /**< Electrode select 0, for pins 47:32. See @ref Gen6_PatternVector_t.E_SEL0_31_0 for details. */
 
-} Olympus_PatternVector_t;
+} Gen6_PatternVector_t;
 
 /** Electrode Vector descriptor */
-typedef struct Olympus_ElectrodeVector_t
+typedef struct Gen6_ElectrodeVector_t
 {
-    uint32_t E_SEL1_31_0;       /**< Electrode select 1, for pins 31:0. See @ref Olympus_PatternVector_t.E_SEL0_31_0 for details. */
+    uint32_t E_SEL1_31_0;       /**< Electrode select 1, for pins 31:0. See @ref Gen6_PatternVector_t.E_SEL0_31_0 for details. */
 
-    uint32_t E_SEL2_15_0 : 16;  /**< Electrode select 2, for pins 15:0. See @ref Olympus_PatternVector_t.E_SEL0_31_0 for details. */
-    uint32_t E_SEL1_47_32 : 16; /**< Electrode select 1, for pins 47:32. See @ref Olympus_PatternVector_t.E_SEL0_31_0 for details. */
+    uint32_t E_SEL2_15_0 : 16;  /**< Electrode select 2, for pins 15:0. See @ref Gen6_PatternVector_t.E_SEL0_31_0 for details. */
+    uint32_t E_SEL1_47_32 : 16; /**< Electrode select 1, for pins 47:32. See @ref Gen6_PatternVector_t.E_SEL0_31_0 for details. */
 
-    uint32_t E_SEL2_47_16;      /**< Electrode select 2, for pins 47:16. See @ref Olympus_PatternVector_t.E_SEL0_31_0 for details. */
+    uint32_t E_SEL2_47_16;      /**< Electrode select 2, for pins 47:16. See @ref Gen6_PatternVector_t.E_SEL0_31_0 for details. */
 
-    uint32_t E_SEL3_31_0;       /**< Electrode select 3, for pins 31:0. See @ref Olympus_PatternVector_t.E_SEL0_31_0 for details. */
+    uint32_t E_SEL3_31_0;       /**< Electrode select 3, for pins 31:0. See @ref Gen6_PatternVector_t.E_SEL0_31_0 for details. */
 
     uint32_t CC2_GR_DIV : 3;    /**< CC2 Gain Divider. Adjust gain of the AFE signal acquisition input. Gain is (CC2_GR_MULT + 1) / (4 * CC2_GR_DIV) */
     uint32_t CC2_GR_MULT : 3;   /**< CC2 Gain Multiplier. Adjust gain of the AFE signal acquisition input. 0= x1, 1= x2, 2= x3, ... 7= x8 */
@@ -108,7 +108,7 @@ typedef struct Olympus_ElectrodeVector_t
 
     uint32_t OS_2X_G : 1;    	/**< Global Offset Current Magnitude is double when this bit is set. */
 
-    uint32_t E_SEL3_47_32 : 16; /**< Electrode select 3, for pins 47:32. See @ref Olympus_PatternVector_t.E_SEL0_31_0 for details. */
+    uint32_t E_SEL3_47_32 : 16; /**< Electrode select 3, for pins 47:32. See @ref Gen6_PatternVector_t.E_SEL0_31_0 for details. */
     
     uint32_t CH0_MAP : 4;       /**< Ordering when automatically saving Channel 7 results. */
     uint32_t CH1_MAP : 4;       /**< Ordering when automatically saving Channel 6 results. */
@@ -128,10 +128,10 @@ typedef struct Olympus_ElectrodeVector_t
     uint32_t CH14_MAP : 4;       /**< Ordering when automatically saving Channel 9 results. */
     uint32_t CH15_MAP : 4;       /**< Ordering when automatically saving Channel 8 results. */
 
-} Olympus_ElectrodeVector_t;
+} Gen6_ElectrodeVector_t;
 
 /** Offset Vector descriptor */
-typedef struct Olympus_OffsetVector_t
+typedef struct Gen6_OffsetVector_t
 {
     uint32_t CH_OS_TD0 : 3;     /**< Channel 0 offset time duration. Sets the duration of the channel current in the AFE. 0-7 37.5MHz clocks in 1 clock increments. Duration doubled if CH_OS_TX_2X is set. */
     uint32_t CH_OS_P0 : 1;      /**< Channel 0 offset polarity. 0=positive, 1=negative */
@@ -167,11 +167,11 @@ typedef struct Olympus_OffsetVector_t
     uint32_t CH_OS_TD15 : 3;    /**< Channel 15 offset time duration. Sets the duration of the channel current in the AFE. 0-7 37.5MHz clocks in 1 clock increments. Duration doubled if CH_OS_TX_2X is set. */
     uint32_t CH_OS_P15 : 1;     /**< Channel 15 offset polarity. 0=positive, 1=negative */
 
-} Olympus_OffsetVector_t;
+} Gen6_OffsetVector_t;
 
 /** Offset 2 Vector descriptor
  *  Four pairs of global/channel current magnitude settings. Each pair can be thought of as additional bits
- *  in the @ref Olympus_PatternVector_t structure. The OS_IDX member of @ref MeasEngineDescriptor_Olympus_t
+ *  in the @ref Gen6_PatternVector_t structure. The OS_IDX member of @ref MeasEngineDescriptor_Gen6_t
  *  is also used to index into these settings and apply them to the measurement.
  *
  *  Technically, each pair of G_OS_CM and CH_OS_CM values is one setting, but they need to be grouped to fit
@@ -179,7 +179,7 @@ typedef struct Olympus_OffsetVector_t
  *  Offset 2 vector array. If you have 5 OS_IDX, then you need 2, but the remaining pairs of G_OS_CM and
  *  CH_OS_CM settings are unused.
  */
-typedef struct Olympus_Offset2Vector_t
+typedef struct Gen6_Offset2Vector_t
 {
     uint32_t CH_OS_CM_IDX0 : 4; /**< Channel Offset Current Magnitude. Sets the current for the channel offset application. This variable is common to all channels. If 0, the current reference will be disabled for that measurement. */
     uint32_t G_OS_CM_IDX0 : 4;  /**< Global Offset Current Magnitude. Sets the current for the global offset application. If 0, the current reference will be disabled for that measurement. */
@@ -193,10 +193,10 @@ typedef struct Olympus_Offset2Vector_t
 	uint32_t CH_OS_CM_IDX3 : 4; /**< Channel Offset Current Magnitude. Sets the current for the channel offset application. This variable is common to all channels. If 0, the current reference will be disabled for that measurement. */
     uint32_t G_OS_CM_IDX3 : 4;  /**< Global Offset Current Magnitude. Sets the current for the global offset application. If 0, the current reference will be disabled for that measurement. */
 
-} Olympus_Offset2Vector_t;
+} Gen6_Offset2Vector_t;
 
 /** Miscellaneous Vector descriptor */
-typedef struct Olympus_MiscVector_t
+typedef struct Gen6_MiscVector_t
 {
     uint32_t BUFSEL_G : 2;              /**< Electrode drive strength select */
     uint32_t Reserved4 : 2;             /**< Reserved */
@@ -219,61 +219,61 @@ typedef struct Olympus_MiscVector_t
     uint32_t Repeat_Num : 6;            /**< Sets the number of times to repeat this pattern. */
     uint32_t WFStart : 2;               /**< Start of loop selection. 0= Use waveform stored at address 0 in the waveform generator, 1= use waveform stored at MeasWFSA1, etc.*/
 
-} Olympus_MiscVector_t;
+} Gen6_MiscVector_t;
 
-/** Olympus results structure */
-typedef struct Olympus_MeasurementResult_t
+/** Gen6 results structure */
+typedef struct Gen6_MeasurementResult_t
 {
     int16_t result[16]; /**< Array of all ADC results, whether they were active or not */
-} Olympus_MeasurementResult_t;
+} Gen6_MeasurementResult_t;
 
 /** Frame Electrode Extension values */
-typedef struct Olympus_FrameElectrodeExtension_t
+typedef struct Gen6_FrameElectrodeExtension_t
 {
     uint8_t     FEEM : 2;       /**< Frame Toggle extend count multiplier. 0=x1, 1=x2, 2=x4, 3=x8 */
     uint8_t     FEEC : 3;       /**< Frame Toggle extend count. */
     uint8_t     reserved : 3;   /**< Reserved for alignment. */
-} Olympus_FrameElectrodeExtension_t;
+} Gen6_FrameElectrodeExtension_t;
 
 /** Frame Electrode Extension values as a byte */
-typedef union Olympus_FrameElectrodeExtensionUnion_t
+typedef union Gen6_FrameElectrodeExtensionUnion_t
 {
-    Olympus_FrameElectrodeExtension_t settings; /**< Electrode extension settings */
+    Gen6_FrameElectrodeExtension_t settings; /**< Electrode extension settings */
     uint8_t u8;                                 /**< Electrode extension settings as a uint8_t value */
-} Olympus_FrameElectrodeExtensionUnion_t;
+} Gen6_FrameElectrodeExtensionUnion_t;
 
 #pragma pack(1)
 /** The LFSR Seed data */
-typedef struct Olympus_LFSRSeed_t
+typedef struct Gen6_LFSRSeed_t
 {
 	uint32_t SeedValue : 28;	/**< The LFSR Seed value */
 	uint32_t Reserved : 1;		/**< reserved */
 	uint32_t LFSRClear : 1;	    /**< The LFSR clear bit */
 	uint32_t LFSREnable : 2;	/**< The LFSR Enable bits */
-} Olympus_LFSRSeed_t;
+} Gen6_LFSRSeed_t;
 
 /** The LFSR Mask data */
-typedef struct Olympus_LFSRMask_t
+typedef struct Gen6_LFSRMask_t
 {
 	uint16_t Mask : 9;			/**< The mask */
 	uint16_t Reserved : 7;		/**< reserved */
-} Olympus_LFSRMask_t;
+} Gen6_LFSRMask_t;
 
 /** The LFSR data */
-typedef struct Olympus_LFSRData_t
+typedef struct Gen6_LFSRData_t
 {
 	union
 	{
-		Olympus_LFSRSeed_t SeedBits; /**< The Seed bits */
+		Gen6_LFSRSeed_t SeedBits; /**< The Seed bits */
 		uint32_t Seed;	/**< The Seed value */
 	};
 
 	union
 	{
-		Olympus_LFSRMask_t MaskBits; /**< The Mask bits */
+		Gen6_LFSRMask_t MaskBits; /**< The Mask bits */
 		uint16_t Mask;	/**< The Mask value */
 	};
-} Olympus_LFSRData_t;
+} Gen6_LFSRData_t;
 #pragma pack()
 
 /** A callback type for the caller to use to save off measurement data.
@@ -282,144 +282,144 @@ typedef struct Olympus_LFSRData_t
  * This allows the user of the measurement engine to save the
  * results in a project-specific way.
  *
- * @param callbackContext Content of @ref MeasEngineSet_Olympus_t.callbackContext 
+ * @param callbackContext Content of @ref MeasEngineSet_Gen6_t.callbackContext 
  * @param descriptor This value cannot be relied upon because sufficient data cannot be read from the ASIC to know its current working index.
  * @param resultData A pointer to all result values
  * @param repeatDescriptor An optional-use boolean to tell MeasEngine to repeat this descriptor.
  */
-typedef void(*MeasEngineCallback_Olympus_t)(
+typedef void(*MeasEngineCallback_Gen6_t)(
     void * callbackContext,
-    MeasEngineDescriptor_Olympus_t descriptor,
-    Olympus_MeasurementResult_t *resultData,
+    MeasEngineDescriptor_Gen6_t descriptor,
+    Gen6_MeasurementResult_t *resultData,
     bool *repeatDescriptor
     );
 
 /** Data describing a complete set of measurements needed by MeasEngine */
-typedef struct MeasEngineSet_Olympus_t
+typedef struct MeasEngineSet_Gen6_t
 {
-    const MeasEngineDescriptor_Olympus_t *descriptorBaseAddr;   /**< Pointer to the base of descriptor data */
-    const Olympus_PatternVector_t *patternBaseAddr;             /**< Pointer to the base of pattern data */
-    const Olympus_ElectrodeVector_t *electrodeBaseAddr;         /**< Pointer to the base of electrode configurations */
-    const Olympus_OffsetVector_t *offsetBaseAddr;               /**< Pointer to the base of offset calibration settings structure */
-    const Olympus_Offset2Vector_t *offset2BaseAddr;             /**< Pointer to the base of offset 2 settings structure */
-    const Olympus_MiscVector_t *miscBaseAddr;                   /**< Pointer to the base of miscellaneous settings structure */
+    const MeasEngineDescriptor_Gen6_t *descriptorBaseAddr;   /**< Pointer to the base of descriptor data */
+    const Gen6_PatternVector_t *patternBaseAddr;             /**< Pointer to the base of pattern data */
+    const Gen6_ElectrodeVector_t *electrodeBaseAddr;         /**< Pointer to the base of electrode configurations */
+    const Gen6_OffsetVector_t *offsetBaseAddr;               /**< Pointer to the base of offset calibration settings structure */
+    const Gen6_Offset2Vector_t *offset2BaseAddr;             /**< Pointer to the base of offset 2 settings structure */
+    const Gen6_MiscVector_t *miscBaseAddr;                   /**< Pointer to the base of miscellaneous settings structure */
 
     // Result Storage
-    bool autoStoreResults;                              /**< If set true, Olympus will automatically save results using */
-    bool transposeResultsForDemux;                      /**< If set true, Olympus will save results in the order required by the
+    bool autoStoreResults;                              /**< If set true, Gen6 will automatically save results using */
+    bool transposeResultsForDemux;                      /**< If set true, Gen6 will save results in the order required by the
                                                           dot-product engine. Otherwise, results will be saved sequentially. */
     uint8_t maxEnabledADCCount;                         /**< The maximum number of enabled ADCs. Used to store results if 
-                                                          @ref MeasEngineSet_Olympus_t.transposeResultsForDemux is false */
+                                                          @ref MeasEngineSet_Gen6_t.transposeResultsForDemux is false */
     uint8_t orthoMatrixSize;                            /**< The size of the orthogonal matrix pattern. Must be 32, 28, 24, 20, 16, 12, 8, or 4.
-                                                          Used to store results if @ref MeasEngineSet_Olympus_t.transposeResultsForDemux is true */
+                                                          Used to store results if @ref MeasEngineSet_Gen6_t.transposeResultsForDemux is true */
     int16_t *resultBaseAddr;                            /**< Pointer to the base of result storage. Must be large enough to handle all results. */
 
-    MeasEngineCallback_Olympus_t measCallback;          /**< Called after every measurement where DR is set in the descriptor */
+    MeasEngineCallback_Gen6_t measCallback;          /**< Called after every measurement where DR is set in the descriptor */
     void * callbackContext;                             /**< Value to be used when calling measCallback */
 
-    const Olympus_FrameElectrodeExtensionUnion_t *electrodeFreqArray;     /**< A pointer to an array of electrode extend settings. Leave as NULL if unused. */
-    uint8_t electrodeFreqArrayCount;                    /**< Number of elements in @ref MeasEngineSet_Olympus_t.electrodeFreqArray */
-    uint8_t targetEF;                                   /**< Index into @ref MeasEngineSet_Olympus_t.electrodeFreqArray for which
+    const Gen6_FrameElectrodeExtensionUnion_t *electrodeFreqArray;     /**< A pointer to an array of electrode extend settings. Leave as NULL if unused. */
+    uint8_t electrodeFreqArrayCount;                    /**< Number of elements in @ref MeasEngineSet_Gen6_t.electrodeFreqArray */
+    uint8_t targetEF;                                   /**< Index into @ref MeasEngineSet_Gen6_t.electrodeFreqArray for which
                                                           settings to use for this set of measurements.
-                                                          Must be less than @ref MeasEngineSet_Olympus_t.electrodeFreqArrayCount */
-} MeasEngineSet_Olympus_t;
+                                                          Must be less than @ref MeasEngineSet_Gen6_t.electrodeFreqArrayCount */
+} MeasEngineSet_Gen6_t;
 
 
-/** Context structure for Olympus's MeasEngine */
-typedef struct MeasEngine_Olympus_t
+/** Context structure for Gen6's MeasEngine */
+typedef struct MeasEngine_Gen6_t
 {
     MeasEngineStatus_t              status;             /**< Current status of the measurement engine */
-    size_t                          descriptorIndex;    /**< Index of current descriptor. This is manually managed by MeasEngine_Olympus based on number of interrupt calls. */
+    size_t                          descriptorIndex;    /**< Index of current descriptor. This is manually managed by MeasEngine_Gen6 based on number of interrupt calls. */
 
     // Active measurement-related values
-    MeasEngineCallback_Olympus_t    measCallback;       /**< The callback function for the active measurement set */
+    MeasEngineCallback_Gen6_t    measCallback;       /**< The callback function for the active measurement set */
     void *                          callbackContext;    /**< The context for the callback of the active measurement set */
-} MeasEngine_Olympus_t;
+} MeasEngine_Gen6_t;
 
 
 
 
-/** Initialize the Olympus MeasMachine context structure
+/** Initialize the Gen6 MeasMachine context structure
  *  @param context A pointer to uninitialized memory used for the MeasEngine's context
  *  @param regFileData A pointer to data used to initialize waveform and filter state machines.
  *  @return True if success, otherwise false.
  */
-bool MeasEngine_Olympus_Init( MeasEngine_Olympus_t *context, const Olympus_WFandDecimationData_t *regFileData );
+bool MeasEngine_Gen6_Init( MeasEngine_Gen6_t *context, const Gen6_WFandDecimationData_t *regFileData );
 
-/** Initialize the Olympus Filter and Waveform controls and data
+/** Initialize the Gen6 Filter and Waveform controls and data
  *  Requires ADC clock switch to and from IPS clock
  *  @param regFileData A pointer to data used to initialize waveform and filter state machines.
  */
-void MeasEngine_Olympus_SetupFilterAndWaveform( const Olympus_WFandDecimationData_t *regFileData );
+void MeasEngine_Gen6_SetupFilterAndWaveform( const Gen6_WFandDecimationData_t *regFileData );
 
-/** Initialize the Olympus Filter and Waveform controls only (not the waveform or filter element data)
+/** Initialize the Gen6 Filter and Waveform controls only (not the waveform or filter element data)
  *  Does not require ADC clock switch to and from IPS clock
  *  @param regFileData A pointer to data used to initialize waveform and filter state machines.
  */
-void MeasEngine_Olympus_SetupFilterAndWaveformConfig( const Olympus_WFandDecimationData_t *regFileData );
+void MeasEngine_Gen6_SetupFilterAndWaveformConfig( const Gen6_WFandDecimationData_t *regFileData );
 
-/** Initialize the Olympus Filter and Waveform element data only (not the controls).
+/** Initialize the Gen6 Filter and Waveform element data only (not the controls).
  *  Requires ADC clock switch to and from IPS clock
  *  @param regFileData A pointer to data used to initialize waveform and filter state machines.
  */
-void MeasEngine_Olympus_SetupFilterAndWaveformData( const Olympus_WFandDecimationData_t *regFileData );
+void MeasEngine_Gen6_SetupFilterAndWaveformData( const Gen6_WFandDecimationData_t *regFileData );
 
-/** Initialize the Olympus LFSR registers
+/** Initialize the Gen6 LFSR registers
  *  @param lfsrData A pointer to data used to initialize the LFSR registers.
  */
-void MeasEngine_Olympus_SetupLFSR( const Olympus_LFSRData_t *lfsrData );
+void MeasEngine_Gen6_SetupLFSR( const Gen6_LFSRData_t *lfsrData );
 
 /** Change Frame Electrode Extension settings for next measurement
  *  @param frameSettings Settings to be put into FEEC and FEEM in the Waveform Config register
  */
-void MeasEngine_Olympus_UpdateFrameElectrodeExtension( Olympus_FrameElectrodeExtensionUnion_t frameSettings );
+void MeasEngine_Gen6_UpdateFrameElectrodeExtension( Gen6_FrameElectrodeExtensionUnion_t frameSettings );
 
 /** Start a set of measurements
  *  @param context A pointer to an initialized context structure
  *  @param measSet A pointer to a measurement set structure that contains measurements to run.
  *  @return @ref MeasEngineStatus_Measuring if measurement successfully started.
  */
-MeasEngineStatus_t StartMeasSet_Olympus(
-    MeasEngine_Olympus_t *context,
-    const MeasEngineSet_Olympus_t *measSet
+MeasEngineStatus_t StartMeasSet_Gen6(
+    MeasEngine_Gen6_t *context,
+    const MeasEngineSet_Gen6_t *measSet
     );
 
 /** Stop a measurement in progress
- *  If this returns @ref MeasEngineStatus_Stopping, make subsequent calls to @ref GetMeasStatus_Olympus
+ *  If this returns @ref MeasEngineStatus_Stopping, make subsequent calls to @ref GetMeasStatus_Gen6
  *  until the status of @ref MeasEngineStatus_Inactive is returned.
  *  @param context A pointer to an initialized context structure, specific to a meas engine type
  *  @return @ref MeasEngineStatus_Inactive if measurement successfully stopped.
  *      @ref MeasEngineStatus_Stopping if the MeasEngine is in the process of stopping.
  */
-MeasEngineStatus_t StopMeasSet_Olympus(
-    MeasEngine_Olympus_t *context
+MeasEngineStatus_t StopMeasSet_Gen6(
+    MeasEngine_Gen6_t *context
     );
 
 /** Get current status of the Meas Engine
  *  @param context A pointer to an initialized context structure
  *  @return @ref MeasEngineStatus_t current status of the Meas Engine.
  */
-MeasEngineStatus_t GetMeasStatus_Olympus(
-    MeasEngine_Olympus_t *context
+MeasEngineStatus_t GetMeasStatus_Gen6(
+    MeasEngine_Gen6_t *context
     );
 
 
-/** An interface providing the Olympus implementation of MeasEngine
+/** An interface providing the Gen6 implementation of MeasEngine
  *  @note This is primarily used to check that the implemenation
  *  is correct. If used in code, debugability may be impacted due
  *  to the use of function pointers
  */
-extern MeasEngineInterface MeasEngineInterface_Olympus;
+extern MeasEngineInterface MeasEngineInterface_Gen6;
 
 
-/** Olympus ISR handler for MeasMachine */
-void MeasEngine_Olympus_ISR(void);
+/** Gen6 ISR handler for MeasMachine */
+void MeasEngine_Gen6_ISR(void);
 
 /**
- * Put Olympus electrodes into the idle grounded state used after measurements.
+ * Put Gen6 electrodes into the idle grounded state used after measurements.
  * This can be reused by power-management/shutdown flows that need the same
  * known-safe electrode state.
  */
-void MeasEngine_Olympus_SetupElectrodesForIdle(void);
+void MeasEngine_Gen6_SetupElectrodesForIdle(void);
 
-#endif //_MEAS_MACHINE__OLYMPUS_H_
+#endif //_MEAS_MACHINE__GEN6_H_

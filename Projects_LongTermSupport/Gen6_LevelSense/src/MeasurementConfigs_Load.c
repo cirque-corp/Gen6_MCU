@@ -1,6 +1,6 @@
 #include "MeasurementConfigs_Load.h"
 
-#include "CustomMeas_Olympus.h"
+#include "CustomMeas_Gen6.h"
 
 // Pull in generated defaults without modifying the generated file.
 #define CustomMeasGlobalInfo_t TT3_CustomMeasGlobalInfo_t

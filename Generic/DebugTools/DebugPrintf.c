@@ -5,7 +5,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 
-#include "CustomMeas_Olympus.h"
+#include "CustomMeas_Gen6.h"
 #include "HidReportIds.h"
 
 #define MAX_DEBUG_STRING_LENGTH 512U

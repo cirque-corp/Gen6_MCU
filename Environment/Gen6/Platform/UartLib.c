@@ -1,6 +1,6 @@
 #include "UartLib.h"
 
-#include "olympus_1p2.h"
+#include "Gen6_1p3.h"
 #include "Isr.h"
 
 #include "PlatformFunctions.h"

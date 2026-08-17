@@ -8,9 +8,9 @@
 #ifndef MULTISAMPLE_WAVEFORMCONFIG_H_
 #define MULTISAMPLE_WAVEFORMCONFIG_H_
 
-#include "MeasEngine_Olympus.h"
+#include "MeasEngine_Gen6.h"
 
-extern const Olympus_MiscVector_t MultiSample_Misc[];
-extern const Olympus_WFandDecimationData_t MultiSample_FilterAndWF;
+extern const Gen6_MiscVector_t MultiSample_Misc[];
+extern const Gen6_WFandDecimationData_t MultiSample_FilterAndWF;
 
 #endif // MULTISAMPLE_WAVEFORMCONFIG_H_

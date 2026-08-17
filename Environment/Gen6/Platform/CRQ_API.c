@@ -3,23 +3,23 @@
 #include "CRQ_DebugOutApi_UART.h"
 #include "CRQ_DebugOutApi_HIDSerial.h"
 #include "TimerHw.h"
-#include "CRQ_ButtonApi_OlympusGpio.h"
+#include "CRQ_ButtonApi_Gen6Gpio.h"
 #include "CRQ_HostDataReadyApi_Gpio.h"
 #include "CRQ_TimestampApi.h"
 #include "PowerLib.h"
 #include "GpioIsrManager.h"
 
-#include "olympus_1p2.h"
+#include "Gen6_1p3.h"
 
 #include "CRQ_API.h"
 
 #if (CONTACT_MULTIPLIER == 1)
-#include "Task_Olympus_MeasToContact.h"
-extern TaskOlympusMeasToContactInfo_t	MeasToContactTaskInfo;
+#include "Task_Gen6_MeasToContact.h"
+extern TaskGen6MeasToContactInfo_t	MeasToContactTaskInfo;
 #endif
 
 #if (DELAY_CALLBACK == 1)
-#include "CRQ_DelayCallback_Olympus.h"
+#include "CRQ_DelayCallback_Gen6.h"
 #endif
 
 #if (I2C_HW_BUG_FIXED__ACK_FALSE_POSITIVE == 0)
@@ -37,8 +37,8 @@ static void Timestamp_IsrHandler(void)
 #endif
 
 #if (CONTACT_MULTIPLIER == 1)
-	Task_Olympus_MeasToContact_KickOffTimedMeasurement(&MeasToContactTaskInfo, TimestampTickUs);
-	Task_Olympus_MeasToContact_ProcessQueuedContacts(&MeasToContactTaskInfo, TimestampTickUs);
+	Task_Gen6_MeasToContact_KickOffTimedMeasurement(&MeasToContactTaskInfo, TimestampTickUs);
+	Task_Gen6_MeasToContact_ProcessQueuedContacts(&MeasToContactTaskInfo, TimestampTickUs);
 
 #if (HOST_DR_USE_DELAY == 1)
 	// Process delayed Host DR actions when I2C is not busy.
@@ -50,7 +50,7 @@ static void Timestamp_IsrHandler(void)
 #endif //CONTACT_MULTIPLIER
 
 #if (CLICKPAD_BUTTON_DEBOUNCE_FILTER == 1)
-	Olympus_Buttons_TimerCallback();
+	Gen6_Buttons_TimerCallback();
 #endif // CLICKPAD_BUTTON_DEBOUNCE_FILTER
 
 #if (I2C_HW_BUG_FIXED__ACK_FALSE_POSITIVE == 0)

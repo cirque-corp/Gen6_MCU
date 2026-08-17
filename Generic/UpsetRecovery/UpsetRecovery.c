@@ -25,7 +25,7 @@
 	#if (SECURE_BL_MODE == 1)
 		static __attribute__((used)) __attribute__((section(".upset_ram"))) uint64_t UpsetRecoveryKey;
 		static __attribute__((used)) __attribute__((section(".upset_ram"))) uint32_t UpsetRecoveryChecksum;
-	#elif AFE_OLYMPUS_VER >= 102
+	#elif AFE_GEN6_VER >= 102
         static __attribute__((used)) __attribute__((section(".quick_ram"))) uint64_t UpsetRecoveryKey;
         static __attribute__((used)) __attribute__((section(".quick_ram"))) uint32_t UpsetRecoveryChecksum;
 	#else

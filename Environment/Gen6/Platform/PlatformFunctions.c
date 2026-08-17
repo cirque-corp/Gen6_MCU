@@ -3,7 +3,7 @@
 #include "Utils.h"
 #include "BL.h"
 
-#include "olympus_1p2.h"
+#include "Gen6_1p3.h"
 
 #include <esirisc/esirisc.h>
 #include <esirisc/interrupt.h>

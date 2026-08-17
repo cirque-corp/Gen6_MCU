@@ -28,7 +28,7 @@ extern "C" {
 #include "ProjectConfig.h"
 
 #include "CustomMeas.h"
-#include "CustomMeas_Olympus.h"
+#include "CustomMeas_Gen6.h"
 
 /** A custom meas persist data t. */
 typedef struct CustomMeasPersistData_t

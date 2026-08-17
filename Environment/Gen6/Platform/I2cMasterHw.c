@@ -5,7 +5,7 @@
 #include "I2cMasterHw.h"
 #include "ProjectConfig.h"
 #include "Isr.h"
-#include "olympus_1p2.h"
+#include "Gen6_1p3.h"
 //#include "ProjectConfig_Options.h"
 #include "QuickMeasView.h"
 #include <esirisc/interrupt.h>

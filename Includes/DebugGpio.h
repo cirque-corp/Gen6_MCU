@@ -10,8 +10,8 @@
  ******************************************************************************
  */
 
-/** @addtogroup DebugGpioOlympus Debug GPIO Olympus
- * @brief Debug GPIO Olympus
+/** @addtogroup DebugGpioGen6 Debug GPIO Gen6
+ * @brief Debug GPIO Gen6
  * @{
  */
  
@@ -23,10 +23,10 @@
 #include "PlatformFunctions.h"
 
 #if (REAL_HW == 1)
-	#if AFE_OLYMPUS_VER >= 102
-        #include "olympus_1p2.h"
-    #elif AFE_OLYMPUS_VER >= 100
-        #error Olympus 1p0 has been deprecated
+	#if AFE_GEN6_VER >= 102
+        #include "Gen6_1p3.h"
+    #elif AFE_GEN6_VER >= 100
+        #error Gen6 1p0 has been deprecated
 	#else
 		#ifdef GPIO_DEBUG
 			#error Error - UpsetRecovery platform not defined

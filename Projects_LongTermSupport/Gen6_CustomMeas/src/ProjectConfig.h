@@ -6,14 +6,14 @@
 
 #include "Config.h"
 #include "Config_SysInfo.h"
-#include "Config_Sensor_Olympus.h"
+#include "Config_Sensor_Gen6.h"
 #include "Config_FeedControl.h"
 #include "Config_QuickMeasView.h"
 #include "Config_PowerManagement.h"
 
 #include "ExtAccess_PeripheralInterfaces.h"
 
-#include "CustomMeas_Olympus.h"
+#include "CustomMeas_Gen6.h"
 
 #define GLOBAL_CONFIG_READ_WRITE_SCHEMA     1
 #define GLOBAL_CONFIG_READ_ONLY_SCHEMA      1
@@ -77,7 +77,7 @@ typedef struct {
     ConfigSetHeader_t   setHeader;
 
     Config_SysInfo_RO_t                     sysInfo;
-    Config_Sensor_Olympus_RO_t              sensor;
+    Config_Sensor_Gen6_RO_t              sensor;
     Config_FeedControl_RO_t                 feedControl;
 #if (DEBUG_TRACING == 1)
     Config_QuickMeasView_RO_t				qmv;

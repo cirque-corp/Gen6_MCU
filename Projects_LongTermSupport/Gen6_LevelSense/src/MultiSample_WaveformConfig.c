@@ -1,7 +1,7 @@
 #include "MultiSample_WaveformConfig.h"
 
 
-const Olympus_MiscVector_t MultiSample_Misc[4] = {
+const Gen6_MiscVector_t MultiSample_Misc[4] = {
 	{
 		.BUFSEL_G = 2,
 		.STRONG_HOLD_EN = 0,
@@ -310,7 +310,7 @@ const uint32_t MultiSample_FilterAndWFData[256] = {
 	0x00000000,
 };
 
-const Olympus_WFandDecimationData_t MultiSample_FilterAndWF = {
+const Gen6_WFandDecimationData_t MultiSample_FilterAndWF = {
 	.Register_DEC_FILT_CFG = 0xCC200000,
 	.Register_FILT_ACC_START = 0x0078000F,
 	.Register_ADC_MEAS_CONFIG = 0x10009861,

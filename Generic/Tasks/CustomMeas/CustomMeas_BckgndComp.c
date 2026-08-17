@@ -3,7 +3,7 @@
 #include <stdbool.h>
 
 #include "CustomMeas.h"
-#include "CustomMeas_Olympus.h"
+#include "CustomMeas_Gen6.h"
 
 #include "CustomMeas_BckgndComp.h"
 

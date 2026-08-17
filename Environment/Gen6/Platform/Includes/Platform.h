@@ -5,7 +5,7 @@ extern "C" {
 #ifndef __PLATFORM_H__
 #define __PLATFORM_H__
 
-#include "olympus_1p2.h"
+#include "Gen6_1p3.h"
 
 extern const uint32_t	*BLImage_ExtraData;
 

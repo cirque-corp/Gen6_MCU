@@ -2,7 +2,7 @@
 #include <stdbool.h>
 #include <string.h>
 
-#include "olympus_1p2.h"
+#include "Gen6_1p3.h"
 #include "MemoryAccess.h"
 
 const uint32_t RawMemoryRamOffset =	(uint32_t)A_SRAM_BASE;
@@ -13,7 +13,7 @@ const uint32_t FlashLength =
         A_FLASH_LDT0_LENGTH + A_FLASH_LDT1_LENGTH +
         A_FLASH_INFO_LENGTH + A_FLASH_MAIN_LENGTH;
 const uint32_t RawMemorySFROffset =	0x4B000;
-const uint32_t RawMemorySFR2Offset = 0x4B000; // Olympus 1p2 only has one SFR space so all map to same address
+const uint32_t RawMemorySFR2Offset = 0x4B000; // Gen6 1p3 only has one SFR space so all map to same address
 
 bool IsAddressAndLengthValid(uint32_t address, uint32_t length)
 {

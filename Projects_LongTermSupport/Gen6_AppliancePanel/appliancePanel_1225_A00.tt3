@@ -9,7 +9,7 @@
     <LowPowerMode>false</LowPowerMode>
   </GlobalConfig>
   <GroupConfigs>
-    <GroupConfig_Olympus1p1>
+    <GroupConfig_Gen61p1>
       <Mode>Self_V2V</Mode>
       <CalibrationEnabled>true</CalibrationEnabled>
       <Calibration>Background</Calibration>
@@ -18,8 +18,8 @@
       <SpeedThreshold>300</SpeedThreshold>
       <ActivityThreshold>1500</ActivityThreshold>
       <ActivityTimeout>150</ActivityTimeout>
-    </GroupConfig_Olympus1p1>
-    <GroupConfig_Olympus1p1>
+    </GroupConfig_Gen61p1>
+    <GroupConfig_Gen61p1>
       <Mode>Self_V2V</Mode>
       <CalibrationEnabled>true</CalibrationEnabled>
       <Calibration>Background</Calibration>
@@ -28,8 +28,8 @@
       <SpeedThreshold>300</SpeedThreshold>
       <ActivityThreshold>600</ActivityThreshold>
       <ActivityTimeout>150</ActivityTimeout>
-    </GroupConfig_Olympus1p1>
-    <GroupConfig_Olympus1p1>
+    </GroupConfig_Gen61p1>
+    <GroupConfig_Gen61p1>
       <Mode>Self_V2V</Mode>
       <CalibrationEnabled>true</CalibrationEnabled>
       <Calibration>Background</Calibration>
@@ -38,8 +38,8 @@
       <SpeedThreshold>200</SpeedThreshold>
       <ActivityThreshold>700</ActivityThreshold>
       <ActivityTimeout>250</ActivityTimeout>
-    </GroupConfig_Olympus1p1>
-    <GroupConfig_Olympus1p1>
+    </GroupConfig_Gen61p1>
+    <GroupConfig_Gen61p1>
       <Mode>Mutual</Mode>
       <CalibrationEnabled>true</CalibrationEnabled>
       <Calibration>SnapShot</Calibration>
@@ -48,8 +48,8 @@
       <SpeedThreshold>300</SpeedThreshold>
       <ActivityThreshold>600</ActivityThreshold>
       <ActivityTimeout>150</ActivityTimeout>
-    </GroupConfig_Olympus1p1>
-    <GroupConfig_Olympus1p1>
+    </GroupConfig_Gen61p1>
+    <GroupConfig_Gen61p1>
       <Mode>Mutual</Mode>
       <CalibrationEnabled>true</CalibrationEnabled>
       <Calibration>SnapShot</Calibration>
@@ -58,7 +58,7 @@
       <SpeedThreshold>300</SpeedThreshold>
       <ActivityThreshold>600</ActivityThreshold>
       <ActivityTimeout>150</ActivityTimeout>
-    </GroupConfig_Olympus1p1>
+    </GroupConfig_Gen61p1>
   </GroupConfigs>
   <MeasurementConfigs>
     <CustomMeasMeasurementComposite>

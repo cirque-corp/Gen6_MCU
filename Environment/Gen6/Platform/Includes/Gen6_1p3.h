@@ -1,5 +1,5 @@
-#ifndef __OLYMPUS_1P2_H__
-#define __OLYMPUS_1P2_H__
+#ifndef __GEN6_1P3_H__
+#define __GEN6_1P3_H__
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -88,10 +88,10 @@ typedef unsigned long           UINT32;
 typedef signed long             SINT32;
 
 #else
-#include "..\Environment\Virtual\Platform\Includes\VirtualAfe_Olympus.h"
+#include "..\Environment\Virtual\Platform\Includes\VirtualAfe_Gen6.h"
 #include <basetsd.h>
-#define OLY_REG_WRITE(structure, reg, val) VirtualAfe_Olympus.write(NULL, (void*)(reg), val, sizeof(*(reg)))
-#define OLY_REG_READ(structure, reg)       VirtualAfe_Olympus.read(NULL, (void*)(reg), sizeof(*(reg)))
+#define OLY_REG_WRITE(structure, reg, val) VirtualAfe_Gen6.write(NULL, (void*)(reg), val, sizeof(*(reg)))
+#define OLY_REG_READ(structure, reg)       VirtualAfe_Gen6.read(NULL, (void*)(reg), sizeof(*(reg)))
 
 typedef volatile INT8 SINT8;
 typedef volatile INT16 SINT16;
@@ -2057,4 +2057,4 @@ extern VUINT32 OLY_I2CM_RX_CNT; // 0x04F030
 #define A_TMR1_STAT_W0             ((VUINT16 *)0x04B018) // DMA Timer 0 status
 #define A_TMR1_CTRL_W0             ((VUINT16 *)0x04B01C) // DMA Timer 0 control
 
-#endif //__OLYMPUS_1P2_H__
+#endif //__GEN6_1P3_H__

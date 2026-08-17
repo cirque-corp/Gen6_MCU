@@ -1,15 +1,15 @@
 #include <stddef.h>
 #include <string.h>
-#if AFE_OLYMPUS_VER >= 102
-#include "../Environment/Gen6/Platform/Includes/olympus_1p2.h"
+#if AFE_GEN6_VER >= 102
+#include "../Environment/Gen6/Platform/Includes/Gen6_1p3.h"
 #else
-    #error Olympus 1p0 has been deprecated
+    #error Gen6 1p0 has been deprecated
 #endif
 #include "PowerManager.h"
-#include "MeasEngine_Olympus.h"
+#include "MeasEngine_Gen6.h"
 #include "PlatformFunctions.h"
 
-static MeasEngine_Olympus_t *IsrContext;
+static MeasEngine_Gen6_t *IsrContext;
 
 typedef struct ESelShiftRegs_t
 {
@@ -70,7 +70,7 @@ static void WriteShiftContents(ESelShiftRegs_t *shiftRegs)
     OLY_REG_WRITE(_AFE.E_SEL_SHIFT[5], A_AFE_E_SEL_SHIFT5, shiftRegs->SHIFT[5]);
 }
 
-void MeasEngine_Olympus_SetupElectrodesForIdle(void)
+void MeasEngine_Gen6_SetupElectrodesForIdle(void)
 {
     ESelUnion_t eSel;
     uint16_t E_SEL_MASK[3];
@@ -102,13 +102,13 @@ void MeasEngine_Olympus_SetupElectrodesForIdle(void)
 }
 
 
-void MeasEngine_Olympus_ISR( void )
+void MeasEngine_Gen6_ISR( void )
 {
     //bool nextMeasStarted;
 
     // Clear interrupt
     OLY_REG_WRITE( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL, OLY_REG_READ( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL ) );
-    MeasEngine_Olympus_SetupElectrodesForIdle();
+    MeasEngine_Gen6_SetupElectrodesForIdle();
 
     // Set status now in-case the callback kicks off another measurement cycle
     IsrContext->status = MeasEngineStatus_Inactive;
@@ -117,14 +117,14 @@ void MeasEngine_Olympus_ISR( void )
     // Call callback if available
     if ( IsrContext->measCallback != NULL )
     {
-        MeasEngineDescriptor_Olympus_t descriptor = ( ( MeasEngineDescriptor_Olympus_t * ) OLY_REG_READ( _AFE.DESC_BASE_ADDR, A_AFE_DESC_BASE_ADDR ) )[index];
-        IsrContext->measCallback( IsrContext->callbackContext, descriptor, (Olympus_MeasurementResult_t*)A_AFE_ADC_RESULT0, NULL );
+        MeasEngineDescriptor_Gen6_t descriptor = ( ( MeasEngineDescriptor_Gen6_t * ) OLY_REG_READ( _AFE.DESC_BASE_ADDR, A_AFE_DESC_BASE_ADDR ) )[index];
+        IsrContext->measCallback( IsrContext->callbackContext, descriptor, (Gen6_MeasurementResult_t*)A_AFE_ADC_RESULT0, NULL );
     }
 
     PowerManager_CantSuspend();
 }
 
-bool MeasEngine_Olympus_Init( MeasEngine_Olympus_t *context, const Olympus_WFandDecimationData_t *regFileData )
+bool MeasEngine_Gen6_Init( MeasEngine_Gen6_t *context, const Gen6_WFandDecimationData_t *regFileData )
 {
     if ( ( context == NULL ) || ( regFileData == NULL ) )
     {
@@ -135,21 +135,21 @@ bool MeasEngine_Olympus_Init( MeasEngine_Olympus_t *context, const Olympus_WFand
 
     memset( context, 0, sizeof( *context ) );
 
-    MeasEngine_Olympus_SetupFilterAndWaveform( regFileData );
+    MeasEngine_Gen6_SetupFilterAndWaveform( regFileData );
 
     return true;
 }
 
-void MeasEngine_Olympus_UpdateFrameElectrodeExtension( Olympus_FrameElectrodeExtensionUnion_t frameSettings )
+void MeasEngine_Gen6_UpdateFrameElectrodeExtension( Gen6_FrameElectrodeExtensionUnion_t frameSettings )
 {
     const uint32_t FEEM_FEEC_mask = A_AFE_WF_CONFIG__FEEM_MASK | A_AFE_WF_CONFIG__FEEC_MASK;
     const uint32_t newSettings = ( frameSettings.u8 << 16 ) & FEEM_FEEC_mask;
     OLY_REG_WRITE( _AFE.WF_CONFIG, A_AFE_WF_CONFIG, ( OLY_REG_READ( _AFE.WF_CONFIG, A_AFE_WF_CONFIG ) & ~FEEM_FEEC_mask ) | newSettings );
 }
 
-MeasEngineStatus_t StartMeasSet_Olympus(
-    MeasEngine_Olympus_t *context,
-    const MeasEngineSet_Olympus_t *measSet
+MeasEngineStatus_t StartMeasSet_Gen6(
+    MeasEngine_Gen6_t *context,
+    const MeasEngineSet_Gen6_t *measSet
     )
 {
     uint32_t adcControl;
@@ -219,8 +219,8 @@ MeasEngineStatus_t StartMeasSet_Olympus(
     return MeasEngineStatus_Measuring;
 }
 
-MeasEngineStatus_t StopMeasSet_Olympus(
-    MeasEngine_Olympus_t *context
+MeasEngineStatus_t StopMeasSet_Gen6(
+    MeasEngine_Gen6_t *context
     )
 {
     uint32_t adcControl;
@@ -241,7 +241,7 @@ MeasEngineStatus_t StopMeasSet_Olympus(
     	 *
          */
 
-#if AFE_OLYMPUS_VER >= 102
+#if AFE_GEN6_VER >= 102
         // This bug was fixed in Gen6 ASIC
         adcControl &= ~A_AFE_ADC_CONTROL__MEAS_STRT_STP;
         OLY_REG_WRITE( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL, adcControl );
@@ -259,8 +259,8 @@ MeasEngineStatus_t StopMeasSet_Olympus(
     return returnStatus;
 }
 
-MeasEngineStatus_t GetMeasStatus_Olympus(
-    MeasEngine_Olympus_t *context
+MeasEngineStatus_t GetMeasStatus_Gen6(
+    MeasEngine_Gen6_t *context
     )
 {
     if ( context == NULL )
@@ -273,19 +273,19 @@ MeasEngineStatus_t GetMeasStatus_Olympus(
 
 
 
-MeasEngineInterface MeasEngineInterface_Olympus = {
-    .StartMeasSet = (StartMeasSet_Interface) StartMeasSet_Olympus,
-    .StopMeasSet = (StopMeasSet_Interface) StopMeasSet_Olympus,
-    .GetMeasStatus = (GetMeasStatus_Interface) GetMeasStatus_Olympus,
+MeasEngineInterface MeasEngineInterface_Gen6 = {
+    .StartMeasSet = (StartMeasSet_Interface) StartMeasSet_Gen6,
+    .StopMeasSet = (StopMeasSet_Interface) StopMeasSet_Gen6,
+    .GetMeasStatus = (GetMeasStatus_Interface) GetMeasStatus_Gen6,
 };
 
-void MeasEngine_Olympus_SetupFilterAndWaveform( const Olympus_WFandDecimationData_t *regFileData )
+void MeasEngine_Gen6_SetupFilterAndWaveform( const Gen6_WFandDecimationData_t *regFileData )
 {
-	MeasEngine_Olympus_SetupFilterAndWaveformConfig(regFileData);
-	MeasEngine_Olympus_SetupFilterAndWaveformData(regFileData);
+	MeasEngine_Gen6_SetupFilterAndWaveformConfig(regFileData);
+	MeasEngine_Gen6_SetupFilterAndWaveformData(regFileData);
 }
 
-void MeasEngine_Olympus_SetupFilterAndWaveformConfig( const Olympus_WFandDecimationData_t *regFileData )
+void MeasEngine_Gen6_SetupFilterAndWaveformConfig( const Gen6_WFandDecimationData_t *regFileData )
 {
     OLY_REG_WRITE( _AFE.DEC_FILT_CFG, A_AFE_DEC_FILT_CFG, regFileData->Register_DEC_FILT_CFG );
     OLY_REG_WRITE( _AFE.FILT_ACC_START, A_AFE_FILT_ACC_START, regFileData->Register_FILT_ACC_START );
@@ -296,7 +296,7 @@ void MeasEngine_Olympus_SetupFilterAndWaveformConfig( const Olympus_WFandDecimat
     OLY_REG_WRITE( _AFE.WF_START, A_AFE_WF_START, regFileData->Register_WF_Start );
 }
 
-void MeasEngine_Olympus_SetupFilterAndWaveformData( const Olympus_WFandDecimationData_t *regFileData )
+void MeasEngine_Gen6_SetupFilterAndWaveformData( const Gen6_WFandDecimationData_t *regFileData )
 {
 	size_t i;
 	uint32_t clockSettings = OLY_REG_READ( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL );
@@ -315,7 +315,7 @@ void MeasEngine_Olympus_SetupFilterAndWaveformData( const Olympus_WFandDecimatio
 	OLY_REG_WRITE( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL, clockSettings );
 }
 
-void MeasEngine_Olympus_SetupLFSR( const Olympus_LFSRData_t *lfsrData )
+void MeasEngine_Gen6_SetupLFSR( const Gen6_LFSRData_t *lfsrData )
 {
     OLY_REG_WRITE( _AFE.LFSR_SEED, A_AFE_LFSR_SEED, lfsrData->Seed );
     OLY_REG_WRITE( _AFE.LFSR_MASK, A_AFE_LFSR_MASK, lfsrData->Mask & 0x1FF );

@@ -16,7 +16,7 @@
         '-DNDEBUG',
         '-DDEBUG_PRINTF_ENABLED=1',
         '-DDELAY_CALLBACK=1',
-        '-DAFE_OLYMPUS_VER=102',
+        '-DAFE_GEN6_VER=102',
         '-DDEBUG_TRACING=1',
         '-DANYMEAS_AFE_TYPE=4',
         '-DALL_IN_ONE_COMPILE=1',

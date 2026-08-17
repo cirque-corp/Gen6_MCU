@@ -136,20 +136,20 @@ typedef enum
 static bool ledsTurnedOffDueToInactivity = false;
 static uint32_t lastActivityTimestamp = 0;
 
-static void CheckSensorButtons(Olympus_MeasurementResult_t *pResultsArray);
+static void CheckSensorButtons(Gen6_MeasurementResult_t *pResultsArray);
 static void ProcessButtonState(ButtonIndex_t buttonIndex, bool currentState, bool previousState);
 static void SimpleButtonPressedHandler(LedButtonControl_t *buttonControl, bool currentState, bool previousState);
 static void SetButtonLed(LedButtonControl_t *buttonControl, bool newState);
 static void RadioButtonPressedHandler(ButtonIndex_t buttonIndex, bool currentState, bool previousState);
 static void IncDecSliderButtonHandler(ButtonIndex_t buttonIndex, bool currentState, bool previousState);
 static void IncDecSlider(ButtonIndex_t buttonIndex);
-static void UpdateSliderState(Olympus_MeasurementResult_t *pResultsArray);
+static void UpdateSliderState(Gen6_MeasurementResult_t *pResultsArray);
 static void SetSliderToPosition(int32_t sliderPosition_Q8);
 static void SetSliderLedsToPosition(int32_t position);
 static void SetStatusLed(StatusLedIndex_t ledIndex, bool isOn);
 static void SetStatusLedPWM(StatusLedIndex_t ledIndex, bool isOn, uint32_t transitionTimeUs);
-static void CheckForPresence(Olympus_MeasurementResult_t *pResultsArray);
-static int32_t CalculatePresenceValue(Olympus_MeasurementResult_t *pResultsArray);
+static void CheckForPresence(Gen6_MeasurementResult_t *pResultsArray);
+static int32_t CalculatePresenceValue(Gen6_MeasurementResult_t *pResultsArray);
 
 
 void AppLogic_Init(void)
@@ -182,7 +182,7 @@ void AppLogic_FrameCallback(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
     CheckForPresence(pCustomMeasTaskInfo->pResultsArray);
 }
 
-static void CheckSensorButtons(Olympus_MeasurementResult_t *pResultsArray)
+static void CheckSensorButtons(Gen6_MeasurementResult_t *pResultsArray)
 {
     for (size_t i = 0; i < NUM_BUTTONS; ++i)
     {
@@ -303,7 +303,7 @@ static void IncDecSlider(ButtonIndex_t buttonIndex)
     SetSliderLedsToPosition(currentSliderPosition);
 }
 
-static void UpdateSliderState(Olympus_MeasurementResult_t *pResultsArray)
+static void UpdateSliderState(Gen6_MeasurementResult_t *pResultsArray)
 {
     // extract slider measurements values from the results array
     int16_t sliderValues[NUM_SLIDER_POINTS];
@@ -387,7 +387,7 @@ static void SetStatusLed(StatusLedIndex_t ledIndex, bool isOn)
 }
 
 
-static void CheckForPresence(Olympus_MeasurementResult_t *pResultsArray)
+static void CheckForPresence(Gen6_MeasurementResult_t *pResultsArray)
 {
     // Assuming presence is detected by a specific measurement index and ADC index
     int32_t presenceValue = CalculatePresenceValue(pResultsArray);
@@ -421,7 +421,7 @@ static void CheckForPresence(Olympus_MeasurementResult_t *pResultsArray)
     }
 }
 
-static int32_t CalculatePresenceValue(Olympus_MeasurementResult_t *pResultsArray)
+static int32_t CalculatePresenceValue(Gen6_MeasurementResult_t *pResultsArray)
 {
     uint8_t presenceMeasIndex = 3;
     // sum up 8 greatest values from the presence measurement results

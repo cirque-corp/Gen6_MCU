@@ -1,8 +1,8 @@
 /**
  ******************************************************************************
- * @file    OlympusRegUnions.h
+ * @file    Gen6RegUnions.h
  * @brief   This file contains the declaration of the register unions for
- * 			for Olympus
+ * 			for Gen6
  *
  * @date    2020-01-15
  * @copyright (C) 2019 by Cirque Corporation
@@ -11,8 +11,8 @@
  ******************************************************************************
  */
 
-/** @addtogroup OlympusRegUnions Olympus Reg Unions
- * @brief Olympus Reg Unions
+/** @addtogroup Gen6RegUnions Gen6 Reg Unions
+ * @brief Gen6 Reg Unions
  * @{
  */
 
@@ -20,9 +20,9 @@
 extern "C" {
 #endif
  
-#ifndef ___OLYMPUS_REG_UNIONS_H__
+#ifndef ___GEN6_REG_UNIONS_H__
 /** @cond GUARD_MACRO */
-#define ___OLYMPUS_REG_UNIONS_H__ /**< Guard macro */
+#define ___GEN6_REG_UNIONS_H__ /**< Guard macro */
 /** @endcond */
 
 /**
@@ -81,7 +81,7 @@ typedef union WFConfig_u
 
 } WFConfig_u;
 
-#endif // ___OLYMPUS_REG_UNIONS_H__
+#endif // ___GEN6_REG_UNIONS_H__
 
 #ifdef __cplusplus
 }

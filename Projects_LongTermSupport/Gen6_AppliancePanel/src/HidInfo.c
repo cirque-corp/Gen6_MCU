@@ -8,7 +8,7 @@
 #include "HidHandler_Serial.h"
 #include "CRQ_DebugOutApi_HIDSerial.h"
 
-#include "CustomMeas_Olympus.h"
+#include "CustomMeas_Gen6.h"
 
 #include "Config.h"
 #include "ExtAccess_DebugData.h"

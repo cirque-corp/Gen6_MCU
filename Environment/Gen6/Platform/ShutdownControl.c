@@ -10,9 +10,9 @@
 extern void     esi_interrupt_set_mask(uint32_t mask);
 extern uint32_t esi_interrupt_get_mask(void);
 #endif
-#include "MeasEngine_Olympus.h"
-#include "AfePwrMgmt_Olympus.h"
-#include "olympus_1p2.h"
+#include "MeasEngine_Gen6.h"
+#include "AfePwrMgmt_Gen6.h"
+#include "Gen6_1p3.h"
 
 static volatile bool shutdownIrqPending;
 static bool shtdHigh;
@@ -71,10 +71,10 @@ void ShutdownControl_Shutdown(void)
 
     // Put electrodes to ground. Flash-resident call; must complete before BG
     // is disabled (RST_33 falls when BG_POR15_EN is cleared, taking flash offline).
-    MeasEngine_Olympus_SetupElectrodesForIdle();
+    MeasEngine_Gen6_SetupElectrodesForIdle();
 
     // Power down the AFE cleanly. Flash-resident call; same constraint as above.
-    AfePwrMgmt_SetPower_Olympus(NULL, AfePwrMgmtStatus_LowPower);
+    AfePwrMgmt_SetPower_Gen6(NULL, AfePwrMgmtStatus_LowPower);
 
     // --- From here, execution is from RAM (.quick_ram). ---
 

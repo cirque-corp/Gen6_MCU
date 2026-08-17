@@ -1,6 +1,6 @@
 #ifndef APPLOGIC_H
 #define APPLOGIC_H
-#include "CustomMeas_Olympus.h"
+#include "CustomMeas_Gen6.h"
 
 
 /** Appliance Panel Application Logic 

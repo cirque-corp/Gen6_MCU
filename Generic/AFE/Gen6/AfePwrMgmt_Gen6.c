@@ -1,15 +1,15 @@
 
-#include "AfePwrMgmt_Olympus.h"
-#if AFE_OLYMPUS_VER >= 102 //1p2
-    #include "../Environment/Gen6/Platform/Includes/olympus_1p2.h"
+#include "AfePwrMgmt_Gen6.h"
+#if AFE_GEN6_VER >= 102 //1p2/1p3
+    #include "../Environment/Gen6/Platform/Includes/Gen6_1p3.h"
     #define SYS_LDO__AFE_POR_B  A_SYS_LDO__PORA_B
     #define SYS_LDO__AFE_POR_EN A_SYS_LDO__PORA_EN
     #define SYS_LDO__AFE_LDO_EN A_SYS_LDO__LDOA_EN
     #define SYS_LDO__AFE_LDO_REF_SEL    A_SYS_LDO__LDOA_REF_SEL
-#elif AFE_OLYMPUS_VER >= 100 //1p0
-    #error Olympus 1p0 has been deprecated
+#elif AFE_GEN6_VER >= 100 //1p0
+    #error Gen6 1p0 has been deprecated
 #else
-    #error "AFE_OLYMPUS_VER not valid"
+    #error "AFE_GEN6_VER not valid"
 #endif
 #include <stdint.h>
 
@@ -21,13 +21,13 @@
 
 
 
-#if (OLYMPUS_AFE_RATIO_METRIC_MODE == 0) && (REAL_HW == 1)
-#warning "Olympus is not operating in ratio-metric mode!"
+#if (GEN6_AFE_RATIO_METRIC_MODE == 0) && (REAL_HW == 1)
+#warning "Gen6 is not operating in ratio-metric mode!"
 #endif
 
-AfePwrMgmtInterface AfePwrMgmt_Olympus = {
-    .SetPower = AfePwrMgmt_SetPower_Olympus,
-    .GetPower = AfePwrMgmt_GetPower_Olympus,
+AfePwrMgmtInterface AfePwrMgmt_Gen6 = {
+    .SetPower = AfePwrMgmt_SetPower_Gen6,
+    .GetPower = AfePwrMgmt_GetPower_Gen6,
 };
 
 typedef enum OlyAfePowerState_t
@@ -45,7 +45,7 @@ static uint32_t TimeToTriggerPORReady;
 static void TurnOnAfe(void);
 static void TurnOffAfe(void);
 
-void AfePwrMgmt_Init_Olympus(void)
+void AfePwrMgmt_Init_Gen6(void)
 {
     CurrentStatus = Power_Off;
     Timestamp = 0;
@@ -53,7 +53,7 @@ void AfePwrMgmt_Init_Olympus(void)
 }
 
 
-AfePwrMgmtStatus_t AfePwrMgmt_SetPower_Olympus(
+AfePwrMgmtStatus_t AfePwrMgmt_SetPower_Gen6(
     void *unused,
     AfePwrMgmtStatus_t status
     )
@@ -73,7 +73,7 @@ AfePwrMgmtStatus_t AfePwrMgmt_SetPower_Olympus(
     }
 }
 
-AfePwrMgmtStatus_t AfePwrMgmt_GetPower_Olympus(
+AfePwrMgmtStatus_t AfePwrMgmt_GetPower_Gen6(
     void *context
     )
 {
@@ -130,7 +130,7 @@ static void TurnOnAfe(void)
 
     reg &= ~A_SYS_LDO__DFT_POR_OUT_EN;  // Disable DFT pull-ups on last 3 electrodes
     reg |= SYS_LDO__AFE_POR_EN | A_SYS_LDO__ADC_REF_EN_G | SYS_LDO__AFE_LDO_EN
-#if (OLYMPUS_AFE_RATIO_METRIC_MODE == 1)
+#if (GEN6_AFE_RATIO_METRIC_MODE == 1)
     		| SYS_LDO__AFE_LDO_REF_SEL
 #endif
     		;

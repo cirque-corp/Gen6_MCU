@@ -1,8 +1,8 @@
 /**
  ******************************************************************************
- * @file    CustomMeas_Olympus_AFEConfigData.h
+ * @file    CustomMeas_Gen6_AFEConfigData.h
  * @brief   This file contains the declaration of the CustomMeas measurement
- * 			configurataion data for Olympus
+ * 			configurataion data for Gen6
  *
  * @date    2020-09-04
  * @copyright (C) 2020 by Cirque Corporation
@@ -11,15 +11,15 @@
  ******************************************************************************
  */
 
-/** @addtogroup CustomMeas_Olympus_AFEConfigData CustomMeas Olympus AFE Config Data
- * @brief CustomMeas Olympus AFE Config Data
+/** @addtogroup CustomMeas_Gen6_AFEConfigData CustomMeas Gen6 AFE Config Data
+ * @brief CustomMeas Gen6 AFE Config Data
  * @{
  */
 
-#ifndef __CUSTOMMEAS_OLYMPUS_AFE_CONFIG_DATA_H__
-#define __CUSTOMMEAS_OLYMPUS_AFE_CONFIG_DATA_H__
+#ifndef __CUSTOMMEAS_GEN6_AFE_CONFIG_DATA_H__
+#define __CUSTOMMEAS_GEN6_AFE_CONFIG_DATA_H__
 
-#include "MeasEngine_Olympus.h"
+#include "MeasEngine_Gen6.h"
 #include "AFEConfig.h"
 #include "Sensor.h"
 
@@ -40,16 +40,16 @@ extern const ApertureLengthConfig_t CustomMeas_ApertureLengthTable[];   /**< The
 extern const MutualSelfCapModeElements CustomMeas_MutualSelfCapModeTable[]; /**< The custom meas mutual self capability mode table[] */
 extern const uint8_t CustomMeas_WFStartAddressTable[]; /**< The custom meas WFStart address table[] */
 
-extern Olympus_PatternVector_t CustomMeasPatternVector; /**< The custom meas pattern vector */
-extern Olympus_ElectrodeVector_t CustomMeasElectrodeVector; /**< The custom meas electrode vector */
-extern Olympus_OffsetVector_t CustomMeasOffsetVector;   /**< The custom meas offset vector */
-extern Olympus_Offset2Vector_t CustomMeasOffset2Vector; /**< The custom meas offset 2 vector */
-extern Olympus_MiscVector_t CustomMeasMiscVector;   /**< The custom meas misc vector */
+extern Gen6_PatternVector_t CustomMeasPatternVector; /**< The custom meas pattern vector */
+extern Gen6_ElectrodeVector_t CustomMeasElectrodeVector; /**< The custom meas electrode vector */
+extern Gen6_OffsetVector_t CustomMeasOffsetVector;   /**< The custom meas offset vector */
+extern Gen6_Offset2Vector_t CustomMeasOffset2Vector; /**< The custom meas offset 2 vector */
+extern Gen6_MiscVector_t CustomMeasMiscVector;   /**< The custom meas misc vector */
 extern uint32_t CustomMeasFilterData[64];   /**< The custom meas filter data[ 64] */
 extern uint32_t CustomMeasWFData[64];   /**< The custom meas wf data[ 64] */
-extern Olympus_WFandDecimationData_t CustomMeasWFandFilterData; /**< Information describing the custom meas wf and filter */
+extern Gen6_WFandDecimationData_t CustomMeasWFandFilterData; /**< Information describing the custom meas wf and filter */
 
-#endif /* __CUSTOMMEAS_OLYMPUS_AFE_CONFIG_DATA_H__ */
+#endif /* __CUSTOMMEAS_GEN6_AFE_CONFIG_DATA_H__ */
 
 /**
  * @}

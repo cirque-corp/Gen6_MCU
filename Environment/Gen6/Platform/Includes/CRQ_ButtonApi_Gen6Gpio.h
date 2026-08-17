@@ -2,8 +2,8 @@
 extern "C" {
 #endif
 
-#ifndef __CRQ_BUTTON_API_OLYMPUS_GPIO_H__
-#define __CRQ_BUTTON_API_OLYMPUS_GPIO_H__
+#ifndef __CRQ_BUTTON_API_GEN6_GPIO_H__
+#define __CRQ_BUTTON_API_GEN6_GPIO_H__
 
 #if (ALL_IN_ONE_COMPILE == 1)
 	#include "ProjectConfig.h"
@@ -25,24 +25,24 @@ extern "C" {
 
 typedef struct {
 	uint16_t    CirqueButtonMapping;
-	uint16_t	OlympusGpioMapping;
-} Olympus_ButtonGpioMapping_t;
+	uint16_t	Gen6GpioMapping;
+} Gen6_ButtonGpioMapping_t;
 
 
-extern Olympus_ButtonGpioMapping_t  *ButtonMapping;
+extern Gen6_ButtonGpioMapping_t  *ButtonMapping;
 extern size_t                       ButtonMappingEntries;
 
 
-void OlympusButton_Init();
+void Gen6Button_Init();
 
-uint16_t Olympus_GetButtons(void);
+uint16_t Gen6_GetButtons(void);
 
 #if (CLICKPAD_BUTTON_DEBOUNCE_FILTER == 1)
-	void Olympus_Buttons_TimerCallback(void);
+	void Gen6_Buttons_TimerCallback(void);
 #endif // CLICKPAD_BUTTON_DEBOUNCE_FILTER
 
 
-#endif // __CRQ_BUTTON_API_OLYMPUS_GPIO_H__
+#endif // __CRQ_BUTTON_API_GEN6_GPIO_H__
 
 
 #ifdef __cplusplus

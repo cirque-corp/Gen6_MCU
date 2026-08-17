@@ -34,7 +34,7 @@ typedef enum {
     Afe_Invalid = 0,
     Afe_Rushmore = 1,
     Afe_Flare = 2,      /**< Deprecated */
-    Afe_Olympus = 3,
+    Afe_Gen6 = 3,
     Afe_G6P = 4,
     /* Add new AFE type here, at the end of the list */
 

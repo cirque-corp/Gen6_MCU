@@ -1,8 +1,8 @@
 /**
  ******************************************************************************
- * @file    CustomMeas_Olympus.h
+ * @file    CustomMeas_Gen6.h
  * @brief   This file contains the declaration of the CustomMeas measurement task
- * 			for Olympus
+ * 			for Gen6
  *
  * @date    2019-10-01
  * @copyright (C) 2019 by Cirque Corporation
@@ -11,8 +11,8 @@
  ******************************************************************************
  */
 
-/** @addtogroup CustomMeasMeasurementTaskOlympus CustomMeas Measurement Task Olympus
- * @brief CustomMeas Measurement Task Olympus
+/** @addtogroup CustomMeasMeasurementTaskGen6 CustomMeas Measurement Task Gen6
+ * @brief CustomMeas Measurement Task Gen6
  * @{
  */
 
@@ -20,12 +20,12 @@
 extern "C" {
 #endif
  
-#ifndef __CUSTOMMEAS_OLYMPUS_H__
+#ifndef __CUSTOMMEAS_GEN6_H__
 /** @cond GUARD_MACRO */
-#define __CUSTOMMEAS_OLYMPUS_H__ /**< Guard macro */
+#define __CUSTOMMEAS_GEN6_H__ /**< Guard macro */
 /** @endcond */
 
-#include "MeasEngine_Olympus.h"
+#include "MeasEngine_Gen6.h"
 #include "CustomMeas_BckgndComp.h"
 #include "CustomMeas.h"
 
@@ -227,14 +227,14 @@ typedef struct CustomMeasTaskInfo_t
     CustomMeasInfo_t* pCustomMeasInfoArray; 					/**< Array of Custom meas informations */
     uint16_t CustomMeasInfoArraySize;							/**< Size of Custom meas information array, read-only */
 
-    Olympus_MeasurementResult_t* pResultsArray;					/**< Array of results */
-    Olympus_MeasurementResult_t* pAltFreqResultsArray;			/**< Array of results at alternate frequency */
-    Olympus_MeasurementResult_t* pAltFreqOffsetArray;			/**< Array of offsets at alternate frequency */
+    Gen6_MeasurementResult_t* pResultsArray;					/**< Array of results */
+    Gen6_MeasurementResult_t* pAltFreqResultsArray;			/**< Array of results at alternate frequency */
+    Gen6_MeasurementResult_t* pAltFreqOffsetArray;			/**< Array of offsets at alternate frequency */
 
-	MeasEngine_Olympus_t* pMeasEngine;							/**< The meas engine */
-    MeasEngineSet_Olympus_t* pMeasEngineSet;					/**< the meas engine set */
-    MeasEngineDescriptor_Olympus_t* pMeasEngineDescriptor; 		/**< Information describing the meas engine */
-    Olympus_WFandDecimationData_t* pWFandFilterData;			/**< Information describing the wf and filter data */
+	MeasEngine_Gen6_t* pMeasEngine;							/**< The meas engine */
+    MeasEngineSet_Gen6_t* pMeasEngineSet;					/**< the meas engine set */
+    MeasEngineDescriptor_Gen6_t* pMeasEngineDescriptor; 		/**< Information describing the meas engine */
+    Gen6_WFandDecimationData_t* pWFandFilterData;			/**< Information describing the wf and filter data */
 
     bool filterAndWaveformNeedsSetup;							/**< True if FilterAndWaveform needs setup */
     bool frameTimeStampActive;									/**< True to frame time stamp active */
@@ -243,7 +243,7 @@ typedef struct CustomMeasTaskInfo_t
     void* hHID;													/**< The HID */
 
     CustomMeasGroupInfo_t* pGroupInfoArray;						/**< pointer to the group info array */
-    Olympus_MeasurementResult_t* pCalibrationArray;				/**< Array of calibration */
+    Gen6_MeasurementResult_t* pCalibrationArray;				/**< Array of calibration */
 
     // background comp
     compState_t* pBckGndCompStateArray;							/**< pointer to the background calibration states array */
@@ -370,16 +370,16 @@ typedef struct
 
 
 /**
- * @fn void CustomMeas_ElectrodeStatesToESELs(MeasEngineSet_Olympus_t* pMeasEngineSet, uint8_t* pElectrodeStates
+ * @fn void CustomMeas_ElectrodeStatesToESELs(MeasEngineSet_Gen6_t* pMeasEngineSet, uint8_t* pElectrodeStates
  *
  * @brief Custom meas electrode states to esels
  *
  * @param [in,out] pMeasEngineSet   If non-null, set the meas engine belongs to.
  * @param [in,out] pElectrodeStates If non-null, list of states of the electrodes.
  */
-void CustomMeas_ElectrodeStatesToESELs(MeasEngineSet_Olympus_t* pMeasEngineSet, uint8_t* pElectrodeStates);
+void CustomMeas_ElectrodeStatesToESELs(MeasEngineSet_Gen6_t* pMeasEngineSet, uint8_t* pElectrodeStates);
 
-#endif // __CUSTOMMEAS_OLYMPUS_H__
+#endif // __CUSTOMMEAS_GEN6_H__
 
 #ifdef __cplusplus
 }

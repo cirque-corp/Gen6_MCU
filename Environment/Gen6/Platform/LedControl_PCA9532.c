@@ -1,5 +1,5 @@
 #include "LedControl_PCA9532.h"
-#include "olympus_1p2.h"
+#include "Gen6_1p3.h"
 #include "CRQ_DelayCallbackApi.h"
 #include "CRQ_TimestampApi.h"
 #include <stddef.h>

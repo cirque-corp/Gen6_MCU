@@ -1,5 +1,5 @@
-#include "LedControl_Oly.h"
-#include "olympus_1p2.h"
+#include "LedControl_Gen6.h"
+#include "Gen6_1p3.h"
 #include "PWM.h"
 #include "CRQ_DelayCallbackApi.h"
 #include "CRQ_TimestampApi.h"
@@ -8,7 +8,7 @@
 #include "ProjectConfig.h"
 
 
-#if defined(LED_COUNT_OLY_CONNECTED)
+#if defined(LED_COUNT_GEN6_CONNECTED)
 
 typedef struct LedDelayTransitionData_t
 {
@@ -19,11 +19,11 @@ typedef struct LedDelayTransitionData_t
 	uint32_t completionTimestamp;
 } LedDelayTransitionData_t;
 
-extern const LedInfo_Oly_t LedInfo_Oly[LED_COUNT_OLY_CONNECTED];
-LedState_Oly_t LedStates_Oly_Pending[LED_COUNT_OLY_CONNECTED] = { 0 };
-LedState_Oly_t LedStates_Oly_Current[LED_COUNT_OLY_CONNECTED] = { 0 };
+extern const LedInfo_Gen6_t LedInfo_Gen6[LED_COUNT_GEN6_CONNECTED];
+LedState_Gen6_t LedStates_Gen6_Pending[LED_COUNT_GEN6_CONNECTED] = { 0 };
+LedState_Gen6_t LedStates_Gen6_Current[LED_COUNT_GEN6_CONNECTED] = { 0 };
 
-LedDelayTransitionData_t LedDelayTransitions[LED_COUNT_OLY_CONNECTED];
+LedDelayTransitionData_t LedDelayTransitions[LED_COUNT_GEN6_CONNECTED];
 
 
 static int16_t AffectedGpioMask = 0;
@@ -35,15 +35,15 @@ static bool ActivelyQueuing = false;
 
 static void TimedPwm_DelayCallback(LedDelayTransitionData_t *transitionData, void *unused);
 
-void LED_Oly_Init(void)
+void LED_Gen6_Init(void)
 {
-	for(int i = 0; i < LED_COUNT_OLY_CONNECTED; ++i)
+	for(int i = 0; i < LED_COUNT_GEN6_CONNECTED; ++i)
 	{
-		uint16_t mask = 1 << LedInfo_Oly[i].gpioId;
+		uint16_t mask = 1 << LedInfo_Gen6[i].gpioId;
 		AffectedGpioMask |= mask;
 		GPIO_OutEn |= mask;
 
-		if(LedInfo_Oly[i].isActiveLow)
+		if(LedInfo_Gen6[i].isActiveLow)
 		{
 			GPIO_Out |= mask;
 		}/*
@@ -53,7 +53,7 @@ void LED_Oly_Init(void)
 		}*/
 
 		// When in the default off state, leave as a GPIO
-		//if(LedInfo_Oly[i].isPwm)
+		//if(LedInfo_Gen6[i].isPwm)
 		//{
 		//	GPIO_AltFunc |= mask;
 		//}
@@ -64,21 +64,21 @@ void LED_Oly_Init(void)
 		_SysController.security |= A_SYS_PROT_CODE | A_SYS_SECURITY_JTAG_DIS_MASK;
 	}
 
-	LED_Oly_FlushStates();
+	LED_Gen6_FlushStates();
 }
 
-void LED_Oly_SetTransition(uint8_t ledIndex, uint8_t dutyCycle, uint32_t timeUs)
+void LED_Gen6_SetTransition(uint8_t ledIndex, uint8_t dutyCycle, uint32_t timeUs)
 {
-	uint16_t mask = 1 << LedInfo_Oly[ledIndex].gpioId;
+	uint16_t mask = 1 << LedInfo_Gen6[ledIndex].gpioId;
 
-	if( (timeUs != 0) && LedInfo_Oly[ledIndex].isPwm )
+	if( (timeUs != 0) && LedInfo_Gen6[ledIndex].isPwm )
 	{
 		// Make a recursive call that calculates time left and uses that
 		// to find out what duty cycle it should be at the moment. Then it calls
 		// Cirque_DelayCallback on itself to wake up in some time and update the
 		// duty cycle until it is done.
 		LedDelayTransitions[ledIndex].ledIndex = ledIndex;
-		LedDelayTransitions[ledIndex].startDutyCycle = LedStates_Oly_Current[ledIndex].dutyCycle;
+		LedDelayTransitions[ledIndex].startDutyCycle = LedStates_Gen6_Current[ledIndex].dutyCycle;
 		LedDelayTransitions[ledIndex].targetDutyCycle = dutyCycle;
 		LedDelayTransitions[ledIndex].startTimestamp = Cirque_GetTimestampUs();
 		LedDelayTransitions[ledIndex].completionTimestamp = LedDelayTransitions[ledIndex].startTimestamp + timeUs;
@@ -95,7 +95,7 @@ void LED_Oly_SetTransition(uint8_t ledIndex, uint8_t dutyCycle, uint32_t timeUs)
 		}
 	}
 
-	if( (dutyCycle == 0) != (LedInfo_Oly[ledIndex].isActiveLow == true) )
+	if( (dutyCycle == 0) != (LedInfo_Gen6[ledIndex].isActiveLow == true) )
 	{
 		GPIO_Out &= ~mask;
 	}
@@ -104,7 +104,7 @@ void LED_Oly_SetTransition(uint8_t ledIndex, uint8_t dutyCycle, uint32_t timeUs)
 		GPIO_Out |= mask;
 	}
 
-	if(LedInfo_Oly[ledIndex].isPwm)
+	if(LedInfo_Gen6[ledIndex].isPwm)
 	{
 		if((dutyCycle == 0) || (dutyCycle == UINT8_MAX))
 		{
@@ -114,38 +114,38 @@ void LED_Oly_SetTransition(uint8_t ledIndex, uint8_t dutyCycle, uint32_t timeUs)
 		{
 			GPIO_AltFunc |= mask;
 		}
-		LedStates_Oly_Pending[ledIndex].dutyCycle = dutyCycle;
+		LedStates_Gen6_Pending[ledIndex].dutyCycle = dutyCycle;
 	}
 
 	if(!ActivelyQueuing)
 	{
-		LED_Oly_FlushStates();
+		LED_Gen6_FlushStates();
 	}
 }
 
-void LED_Oly_QueueStates(void)
+void LED_Gen6_QueueStates(void)
 {
 	ActivelyQueuing = true;
 }
 
-void LED_Oly_FlushStates(void)
+void LED_Gen6_FlushStates(void)
 {
-	for(int i = 0; i < LED_COUNT_OLY_CONNECTED; ++i)
+	for(int i = 0; i < LED_COUNT_GEN6_CONNECTED; ++i)
 	{
-		if(LedInfo_Oly[i].isPwm)
+		if(LedInfo_Gen6[i].isPwm)
 		{
-			if((GPIO_AltFunc & (1 << LedInfo_Oly[i].gpioId)) == 0)
+			if((GPIO_AltFunc & (1 << LedInfo_Gen6[i].gpioId)) == 0)
 			{
-				PWM_Disable(LedInfo_Oly[i].pwmInfo);
+				PWM_Disable(LedInfo_Gen6[i].pwmInfo);
 			}
 			else
 			{
-				if(LedStates_Oly_Current[i].dutyCycle != LedStates_Oly_Pending[i].dutyCycle)
+				if(LedStates_Gen6_Current[i].dutyCycle != LedStates_Gen6_Pending[i].dutyCycle)
 				{
-					PWM_SetPWM(LedInfo_Oly[i].pwmInfo, LedStates_Oly_Pending[i].dutyCycle);
+					PWM_SetPWM(LedInfo_Gen6[i].pwmInfo, LedStates_Gen6_Pending[i].dutyCycle);
 				}
 			}
-			LedStates_Oly_Current[i].dutyCycle = LedStates_Oly_Pending[i].dutyCycle;
+			LedStates_Gen6_Current[i].dutyCycle = LedStates_Gen6_Pending[i].dutyCycle;
 		}
 	}
 	_GPIO.dataOut = (_GPIO.dataOut & ~AffectedGpioMask) | GPIO_Out;
@@ -187,7 +187,7 @@ void TimedPwm_DelayCallback(LedDelayTransitionData_t *transitionData, void *unus
 	}
 
 
-	LED_Oly_SetTransition(transitionData->ledIndex, (uint8_t)newDutyCycle, 0);
+	LED_Gen6_SetTransition(transitionData->ledIndex, (uint8_t)newDutyCycle, 0);
 
 
 	if(percentProgress_Q8 < (1 << 8))
@@ -195,5 +195,5 @@ void TimedPwm_DelayCallback(LedDelayTransitionData_t *transitionData, void *unus
 		Cirque_DelayCallback( (CRQ_DelayCallbackFunc_t)TimedPwm_DelayCallback, transitionData, NULL, 20000 );
 	}
 }
-#endif // defined(LED_COUNT_OLY_CONNECTED)
+#endif // defined(LED_COUNT_GEN6_CONNECTED)
 

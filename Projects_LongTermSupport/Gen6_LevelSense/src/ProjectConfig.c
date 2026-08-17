@@ -1,5 +1,5 @@
 
-#include "olympus_1p2.h"
+#include "Gen6_1p3.h"
 
 #include "ProjectConfig.h"
 #include "ExtAccessCmdInterface.h"
@@ -11,9 +11,9 @@
 #include "prebuildStep_versionControlRev.h"
 
 #include "CustomMeas.h"
-#include "CustomMeas_Olympus.h"
-#include "CustomMeas_Olympus_AFEConfigData.h"
-#include "AfePwrMgmt_Olympus.h"
+#include "CustomMeas_Gen6.h"
+#include "CustomMeas_Gen6_AFEConfigData.h"
+#include "AfePwrMgmt_Gen6.h"
 #include "MultiSample_WaveformConfig.h"
 
 /******   Cirque APIs    ******/
@@ -237,14 +237,14 @@ const GlobalConfig_RO_t     GlobalConfig_RO = {
 
     .sysInfo = {
         CONFIG_SYS_INFO_INIT_HEADER(GlobalConfig_RW.sysInfoRW, sysInfoNonPersist),
-        CONFIG_SYS_INFO_INIT_IDS(HWID_OLYMPUS_1P2, PCB_ID, PROJECT_VID, PROJECT_PID, PROJECT_ID, FW_REVISION_NUMBER),
+        CONFIG_SYS_INFO_INIT_IDS(HWID_GEN6_1P3, PCB_ID, PROJECT_VID, PROJECT_PID, PROJECT_ID, FW_REVISION_NUMBER),
         CONFIG_SYS_INFO_INIT_CONFIG_MEMORY(&GlobalConfig_RO, &GlobalConfig_RW, NULL, false),
     },
 
 	.sensor = {
 		.sensorCommon = {
-            .configDataHeader = CONFIG_SENSOR_OLYMPUS_INIT_HEADER(0),
-			CONFIG_SENSOR_INIT_BASIC_VALUES(0, 0, 0, 0, Afe_Olympus),
+            .configDataHeader = CONFIG_SENSOR_GEN6_INIT_HEADER(0),
+			CONFIG_SENSOR_INIT_BASIC_VALUES(0, 0, 0, 0, Afe_Gen6),
 		},
 	},
 
@@ -265,7 +265,7 @@ const GlobalConfig_RO_t     GlobalConfig_RO = {
 
 /******   Interrupts    ******/
 #include <esirisc/interrupt.h>
-#include "MeasEngine_Olympus.h"
+#include "MeasEngine_Gen6.h"
 #include "Isr.h"
 #include "BL_interface.h"
 
@@ -356,7 +356,7 @@ void __attribute__((interrupt)) AfeIsr( void )
 	// re-enable global interrupts to let higher priority ints in.
 	esi_interrupt_enable();
 	// process AFE interrupt
-	MeasEngine_Olympus_ISR();
+	MeasEngine_Gen6_ISR();
 }
 
 //-----------------------------------------------------------------------------
@@ -383,9 +383,9 @@ CmdInterface_Info_t ExtAccessCmdInterface =
 };
 
 //-------------------------------------------------------------------
-// Olympus Meas Engine
+// Gen6 Meas Engine
 //-------------------------------------------------------------------
-MeasEngine_Olympus_t measEngineOlympus;
+MeasEngine_Gen6_t measEngineGen6;
 
 //-----------------------------------------------------------------------------
 // CustomMeas
@@ -455,14 +455,14 @@ void CustomMeasPersistedInfoInit(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
 	CustomMeas_LoadFromGenerated(pCustomMeasTaskInfo);
 }
 
-Olympus_MeasurementResult_t CustomMeasResultArray[CUSTOMMEAS_NUM_RESULT_SLOTS];
-Olympus_MeasurementResult_t CustomMeasAltFreqResultArray[CUSTOMMEAS_NUM_RESULT_SLOTS];
-Olympus_MeasurementResult_t CustomMeasAltFreqOffsetArray[CUSTOMMEAS_NUM_RESULT_SLOTS] = {0};
+Gen6_MeasurementResult_t CustomMeasResultArray[CUSTOMMEAS_NUM_RESULT_SLOTS];
+Gen6_MeasurementResult_t CustomMeasAltFreqResultArray[CUSTOMMEAS_NUM_RESULT_SLOTS];
+Gen6_MeasurementResult_t CustomMeasAltFreqOffsetArray[CUSTOMMEAS_NUM_RESULT_SLOTS] = {0};
 CustomMeasNoiseData_t CustomMeasNoiseDataArray[CUSTOMMEAS_NUM_RESULT_SLOTS] = {0};
 
-__attribute__((section(".sect_UpsetRecovery"))) Olympus_MeasurementResult_t CustomMeasCalibrationArray[CUSTOMMEAS_NUM_RESULT_SLOTS] = {0};
+__attribute__((section(".sect_UpsetRecovery"))) Gen6_MeasurementResult_t CustomMeasCalibrationArray[CUSTOMMEAS_NUM_RESULT_SLOTS] = {0};
 
-MeasEngineDescriptor_Olympus_t CustomMeasMeasEngineDescriptor =
+MeasEngineDescriptor_Gen6_t CustomMeasMeasEngineDescriptor =
 {
 	.LAST = 1,
 	.STOP = 1,
@@ -479,7 +479,7 @@ MeasEngineDescriptor_Olympus_t CustomMeasMeasEngineDescriptor =
 	.P_IDX = 0,
 };
 
-MeasEngineSet_Olympus_t CustomMeasMeasEngineSet =
+MeasEngineSet_Gen6_t CustomMeasMeasEngineSet =
 {
 	.descriptorBaseAddr = &CustomMeasMeasEngineDescriptor,
 	.patternBaseAddr = &CustomMeasPatternVector,
@@ -618,7 +618,7 @@ void CheckWakeButton()
     WakeButtonState = newWakeButtonState;
 }
 
-void ProcessElectrodeButtons(Olympus_MeasurementResult_t *pResultsArray);
+void ProcessElectrodeButtons(Gen6_MeasurementResult_t *pResultsArray);
 
 void SetElectrodeLeds();
 
@@ -671,7 +671,7 @@ void SetElectrodeLeds()
     }
 }
 
-void ProcessElectrodeButtons(Olympus_MeasurementResult_t *pResultsArray)
+void ProcessElectrodeButtons(Gen6_MeasurementResult_t *pResultsArray)
 {
     uint32_t newButtonState = 0;
     for (size_t i = 0; i < sizeof(ElectrodeButtonConfigs) / sizeof(ElectrodeButtonConfigs[0]); ++i)
@@ -731,7 +731,7 @@ CustomMeasTaskInfo_t CustomMeasTaskInfo =
 	.pAltFreqOffsetArray = CustomMeasAltFreqOffsetArray,
 	//.pProcessedResultsArray = CustomMeasProcessArray,
 
-    .pMeasEngine = &measEngineOlympus,
+    .pMeasEngine = &measEngineGen6,
 	.pMeasEngineSet = &CustomMeasMeasEngineSet,
     .pMeasEngineDescriptor = &CustomMeasMeasEngineDescriptor,
 	.pWFandFilterData = &MultiSample_FilterAndWF,

@@ -1,8 +1,8 @@
 /**
  ******************************************************************************
- * @file    CustomMeas_Oly1p0.c
+ * @file    CustomMeas_Gen6.c
  * @brief   This file contains the implementation of the CustomMeas measurement
- * 			task for Olympus
+ * 			task for Gen6
  *
  * @date    2019-10-01
  * @copyright (C) 2017 by Cirque Corporation
@@ -23,12 +23,12 @@
 
 #include "ProjectConfig.h"
 #include "CirqueApi.h"
-#include "OlympusRegUnions.h"
+#include "Gen6RegUnions.h"
 #include "CRQ_TimestampApi.h"
 #include "CRQ_PersistentStorageApi.h"
 #include "CRQ_HostDataReadyApi.h"
 #include "AfePwrMgmt.h"
-#include "AfePwrMgmt_Olympus.h"
+#include "AfePwrMgmt_Gen6.h"
 #include "PowerManager.h"
 #include "UpsetRecovery.h"
 #include "PersistentStorage_CustomMeas.h"
@@ -38,8 +38,8 @@
 #include "CustomMeas_BckgndComp.h"
 
 #include "CustomMeas.h"
-#include "CustomMeas_Olympus.h"
-#include "CustomMeas_Olympus_AFEConfigData.h"
+#include "CustomMeas_Gen6.h"
+#include "CustomMeas_Gen6_AFEConfigData.h"
 #include "CustomMeas_PersistentStorage.h"
 
 // debug
@@ -50,7 +50,7 @@
 #endif
 
 #if (REAL_HW == 1)
-#if AFE_OLYMPUS_VER >= 102
+#if AFE_GEN6_VER >= 102
 	#include <esirisc/interrupt.h>
 	#define AFE_INTERRUPT_DISABLE() {esi_interrupt_set_mask(esi_interrupt_get_mask() & ~(1 << VectorNumber_Vafe));}
 	#define AFE_INTERRUPT_ENABLE()  {esi_interrupt_set_mask(esi_interrupt_get_mask() | (1 << VectorNumber_Vafe));}
@@ -60,7 +60,7 @@
     #include "CRQ_HostDataReadyApi_Gpio.h"
     bool IsI2CBusy() { return ((*A_I2C_CTL & A_I2C_CTL__BUSY) != 0); }
 #else
-    #error Olympus 1p1 and 0pX has been deprecated
+    #error Gen6 1p1 and 0pX has been deprecated
 #endif
     #define IMAGE_BASE_ADDR ((const uint8_t *)&START_CUSTOM_MEAS_INFO)
     #define IMAGE_LENGTH_ADDR (((const uint8_t *)&STOP_CUSTOM_MEAS_INFO) - ((const uint8_t *)&START_CUSTOM_MEAS_INFO))
@@ -95,7 +95,7 @@ extern ExtAccess_MeasInterface_ProcessInfo_t ExtAccess_MeasInterface_CustomMeas_
 // local functions declarations
 
 /**
- * @fn static void CustomMeas_ProcessMeas(void* callbackContext, MeasEngineDescriptor_Olympus_t descriptor, Olympus_MeasurementResult_t *resultData, bool *repeatDescriptor);
+ * @fn static void CustomMeas_ProcessMeas(void* callbackContext, MeasEngineDescriptor_Gen6_t descriptor, Gen6_MeasurementResult_t *resultData, bool *repeatDescriptor);
  *
  * @brief Custom meas process meas
  *
@@ -105,8 +105,8 @@ extern ExtAccess_MeasInterface_ProcessInfo_t ExtAccess_MeasInterface_CustomMeas_
  * @param [in] repeatDescriptor If non-null, true to repeat descriptor.
  */
 static void CustomMeas_ProcessMeas(void* callbackContext,
-	MeasEngineDescriptor_Olympus_t descriptor,
-	Olympus_MeasurementResult_t *resultData,
+	MeasEngineDescriptor_Gen6_t descriptor,
+	Gen6_MeasurementResult_t *resultData,
 	bool *repeatDescriptor);
 
 /**
@@ -217,7 +217,7 @@ void CustomMeas_TaskProcess( CustomMeasTaskInfo_t* pCustomMeasTaskInfo )
 	if(CustomMeas_IsFrameComplete(pCustomMeasTaskInfo))
 	{
 		// power down adc
-		AfePwrMgmt_SetPower_Olympus( NULL, AfePwrMgmtStatus_LowPower );
+		AfePwrMgmt_SetPower_Gen6( NULL, AfePwrMgmtStatus_LowPower );
 
 		// turn on pullups on our JTAG/electrode pins
 		//GPIOs_JTAGElec_SetPullups(true);
@@ -386,7 +386,7 @@ void CustomMeas_TaskProcess( CustomMeasTaskInfo_t* pCustomMeasTaskInfo )
 			{
 				pCustomMeasTaskInfo->frameTimeStampActive = false;
 				// power down adc
-				AfePwrMgmt_SetPower_Olympus( NULL, AfePwrMgmtStatus_LowPower );
+				AfePwrMgmt_SetPower_Gen6( NULL, AfePwrMgmtStatus_LowPower );
 				// turn on pullups on our JTAG/electrode pins
 				//GPIOs_JTAGElec_SetPullups(true);
 				//GPIOs_GPIOElec_SetPullups(true);
@@ -422,7 +422,7 @@ bool CustomMeas_StartFrame( CustomMeasTaskInfo_t* pCustomMeasTaskInfo )
 	}
 
 	// at least one measuerment, power up AFE now (lets the AFE powerup while we build the meas data)
-    AfePwrMgmt_SetPower_Olympus( NULL, AfePwrMgmtStatus_Ready );
+    AfePwrMgmt_SetPower_Gen6( NULL, AfePwrMgmtStatus_Ready );
     // turn off pullups on our JTAG/electrode pins
     //GPIOs_JTAGElec_SetPullups(false);
     //GPIOs_GPIOElec_SetPullups(false);
@@ -442,8 +442,8 @@ bool CustomMeas_StartFrame( CustomMeasTaskInfo_t* pCustomMeasTaskInfo )
 	// disable AFE interrupt
 	AFE_INTERRUPT_DISABLE()
 
-	MeasEngine_Olympus_SetupFilterAndWaveformConfig(pCustomMeasTaskInfo->pWFandFilterData);
-	StartMeasSet_Olympus(pCustomMeasTaskInfo->pMeasEngine, pCustomMeasTaskInfo->pMeasEngineSet);
+	MeasEngine_Gen6_SetupFilterAndWaveformConfig(pCustomMeasTaskInfo->pWFandFilterData);
+	StartMeasSet_Gen6(pCustomMeasTaskInfo->pMeasEngine, pCustomMeasTaskInfo->pMeasEngineSet);
 
 	// pipeline the same meas at it's alternate freq index is valid
 	if(pCustomMeasTaskInfo->pNoiseConfigArray[measIndex].AltFreqIndex >= 0)
@@ -503,8 +503,8 @@ void CustomMeas_ProcessFrame( CustomMeasTaskInfo_t* pCustomMeasTaskInfo )
 }
 
 static void CustomMeas_ProcessMeas(void* callbackContext,
-	MeasEngineDescriptor_Olympus_t descriptor,
-	Olympus_MeasurementResult_t *resultData,
+	MeasEngineDescriptor_Gen6_t descriptor,
+	Gen6_MeasurementResult_t *resultData,
 	bool *repeatDescriptor)
 {
 
@@ -528,7 +528,7 @@ static void CustomMeas_ProcessMeas(void* callbackContext,
 	if (pCustomMeasTaskInfo->CustomMeasState == CustomMeasState_Idle)
 	{
 		// power down adc
-		AfePwrMgmt_SetPower_Olympus( NULL, AfePwrMgmtStatus_LowPower );
+		AfePwrMgmt_SetPower_Gen6( NULL, AfePwrMgmtStatus_LowPower );
 		// turn on pullups on our JTAG/electrode pins
 		//GPIOs_JTAGElec_SetPullups(true);
 		//GPIOs_GPIOElec_SetPullups(true);
@@ -547,8 +547,8 @@ static void CustomMeas_ProcessMeas(void* callbackContext,
 		pCustomMeasTaskInfo->ResultNoiseMode = pCustomMeasTaskInfo->PatternNoiseMode;
 
 		// setup and start next measurement
-		MeasEngine_Olympus_SetupFilterAndWaveformConfig( pCustomMeasTaskInfo->pWFandFilterData );
-		StartMeasSet_Olympus(pCustomMeasTaskInfo->pMeasEngine, pCustomMeasTaskInfo->pMeasEngineSet);
+		MeasEngine_Gen6_SetupFilterAndWaveformConfig( pCustomMeasTaskInfo->pWFandFilterData );
+		StartMeasSet_Gen6(pCustomMeasTaskInfo->pMeasEngine, pCustomMeasTaskInfo->pMeasEngineSet);
 
 		// determine if we need to make an alt measurement on this meas index or look for a new meas index
 		uint32_t measIndex = pCustomMeasTaskInfo->PatternIndex;
@@ -1066,8 +1066,8 @@ static void CustomMeas_LoadMeasFromCustomMeas(CustomMeasTaskInfo_t* pCustomMeasT
 	CustomMeasInfo_t* pCustomMeasInfo = &pCustomMeasTaskInfo->pCustomMeasInfoArray[measIndex];
 	CustomMeasNoiseConfig_t* pNoiseConfig = &pCustomMeasTaskInfo->pNoiseConfigArray[measIndex];
 
-	MeasEngineSet_Olympus_t* pMeasEngineSet = pCustomMeasTaskInfo->pMeasEngineSet;
-	Olympus_WFandDecimationData_t* pWFandFilterData = pCustomMeasTaskInfo->pWFandFilterData;
+	MeasEngineSet_Gen6_t* pMeasEngineSet = pCustomMeasTaskInfo->pMeasEngineSet;
+	Gen6_WFandDecimationData_t* pWFandFilterData = pCustomMeasTaskInfo->pWFandFilterData;
 
 	// create bounded values for those that don't use all possibilities
 	uint8_t gainIndex = pCustomMeasInfo->Gain < CustomMeas_GainCfgTableSize ? pCustomMeasInfo->Gain : CustomMeas_GainCfgTableSize - 1;
@@ -1090,11 +1090,11 @@ static void CustomMeas_LoadMeasFromCustomMeas(CustomMeasTaskInfo_t* pCustomMeasT
 	uint8_t waveformIndex = pCustomMeasInfo->Waveform < CustomMeas_NumWFStartAddressIndices ? pCustomMeasInfo->Waveform : CustomMeas_NumWFStartAddressIndices - 1;
 
 	// working pointers
-	Olympus_PatternVector_t* pPatternVect = (Olympus_PatternVector_t*)pMeasEngineSet->patternBaseAddr;
-	Olympus_ElectrodeVector_t* pElectrodeVect = (Olympus_ElectrodeVector_t*)pMeasEngineSet->electrodeBaseAddr;
-	Olympus_OffsetVector_t* pOffsetVect = (Olympus_OffsetVector_t*)pMeasEngineSet->offsetBaseAddr;
-	Olympus_Offset2Vector_t* pOffset2Vect = (Olympus_Offset2Vector_t*)pMeasEngineSet->offset2BaseAddr;
-	Olympus_MiscVector_t* pMiscVect = (Olympus_MiscVector_t*)pMeasEngineSet->miscBaseAddr;
+	Gen6_PatternVector_t* pPatternVect = (Gen6_PatternVector_t*)pMeasEngineSet->patternBaseAddr;
+	Gen6_ElectrodeVector_t* pElectrodeVect = (Gen6_ElectrodeVector_t*)pMeasEngineSet->electrodeBaseAddr;
+	Gen6_OffsetVector_t* pOffsetVect = (Gen6_OffsetVector_t*)pMeasEngineSet->offsetBaseAddr;
+	Gen6_Offset2Vector_t* pOffset2Vect = (Gen6_Offset2Vector_t*)pMeasEngineSet->offset2BaseAddr;
+	Gen6_MiscVector_t* pMiscVect = (Gen6_MiscVector_t*)pMeasEngineSet->miscBaseAddr;
 
 	// working copies of ADCMeasConfig and wfConfig in temp bit unions init to current config
 	ADCMeasConfig_u adcMeasCfg = {.uint32val = pWFandFilterData->Register_ADC_MEAS_CONFIG};
@@ -1220,7 +1220,7 @@ static void CustomMeas_LoadMeasFromCustomMeas(CustomMeasTaskInfo_t* pCustomMeasT
 	pWFandFilterData->Register_WF_Config = wfConfig.uint32val;
 
 #if (OLY_PROTECT_JTAG_PINS == 1)
-	// Work-around for Olympus JTAG debugging. Force last 3 electrodes to inputs
+	// Work-around for Gen6 JTAG debugging. Force last 3 electrodes to inputs
 	pElectrodeVect->E_SEL3_47_32 &= ~0xE000;
 	pElectrodeVect->E_SEL2_47_16 &= ~0xE0000000;
 	pElectrodeVect->E_SEL1_47_32 &= ~0xE000;
@@ -1229,12 +1229,12 @@ static void CustomMeas_LoadMeasFromCustomMeas(CustomMeasTaskInfo_t* pCustomMeasT
 
 }
 
-void CustomMeas_ElectrodeStatesToESELs(MeasEngineSet_Olympus_t* pMeasEngineSet, uint8_t* pElectrodeStates)
+void CustomMeas_ElectrodeStatesToESELs(MeasEngineSet_Gen6_t* pMeasEngineSet, uint8_t* pElectrodeStates)
 {
 	//GPIO_DEBUG_PIN_HIGH(2)
 
-	Olympus_PatternVector_t* pPatternVect = (Olympus_PatternVector_t*)pMeasEngineSet->patternBaseAddr;
-	Olympus_ElectrodeVector_t* pElectrodeVect = (Olympus_ElectrodeVector_t*)pMeasEngineSet->electrodeBaseAddr;
+	Gen6_PatternVector_t* pPatternVect = (Gen6_PatternVector_t*)pMeasEngineSet->patternBaseAddr;
+	Gen6_ElectrodeVector_t* pElectrodeVect = (Gen6_ElectrodeVector_t*)pMeasEngineSet->electrodeBaseAddr;
 
 	pPatternVect->E_SEL0_31_0 = 0;
 	pElectrodeVect->E_SEL1_31_0 = 0;

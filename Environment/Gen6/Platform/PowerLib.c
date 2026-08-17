@@ -5,7 +5,7 @@
 #endif
 
 #include "CRQ_PowerApi.h"
-#include "olympus_1p2.h"
+#include "Gen6_1p3.h"
 #include <stdlib.h>
 #include "PowerLib.h"
 #include "CRQ_API.h"

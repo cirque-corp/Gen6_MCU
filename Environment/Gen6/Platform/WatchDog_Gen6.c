@@ -1,6 +1,6 @@
 /**
  ******************************************************************************
- * @file    Watchdog_Olympus.c
+ * @file    Watchdog_Gen6.c
  * @brief   This file contains the implementation of the watchdog algorithms
  *
  * @date    2019-12-10
@@ -14,7 +14,7 @@
 #include <string.h>
 
 #include "Watchdog.h"
-#include "olympus_1p2.h"
+#include "Gen6_1p3.h"
 
  // debug
 #include "ProjectConfig.h"

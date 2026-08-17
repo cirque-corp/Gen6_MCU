@@ -14,7 +14,7 @@
     CommonDefines = @(
         '-DREAL_HW=1',
         '-DNDEBUG',
-        '-DAFE_OLYMPUS_VER=102',
+        '-DAFE_GEN6_VER=102',
         '-DDEBUG_TRACING=1',
         '-DANYMEAS_AFE_TYPE=4',
         '-DALL_IN_ONE_COMPILE=1',
