@@ -1,7 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 #if AFE_OLYMPUS_VER >= 102
-#include "../Environment/Oly_1p2/Platform/Includes/olympus_1p2.h"
+#include "../Environment/Gen6/Platform/Includes/olympus_1p2.h"
 #else
     #error Olympus 1p0 has been deprecated
 #endif
@@ -242,7 +242,7 @@ MeasEngineStatus_t StopMeasSet_Olympus(
          */
 
 #if AFE_OLYMPUS_VER >= 102
-        // This bug was fixed in Oly1p2 ASIC
+        // This bug was fixed in Gen6 ASIC
         adcControl &= ~A_AFE_ADC_CONTROL__MEAS_STRT_STP;
         OLY_REG_WRITE( _AFE.ADC_CONTROL, A_AFE_ADC_CONTROL, adcControl );
 #endif

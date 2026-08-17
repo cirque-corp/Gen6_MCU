@@ -2,7 +2,7 @@
     "version":  4,
     "configurations":  [
                            {
-                               "name":  "Oly1p2_AppliancePanel",
+                               "name":  "Gen6_AppliancePanel",
                                "compilerPath":  "C:\\dev\\Gen6_MCU\\Tools\\esi-risc\\gnu\\bin\\esirisc-elf-gcc.exe",
                                "intelliSenseMode":  "gcc-x64",
                                "cStandard":  "c11",
@@ -25,9 +25,9 @@
                                                "ENV_PCB_ID=0x00"
                                            ],
                                "includePath":  [
-                                                   "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Oly1p2_AppliancePanel\\src",
-                                                   "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Oly1p2_AppliancePanel\\Debug",
-                                                   "C:\\dev\\Gen6_MCU\\Environment\\Oly_1p2\\Platform\\Includes",
+                                                   "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Gen6_AppliancePanel\\src",
+                                                   "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Gen6_AppliancePanel\\Debug",
+                                                   "C:\\dev\\Gen6_MCU\\Environment\\Gen6\\Platform\\Includes",
                                                    "C:\\dev\\Gen6_MCU\\Includes",
                                                    "C:\\dev\\Gen6_MCU\\Bootloader",
                                                    "C:\\dev\\Gen6_MCU\\UserExamples\\Firmware\\Includes",
@@ -35,9 +35,9 @@
                                                ],
                                "browse":  {
                                               "path":  [
-                                                           "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Oly1p2_AppliancePanel\\src",
-                                                           "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Oly1p2_AppliancePanel\\Debug",
-                                                           "C:\\dev\\Gen6_MCU\\Environment\\Oly_1p2\\Platform\\Includes",
+                                                           "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Gen6_AppliancePanel\\src",
+                                                           "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Gen6_AppliancePanel\\Debug",
+                                                           "C:\\dev\\Gen6_MCU\\Environment\\Gen6\\Platform\\Includes",
                                                            "C:\\dev\\Gen6_MCU\\Includes",
                                                            "C:\\dev\\Gen6_MCU\\Bootloader",
                                                            "C:\\dev\\Gen6_MCU\\UserExamples\\Firmware\\Includes",
@@ -47,7 +47,7 @@
                                           }
                            },
                            {
-                               "name":  "Oly1p2_CustomMeas",
+                               "name":  "Gen6_CustomMeas",
                                "compilerPath":  "C:\\dev\\Gen6_MCU\\Tools\\esi-risc\\gnu\\bin\\esirisc-elf-gcc.exe",
                                "intelliSenseMode":  "gcc-x64",
                                "cStandard":  "c11",
@@ -68,9 +68,9 @@
                                                "ENV_PCB_ID=0x00"
                                            ],
                                "includePath":  [
-                                                   "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Oly1p2_CustomMeas\\src",
-                                                   "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Oly1p2_CustomMeas\\Debug",
-                                                   "C:\\dev\\Gen6_MCU\\Environment\\Oly_1p2\\Platform\\Includes",
+                                                   "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Gen6_CustomMeas\\src",
+                                                   "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Gen6_CustomMeas\\Debug",
+                                                   "C:\\dev\\Gen6_MCU\\Environment\\Gen6\\Platform\\Includes",
                                                    "C:\\dev\\Gen6_MCU\\Includes",
                                                    "C:\\dev\\Gen6_MCU\\Bootloader",
                                                    "C:\\dev\\Gen6_MCU\\UserExamples\\Firmware\\Includes",
@@ -78,9 +78,9 @@
                                                ],
                                "browse":  {
                                               "path":  [
-                                                           "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Oly1p2_CustomMeas\\src",
-                                                           "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Oly1p2_CustomMeas\\Debug",
-                                                           "C:\\dev\\Gen6_MCU\\Environment\\Oly_1p2\\Platform\\Includes",
+                                                           "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Gen6_CustomMeas\\src",
+                                                           "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Gen6_CustomMeas\\Debug",
+                                                           "C:\\dev\\Gen6_MCU\\Environment\\Gen6\\Platform\\Includes",
                                                            "C:\\dev\\Gen6_MCU\\Includes",
                                                            "C:\\dev\\Gen6_MCU\\Bootloader",
                                                            "C:\\dev\\Gen6_MCU\\UserExamples\\Firmware\\Includes",
@@ -90,7 +90,7 @@
                                           }
                            },
                            {
-                               "name":  "Oly1p2_LevelSense",
+                               "name":  "Gen6_LevelSense",
                                "compilerPath":  "C:\\dev\\Gen6_MCU\\Tools\\esi-risc\\gnu\\bin\\esirisc-elf-gcc.exe",
                                "intelliSenseMode":  "gcc-x64",
                                "cStandard":  "c11",
@@ -114,9 +114,9 @@
                                                "ENV_PCB_ID=0x00"
                                            ],
                                "includePath":  [
-                                                   "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Oly1p2_LevelSense\\src",
-                                                   "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Oly1p2_LevelSense\\Debug",
-                                                   "C:\\dev\\Gen6_MCU\\Environment\\Oly_1p2\\Platform\\Includes",
+                                                   "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Gen6_LevelSense\\src",
+                                                   "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Gen6_LevelSense\\Debug",
+                                                   "C:\\dev\\Gen6_MCU\\Environment\\Gen6\\Platform\\Includes",
                                                    "C:\\dev\\Gen6_MCU\\Includes",
                                                    "C:\\dev\\Gen6_MCU\\Bootloader",
                                                    "C:\\dev\\Gen6_MCU\\UserExamples\\Firmware\\Includes",
@@ -124,9 +124,9 @@
                                                ],
                                "browse":  {
                                               "path":  [
-                                                           "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Oly1p2_LevelSense\\src",
-                                                           "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Oly1p2_LevelSense\\Debug",
-                                                           "C:\\dev\\Gen6_MCU\\Environment\\Oly_1p2\\Platform\\Includes",
+                                                           "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Gen6_LevelSense\\src",
+                                                           "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Gen6_LevelSense\\Debug",
+                                                           "C:\\dev\\Gen6_MCU\\Environment\\Gen6\\Platform\\Includes",
                                                            "C:\\dev\\Gen6_MCU\\Includes",
                                                            "C:\\dev\\Gen6_MCU\\Bootloader",
                                                            "C:\\dev\\Gen6_MCU\\UserExamples\\Firmware\\Includes",

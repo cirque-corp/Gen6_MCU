@@ -80,7 +80,7 @@ exit /b %ERRORLEVEL%
 :help
 echo Usage: build.bat [build^|rebuild^|clean^|sync-intellisense^|sources^|dry-run^|help]
 echo.
-echo build    - Compile and link Oly1p2_AppliancePanel directly with the eSi-RISC tools.
+echo build    - Compile and link Gen6_AppliancePanel directly with the eSi-RISC tools.
 echo rebuild  - Clean the local output directory, then build again.
 echo clean    - Remove generated direct-build outputs from Debug.
 echo sync-intellisense - Refresh VS Code C/C++ IntelliSense config from build-config.ps1 values.

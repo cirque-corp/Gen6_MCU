@@ -1,7 +1,7 @@
 
 #include "AfePwrMgmt_Olympus.h"
 #if AFE_OLYMPUS_VER >= 102 //1p2
-    #include "../Environment/Oly_1p2/Platform/Includes/olympus_1p2.h"
+    #include "../Environment/Gen6/Platform/Includes/olympus_1p2.h"
     #define SYS_LDO__AFE_POR_B  A_SYS_LDO__PORA_B
     #define SYS_LDO__AFE_POR_EN A_SYS_LDO__PORA_EN
     #define SYS_LDO__AFE_LDO_EN A_SYS_LDO__LDOA_EN

@@ -16,7 +16,7 @@ set "LEVEL_SENSE_HEX=%BASE_NAME%.hex"
 set "LEVEL_SENSE_PLUS_BL_HEX=%BASE_NAME%+BL.hex"
 set "LEVEL_SENSE_MINUS_BL_HEX=%BASE_NAME%-BL.hex"
 set "LEVEL_SENSE_DISASSEMBLY=%BASE_NAME%.dis"
-set "FIXUP_BL_HEADER_BAT=%REPO_ROOT%Environment\Oly_1p2\Bootloader\Exports\FixupBLHeader.bat"
+set "FIXUP_BL_HEADER_BAT=%REPO_ROOT%Environment\Gen6\Bootloader\Exports\FixupBLHeader.bat"
 
 rem Standalone mode: generate only the artifacts needed for direct validation and BL image delivery.
 esirisc-elf-objdump -dS "%LEVEL_SENSE_ELF%" > "%LEVEL_SENSE_DISASSEMBLY%"

@@ -169,7 +169,7 @@ extern BL_PERSIST_RAM BL_status BL_stat;
 
 #define BL_DEFAULT_VID 0x0488
 #define BL_DEFAULT_PID 0xD0C0
-#define BL_OLY1P2_DEFAULT_PID 0xD0C1
+#define BL_Gen6_DEFAULT_PID 0xD0C1
 
 #define BL_INVALID_HID_DESC_ADDR 0xFFFF
 #define BL_INVALID_I2C_ADDR 0xFF
@@ -194,15 +194,15 @@ extern BL_PERSIST_RAM BL_status BL_stat;
 // Allow BL_ver to be specified differently for each chip
 #define BL_ver_12 0x12
 
-// Oly1p2/1p3: Slow down sign-of-life GPIOs
-// Oly1p2/1p3: Increase timeout on I2C work-around
+// Gen6: Slow down sign-of-life GPIOs
+// Gen6: Increase timeout on I2C work-around
 #define BL_ver_13 0x13
 
-// Oly1p2/1p3: Speed up sign-of-life GPIOs
-// Oly1p2/1p3: I2C work-around Mk2
+// Gen6: Speed up sign-of-life GPIOs
+// Gen6: I2C work-around Mk2
 #define BL_ver_14 0x14
 
-// Oly1p2/1p3: Work-around I2C Flag register simultaneous write bug
+// Gen6: Work-around I2C Flag register simultaneous write bug
 #define BL_ver_15 0x15
 
 // Fix HID_Reset response

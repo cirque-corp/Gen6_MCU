@@ -1,6 +1,6 @@
 param(
     [string]$OutputDir = '.\\dist',
-    [string]$ArchiveBase = 'Oly1p2_CustomMeas_Standalone',
+    [string]$ArchiveBase = 'Gen6_CustomMeas_Standalone',
     [switch]$IncludeBuildOutputs
 )
 

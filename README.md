@@ -57,13 +57,13 @@ measurement scheduling, and output signalling all run on-chip:
 
 ```
 ├── Bootloader/                  Bootloader header/interface definitions
-├── Environment/Oly_1p2/
+├── Environment/Gen6/
 │   ├── Bootloader/Exports/      Pre-built bootloader binary & linker files
 │   └── Platform/                Hardware abstraction layer (GPIO, I²C, UART, …)
 ├── Generic/                     Sensor algorithms and middleware
 ├── Includes/                    Shared public headers
 ├── Projects_LongTermSupport/
-│   └── Oly1p2_CustomMeas/       Reference project (start here)
+│   └── Gen6_CustomMeas/       Reference project (start here)
 │       ├── src/                 Application entry point and project config
 │       ├── build-config.ps1     Project identity & compiler settings
 │       ├── build-sources.lst    List of compiled source files
@@ -115,14 +115,14 @@ toolchain files.
 ### 3 — Build the CustomMeas firmware
 
 ```bat
-cd Projects_LongTermSupport\Oly1p2_CustomMeas
+cd Projects_LongTermSupport\Gen6_CustomMeas
 .\build.bat build
 ```
 
 A successful build produces:
 
 ```
-Projects_LongTermSupport\Oly1p2_CustomMeas\Debug\
+Projects_LongTermSupport\Gen6_CustomMeas\Debug\
     <ArtifactBase>.elf
     <ArtifactBase>.hex
     <ArtifactBase>.bin
@@ -136,7 +136,7 @@ Projects_LongTermSupport\Oly1p2_CustomMeas\Debug\
 
 ## Build Commands
 
-Run from `Projects_LongTermSupport\Oly1p2_CustomMeas\`:
+Run from `Projects_LongTermSupport\Gen6_CustomMeas\`:
 
 | Command | Effect |
 |---|---|
@@ -153,15 +153,15 @@ Open the repo root folder in VS Code.  Build tasks are pre-configured in
 
 - **`Ctrl+Shift+B`** — Default incremental build
 - **Terminal › Run Task** — Choose from:
-  - `Oly1p2_CustomMeas: build`
-  - `Oly1p2_CustomMeas: rebuild`
-  - `Oly1p2_CustomMeas: clean`
+  - `Gen6_CustomMeas: build`
+  - `Gen6_CustomMeas: rebuild`
+  - `Gen6_CustomMeas: clean`
 
 ---
 
 ## Copying a Project
 
-Use `copyProject.ps1` from the repository root to clone an existing Oly1p2
+Use `copyProject.ps1` from the repository root to clone an existing Gen6
 project under `Projects_LongTermSupport` and apply project-name renames.
 
 Syntax:
@@ -173,7 +173,7 @@ Syntax:
 Example:
 
 ```powershell
-.\copyProject.ps1 Oly1p2_CustomMeas Oly1p2_SampleProject
+.\copyProject.ps1 Gen6_CustomMeas Gen6_SampleProject
 ```
 
 Notes:
@@ -191,7 +191,7 @@ Notes:
 ## Customizing for Your Project
 
 All project-specific settings live in
-`Projects_LongTermSupport/Oly1p2_CustomMeas/build-config.ps1`.
+`Projects_LongTermSupport/Gen6_CustomMeas/build-config.ps1`.
 
 The fields most likely to need updating for a new design:
 
@@ -204,7 +204,7 @@ The fields most likely to need updating for a new design:
 | `PcbId` | Optional hardware revision tag |
 
 Application-level customization starts in
-`Projects_LongTermSupport/Oly1p2_CustomMeas/src/ProjectConfig.c`, which
+`Projects_LongTermSupport/Gen6_CustomMeas/src/ProjectConfig.c`, which
 wires the CRQ hardware-abstraction callbacks and initialises the CustomMeas
 task.  This is the file where you interpret raw measurement data and implement
 your application logic — whether that is level detection, material
@@ -232,7 +232,7 @@ not required on customer machines.
 - This repository is an extraction of Cirque's internal CustomMeas project,
   adapted for standalone customer use.  Post-build steps are simplified
   compared to the full internal flow.
-- The bootloader binary (`Environment/Oly_1p2/Bootloader/Exports/bl_flash.bin`)
+- The bootloader binary (`Environment/Gen6/Bootloader/Exports/bl_flash.bin`)
   must be present before linking.
 
 ---

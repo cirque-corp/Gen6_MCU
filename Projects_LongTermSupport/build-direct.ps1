@@ -254,7 +254,7 @@ function Load-BuildConfigForContext {
     $defaultIncludeDirs = @(
         (Join-Path $ProjectDirPath 'src'),
         $BuildDirPath,
-        (Join-Path $RepoRoot 'Environment\Oly_1p2\Platform\Includes'),
+        (Join-Path $RepoRoot 'Environment\Gen6\Platform\Includes'),
         (Join-Path $RepoRoot 'Includes'),
         (Join-Path $RepoRoot 'Bootloader'),
         (Join-Path $RepoRoot 'UserExamples\Firmware\Includes'),
@@ -370,7 +370,7 @@ function Load-BuildConfig {
     $pcbId = Normalize-HexValue -Name 'PcbId' -Value (Get-ConfigProperty -Config $config -Name 'PcbId') -Digits 2
 
     $postBuild = Get-ConfigProperty -Config $config -Name 'PostBuild' -DefaultValue @{}
-    $artifactBaseValue = [string](Get-ConfigProperty -Config $config -Name 'ArtifactBase' -DefaultValue 'Cirque_Oly1p3_CustomMeas')
+    $artifactBaseValue = [string](Get-ConfigProperty -Config $config -Name 'ArtifactBase' -DefaultValue 'Cirque_Gen6_CustomMeas')
 
     $configuredDefines = Convert-ToStringArray -Value (Get-ConfigProperty -Config $config -Name 'CommonDefines' -DefaultValue @())
     $configuredDefines = $configuredDefines | Where-Object {
@@ -380,7 +380,7 @@ function Load-BuildConfig {
     $defaultIncludeDirs = @(
         (Join-Path $ProjectDir 'src'),
         $BuildDir,
-        (Join-Path $RepoRoot 'Environment\Oly_1p2\Platform\Includes'),
+        (Join-Path $RepoRoot 'Environment\Gen6\Platform\Includes'),
         (Join-Path $RepoRoot 'Includes'),
         (Join-Path $RepoRoot 'Bootloader'),
         (Join-Path $RepoRoot 'UserExamples\Firmware\Includes'),
@@ -413,8 +413,8 @@ function Load-BuildConfig {
     )
 
     $defaultLinkArgsBase = @(
-        '-L' + (Join-Path $RepoRoot 'Environment\Oly_1p2\Bootloader\Exports'),
-        '-L' + (Join-Path $RepoRoot 'Environment\Oly_1p2'),
+        '-L' + (Join-Path $RepoRoot 'Environment\Gen6\Bootloader\Exports'),
+        '-L' + (Join-Path $RepoRoot 'Environment\Gen6'),
         '-Wl,--gc-sections',
         '-flto',
         '-O2',

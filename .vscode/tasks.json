@@ -2,14 +2,14 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Oly1p2_CustomMeas: build",
+      "label": "Gen6_CustomMeas: build",
       "type": "shell",
-      "command": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_CustomMeas\\build.bat",
+      "command": "${workspaceFolder}\\Projects_LongTermSupport\\Gen6_CustomMeas\\build.bat",
       "args": [
         "build"
       ],
       "options": {
-        "cwd": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_CustomMeas"
+        "cwd": "${workspaceFolder}\\Projects_LongTermSupport\\Gen6_CustomMeas"
       },
       "group": {
         "kind": "build",
@@ -17,69 +17,69 @@
       }
     },
     {
-      "label": "Oly1p2_CustomMeas: clean",
+      "label": "Gen6_CustomMeas: clean",
       "type": "shell",
-      "command": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_CustomMeas\\build.bat",
+      "command": "${workspaceFolder}\\Projects_LongTermSupport\\Gen6_CustomMeas\\build.bat",
       "args": [
         "clean"
       ],
       "options": {
-        "cwd": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_CustomMeas"
+        "cwd": "${workspaceFolder}\\Projects_LongTermSupport\\Gen6_CustomMeas"
       }
     },
     {
-      "label": "Oly1p2_CustomMeas: rebuild",
+      "label": "Gen6_CustomMeas: rebuild",
       "type": "shell",
-      "command": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_CustomMeas\\build.bat",
+      "command": "${workspaceFolder}\\Projects_LongTermSupport\\Gen6_CustomMeas\\build.bat",
       "args": [
         "rebuild"
       ],
       "options": {
-        "cwd": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_CustomMeas"
+        "cwd": "${workspaceFolder}\\Projects_LongTermSupport\\Gen6_CustomMeas"
       }
     },
     {
-      "label": "Oly1p2_LevelSense: build",
+      "label": "Gen6_LevelSense: build",
       "type": "shell",
-      "command": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_LevelSense\\build.bat",
+      "command": "${workspaceFolder}\\Projects_LongTermSupport\\Gen6_LevelSense\\build.bat",
       "args": [
         "build"
       ],
       "options": {
-        "cwd": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_LevelSense"
+        "cwd": "${workspaceFolder}\\Projects_LongTermSupport\\Gen6_LevelSense"
       }
     },
     {
-      "label": "Oly1p2_LevelSense: clean",
+      "label": "Gen6_LevelSense: clean",
       "type": "shell",
-      "command": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_LevelSense\\build.bat",
+      "command": "${workspaceFolder}\\Projects_LongTermSupport\\Gen6_LevelSense\\build.bat",
       "args": [
         "clean"
       ],
       "options": {
-        "cwd": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_LevelSense"
+        "cwd": "${workspaceFolder}\\Projects_LongTermSupport\\Gen6_LevelSense"
       }
     },
     {
-      "label": "Oly1p2_LevelSense: rebuild",
+      "label": "Gen6_LevelSense: rebuild",
       "type": "shell",
-      "command": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_LevelSense\\build.bat",
+      "command": "${workspaceFolder}\\Projects_LongTermSupport\\Gen6_LevelSense\\build.bat",
       "args": [
         "rebuild"
       ],
       "options": {
-        "cwd": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_LevelSense"
+        "cwd": "${workspaceFolder}\\Projects_LongTermSupport\\Gen6_LevelSense"
       }
     },
     {
       "label": "IntelliSense: sync direct-build defines",
       "type": "shell",
-      "command": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_LevelSense\\build.bat",
+      "command": "${workspaceFolder}\\Projects_LongTermSupport\\Gen6_LevelSense\\build.bat",
       "args": [
         "sync-intellisense"
       ],
       "options": {
-        "cwd": "${workspaceFolder}\\Projects_LongTermSupport\\Oly1p2_LevelSense"
+        "cwd": "${workspaceFolder}\\Projects_LongTermSupport\\Gen6_LevelSense"
       }
     }
   ]

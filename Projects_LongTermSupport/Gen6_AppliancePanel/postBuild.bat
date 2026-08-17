@@ -16,7 +16,7 @@ set "APPLIANCE_PANEL_HEX=%BASE_NAME%.hex"
 set "APPLIANCE_PANEL_PLUS_BL_HEX=%BASE_NAME%+BL.hex"
 set "APPLIANCE_PANEL_MINUS_BL_HEX=%BASE_NAME%-BL.hex"
 set "APPLIANCE_PANEL_DISASSEMBLY=%BASE_NAME%.dis"
-set "FIXUP_BL_HEADER_BAT=%REPO_ROOT%Environment\Oly_1p2\Bootloader\Exports\FixupBLHeader.bat"
+set "FIXUP_BL_HEADER_BAT=%REPO_ROOT%Environment\Gen6\Bootloader\Exports\FixupBLHeader.bat"
 
 rem Standalone mode: generate only the artifacts needed for direct validation and BL image delivery.
 esirisc-elf-objdump -dS "%APPLIANCE_PANEL_ELF%" > "%APPLIANCE_PANEL_DISASSEMBLY%"
