@@ -32,8 +32,10 @@ const CRQ_HidHwFunctions_t * CONST_API Cirque_HidHw = &Cirque_HidHw_I2c;
 #include "UpsetRecovery.h"
 #include "CustomMeas_BckGndComp.h"
 #include "CustomMeas_PersistentStorage.h"
+
+#include "AppLogic.h"
+
 #include "InactivityShutdown.h"
-#include "MeasurementConfigs_Load.h"
 
 #if (SHTD_FEATURE_ENABLE == 1)
 #include "ShutdownControl.h"
@@ -41,7 +43,6 @@ const CRQ_HidHwFunctions_t * CONST_API Cirque_HidHw = &Cirque_HidHw_I2c;
 
 // debug
 #include "DebugGpio.h"
-#include "DebugPrintf.h"
 
 void Cirque_HidPowerTransition( Hid_PowerState_t state )
 {
@@ -425,7 +426,8 @@ void CustomMeasPersistedInfoInit(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
 
 		for(size_t j = 0; j < CUSTOMMEAS_ELECTRODE_STATES_ARRAY_SIZE; ++j)
 		{
-			pCustomMeasTaskInfo->pCustomMeasInfoArray[i].ElectrodeStates[j] = 0;
+			pCustomMeasTaskInfo->pCustomMeasInfoArray[i].ElectrodeStates[j] =
+				ELECTRODESTATE_DS | (ELECTRODESTATE_DS << 4);
 		}
 
 		pCustomMeasTaskInfo->pCustomMeasInfoArray[i].Gain = 0;
@@ -441,18 +443,15 @@ void CustomMeasPersistedInfoInit(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
 		pCustomMeasTaskInfo->pCustomMeasInfoArray[i].ApertureLength = 0;
 		pCustomMeasTaskInfo->pCustomMeasInfoArray[i].ADCChannelMask = 0xFFFF;
 		pCustomMeasTaskInfo->pCustomMeasInfoArray[i].Waveform = 0;
-	}
 
-	for(size_t i = 0; i < CUSTOMMEAS_NUM_RESULT_SLOTS; ++i)
-	{
+		// init noise config array
 		pCustomMeasTaskInfo->pNoiseConfigArray[i].AltFreqIndex = 0;
 		pCustomMeasTaskInfo->pNoiseConfigArray[i].NoiseThreshold = 200;
 		pCustomMeasTaskInfo->pNoiseConfigArray[i].MaxAltAdjustmentPerFrame = 10;
 		pCustomMeasTaskInfo->pNoiseConfigArray[i].AltAdjustmentFilterWeight = 25;
 		pCustomMeasTaskInfo->pNoiseConfigArray[i].CleanCleanCountThreshold = 5;
-	}
 
-	CustomMeas_LoadFromGenerated(pCustomMeasTaskInfo);
+	}
 }
 
 Gen6_MeasurementResult_t CustomMeasResultArray[CUSTOMMEAS_NUM_RESULT_SLOTS];
@@ -529,190 +528,6 @@ compState_t CustomMeasGroupBckGndCompStateArray[CUSTOMMEAS_NUM_GROUP_INFO_SLOTS]
 
 uint32_t CustomMeasChannelNoiseArray[CUSTOMMEAS_MAX_NOISE_CHANNELS] = {0};
 
-typedef struct
-{
-	uint8_t measIndex;
-	uint8_t resultIndex;
-	int16_t threshold;
-} ElectrodeButtonConfig_t;
-
-static ElectrodeButtonConfig_t ElectrodeButtonConfigs[2] =
-{
-	{ // AS Button
-		.measIndex = 2,
-		.resultIndex = 11,
-		.threshold = 10000,
-	},
-	{ // DS Button
-		.measIndex = 2,
-		.resultIndex = 12,
-		.threshold = 10000,
-	},
-};
-
-static uint32_t ButtonState = 0;
-
-const ElectrodeLEDConfig_t ElectrodeLEDConfigs[16] = 
-{
-	{ .pinIndex = 27, .reserved = 0 }, // SL6
-	{ .pinIndex = 28, .reserved = 0 }, // SL5
-	{ .pinIndex = 29, .reserved = 0 }, // SL4
-	{ .pinIndex = 30, .reserved = 0 }, // SL3
-	{ .pinIndex = 31, .reserved = 0 }, // SL2
-	{ .pinIndex = 32, .reserved = 0 }, // SL1
-	{ .pinIndex = 33, .reserved = 0 }, // S_CENTER
-	{ .pinIndex = 34, .reserved = 0 }, // SR1
-	{ .pinIndex = 35, .reserved = 0 }, // SR2
-	{ .pinIndex = 36, .reserved = 0 }, // SR3
-	{ .pinIndex = 37, .reserved = 0 }, // SR4
-	{ .pinIndex = 38, .reserved = 0 }, // SR5
-	{ .pinIndex = 39, .reserved = 0 }, // SR6
-	{ .pinIndex = 40, .reserved = 0 }, // LOW_POWER_LED
-	{ .pinIndex = 41, .reserved = 0 }, // LIVE_WIRE_LED
-	{ .pinIndex = 42, .reserved = 0 }, // DEEP_SCAN_LED
-};
-const size_t ElectrodeLEDConfigsSize = sizeof(ElectrodeLEDConfigs) / sizeof(ElectrodeLEDConfigs[0]);
-
-uint32_t ElectrodeLED_CurrentState = 0x0001;
-COMPILE_TIME_ASSERT(sizeof(ElectrodeLEDConfigs) / sizeof(ElectrodeLEDConfigs[0]) <= 32, ElectrodeLEDConfigs_must_not_exceed_32_for_ElectrodeLED_CurrentState);
-
-int16_t StudDetectValues[13] = {0};
-bool RecalibrationNeeded = false;
-#define STUD_DETECT_THRESHOLD 700
-#define STUD_DETECT_HYSTERESIS 100
-#define NEGATIVITY_SUM_THRESHOLD -6000
-
-void UpdateStudDetectValues(int16_t* frameImage, int16_t* studDetectValues)
-{
-	// grab indexes that correspond to the stud detect values in the frame image
-	static int indexes[13] = {1, 3, 5, 7, 9, 11, 13, 15, 16+1, 16+3, 16+5, 16+7, 16+9};
-	int32_t negativitySum = 0;
-	for(size_t i = 0; i < 13; ++i)
-	{
-		studDetectValues[i] = frameImage[indexes[i]];
-		if(studDetectValues[i] < 0)
-		{
-			negativitySum += studDetectValues[i];
-		}
-	}
-	if(negativitySum < NEGATIVITY_SUM_THRESHOLD)
-	{
-		RecalibrationNeeded = true;
-	}
-	else
-	{
-		RecalibrationNeeded = false;
-	}
-}
-
-static bool WakeButtonState = false;
-void CheckWakeButton()
-{
-    // get wakebuttonState from ldo register
-    uint32_t ldoReg = GEN6_REG_READ(_SysController.LDO, A_SYS_LDO);
-    bool newWakeButtonState = ((ldoReg & A_SYS_LDO__SHTD_REQ) != 0u);
-    if (WakeButtonState != newWakeButtonState)
-    {
-        InactivityShutdown_NotifyActivity();
-    }
-    WakeButtonState = newWakeButtonState;
-}
-
-void ProcessElectrodeButtons(Gen6_MeasurementResult_t *pResultsArray);
-
-void SetElectrodeLeds();
-
-void CustomMeasEndOfFrameCallback(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
-{
-    // User-defined end of frame processing can be added here
-	UpdateStudDetectValues(pCustomMeasTaskInfo->pResultsArray[0].result, StudDetectValues);
-	// button handling
-    CheckWakeButton();
-	// electrode button handling
-    ProcessElectrodeButtons(pCustomMeasTaskInfo->pResultsArray);
-    SetElectrodeLeds();
-}
-
-void SetElectrodeLeds()
-{
-    // set electrode leds based on stud detect values
-    for (size_t i = 0; i < sizeof(StudDetectValues) / sizeof(StudDetectValues[0]); ++i)
-    {
-        // Apply hysteresis to avoid LED chattering near threshold.
-        const uint32_t ledMask = (1u << i);
-        const bool wasOn = (ElectrodeLED_CurrentState & ledMask) != 0u;
-
-        if (wasOn)
-        {
-            if (StudDetectValues[i] < (STUD_DETECT_THRESHOLD - STUD_DETECT_HYSTERESIS))
-            {
-                ElectrodeLED_CurrentState &= ~ledMask;
-            }
-        }
-        else
-        {
-            if (StudDetectValues[i] > (STUD_DETECT_THRESHOLD + STUD_DETECT_HYSTERESIS))
-            {
-                ElectrodeLED_CurrentState |= ledMask;
-            }
-        }
-    }
-    if (RecalibrationNeeded)
-    {
-        ElectrodeLED_CurrentState |= (1u << 14); // turn on LIVE_WIRE_LED to show a calibration is needed
-    }
-    else
-    {
-        ElectrodeLED_CurrentState &= ~(1u << 14); // turn off LIVE_WIRE_LED to show a calibration is not needed
-    }
-    if (true)
-    {
-        ElectrodeLED_CurrentState |= (1u << 13); // turn on LOW_POWER_LED to show the system is active
-    }
-}
-
-void ProcessElectrodeButtons(Gen6_MeasurementResult_t *pResultsArray)
-{
-    uint32_t newButtonState = 0;
-    for (size_t i = 0; i < sizeof(ElectrodeButtonConfigs) / sizeof(ElectrodeButtonConfigs[0]); ++i)
-    {
-        // process each electrode button config
-        ElectrodeButtonConfig_t *btnConfig = &ElectrodeButtonConfigs[i];
-        int16_t rawValue = pResultsArray[btnConfig->measIndex].result[btnConfig->resultIndex];
-        if (rawValue > btnConfig->threshold)
-        {
-            // handle button press
-            newButtonState |= (1 << i);
-        }
-    }
-    if (newButtonState != ButtonState)
-    {
-        // handle button state change - only act on press events
-        for (size_t i = 0; i < sizeof(ElectrodeButtonConfigs) / sizeof(ElectrodeButtonConfigs[0]); ++i)
-        {
-            bool wasPressed = (ButtonState & (1 << i)) != 0;
-            bool isPressed = (newButtonState & (1 << i)) != 0;
-            if (!wasPressed && isPressed)
-            {
-                InactivityShutdown_NotifyActivity();
-                DEBUG_PRINTF("Button %d pressed\n", i);
-                if (i == 0)
-                {
-                    // AS button: shutdown
-                    DEBUG_PRINTF("Shutdown triggered by AS button\n");
-                    ShutdownControl_Shutdown();
-                }
-                if (i == 1)
-                {
-                    // DS button: force calibration
-                    CustomMeasPersistData.CustomMeasGroupInfoArray[0].CalConfig |= GROUP_CALCONFIG_FORCECAL; // Force compensation
-                    DEBUG_PRINTF("Force compensation triggered for Group 0\n");
-                }
-            }
-        }
-    }
-    ButtonState = newButtonState;
-}
 
 CustomMeasTaskInfo_t CustomMeasTaskInfo =
 {
@@ -750,7 +565,7 @@ CustomMeasTaskInfo_t CustomMeasTaskInfo =
 	.pNoiseConfigArray = CustomMeasPersistData.CustomMeasNoiseConfigArray,
 	.pNoiseDataArray = CustomMeasNoiseDataArray,
 	.pChannelNoiseArray = CustomMeasChannelNoiseArray,
-	.pEndOfFrameCallback = CustomMeasEndOfFrameCallback,
+	.pEndOfFrameCallback = AppLogic_FrameCallback,
 };
 
 ////-----------------------------------------------------------------------------

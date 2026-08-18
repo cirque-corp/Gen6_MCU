@@ -30,9 +30,9 @@
 #include "CustomMeas_Gen6.h"
 #include "InactivityShutdown.h"
 #include "Watchdog.h"
-#include "DebugPrintf.h"
 
-#define INACTIVITY_SHUTDOWN_TIMEOUT_US (45u * 1000u * 1000u)
+#include "AppLogic.h"
+#include "DebugPrintf.h"
 
 extern CustomMeasTaskInfo_t CustomMeasTaskInfo;
 extern UpsetRecoveryChecksumRegionSet UpsetChecksumRegions;
@@ -75,8 +75,6 @@ int main()
     hHID = InitHidAndReportHandlers(NULL);
 	DebugPrintf_Init(hHID);
     FeedControl__Init( &GlobalConfig_RW.feedControl, I2C_FEED_INTERFACE, PS2_FEED_INTERFACE );
-
-
 
     // Init power manager // 200 ms max sleep time
     PowerManager_Init(200000, (Config_PowerManagement_NonPersist_t *)GlobalConfig_RO.power.configDataHeader.nonPersistData);
@@ -121,7 +119,8 @@ int main()
 		UpsetRecovery_SetChecksum(UpsetRecovery_GenChecksum());
 	}
 
-	InactivityShutdown_Init(INACTIVITY_SHUTDOWN_TIMEOUT_US);
+	AppLogic_Init();
+	
 
 	// Main Processing Loop
 	while (1)
@@ -130,24 +129,13 @@ int main()
         // Process CustomMeas task
 		CustomMeas_TaskProcess(&CustomMeasTaskInfo);
 
+		AppLogic_Process();
 		// Process command interfaces
-        //ExtAccessCmdInterface_ProcessCommand( &ExtAccessCmdInterface);
 
 		Config_ProcessCommands();
 
-		InactivityShutdown_Process();
-
 		// reset the watchdog
 		Watchdog_Kick();
-
-		// send string every second
-		static uint32_t lastDebugTimestamp = 0;
-		uint32_t currentTimestamp = Cirque_GetTimestampUs();
-		if(currentTimestamp - lastDebugTimestamp >= 1000000)
-		{
-			lastDebugTimestamp = currentTimestamp;
-			DEBUG_PRINTF("Timestamp: %lu\n", currentTimestamp);
-		}
 
 #if (HOST_DR_USE_DELAY == 1)
 		// Process delayed Host DR actions when I2C is not busy.
