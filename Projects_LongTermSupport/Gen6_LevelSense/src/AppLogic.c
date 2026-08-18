@@ -32,6 +32,13 @@ static ElectrodeButtonConfig_t ElectrodeButtonConfigs[2] =
 
 static uint32_t ButtonState = 0;
 
+/** Electrode LEDS ***************
+    To use the Electrode Leds the developer must define ELECTRODE_LED_ENABLED to 1 in the build process (build-config.ps1)
+    You must also globally declare the extern variables in ElectrodeLedConfig.h
+        * const ElectrodeLEDConfig_t ElectrodeLEDConfigs[];
+        * const size_t ElectrodeLEDConfigsSize;
+        * uint32_t ElectrodeLED_CurrentState;
+ */
 const ElectrodeLEDConfig_t ElectrodeLEDConfigs[16] = 
 {
 	{ .pinIndex = 27, .reserved = 0 }, // SL6
@@ -52,23 +59,23 @@ const ElectrodeLEDConfig_t ElectrodeLEDConfigs[16] =
 	{ .pinIndex = 42, .reserved = 0 }, // DEEP_SCAN_LED
 };
 const size_t ElectrodeLEDConfigsSize = sizeof(ElectrodeLEDConfigs) / sizeof(ElectrodeLEDConfigs[0]);
-
 uint32_t ElectrodeLED_CurrentState = 0x0001;
+
 COMPILE_TIME_ASSERT(sizeof(ElectrodeLEDConfigs) / sizeof(ElectrodeLEDConfigs[0]) <= 32, ElectrodeLEDConfigs_must_not_exceed_32_for_ElectrodeLED_CurrentState);
 
-int16_t StudDetectValues[13] = {0};
-bool RecalibrationNeeded = false;
+static int16_t StudDetectValues[13] = {0};
+static bool RecalibrationNeeded = false;
 #define STUD_DETECT_THRESHOLD 700
 #define STUD_DETECT_HYSTERESIS 100
 #define NEGATIVITY_SUM_THRESHOLD -6000
 
 #define INACTIVITY_SHUTDOWN_TIMEOUT_US (45u * 1000u * 1000u)
 
-void UpdateStudDetectValues(int16_t* frameImage, int16_t* studDetectValues);
+static void UpdateStudDetectValues(int16_t* frameImage, int16_t* studDetectValues);
 static bool WakeButtonState = false;
-void CheckWakeButton();
-void ProcessElectrodeButtons(Gen6_MeasurementResult_t *pResultsArray);
-void SetElectrodeLeds();
+static void CheckWakeButton();
+static void ProcessElectrodeButtons(Gen6_MeasurementResult_t *pResultsArray);
+static void SetElectrodeLeds();
 
 
 void AppLogic_Init(void)
@@ -104,7 +111,7 @@ void AppLogic_Process(void)
 
 }
 
-void UpdateStudDetectValues(int16_t* frameImage, int16_t* studDetectValues)
+static void UpdateStudDetectValues(int16_t* frameImage, int16_t* studDetectValues)
 {
 	// grab indexes that correspond to the stud detect values in the frame image
 	static int indexes[13] = {1, 3, 5, 7, 9, 11, 13, 15, 16+1, 16+3, 16+5, 16+7, 16+9};
@@ -127,7 +134,7 @@ void UpdateStudDetectValues(int16_t* frameImage, int16_t* studDetectValues)
 	}
 }
 
-void CheckWakeButton()
+static void CheckWakeButton()
 {
     // get wakebuttonState from ldo register
     uint32_t ldoReg = GEN6_REG_READ(_SysController.LDO, A_SYS_LDO);
@@ -139,7 +146,7 @@ void CheckWakeButton()
     WakeButtonState = newWakeButtonState;
 }
 
-void SetElectrodeLeds()
+static void SetElectrodeLeds()
 {
     // set electrode leds based on stud detect values
     for (size_t i = 0; i < sizeof(StudDetectValues) / sizeof(StudDetectValues[0]); ++i)
@@ -177,7 +184,7 @@ void SetElectrodeLeds()
     }
 }
 
-void ProcessElectrodeButtons(Gen6_MeasurementResult_t *pResultsArray)
+static void ProcessElectrodeButtons(Gen6_MeasurementResult_t *pResultsArray)
 {
     uint32_t newButtonState = 0;
     for (size_t i = 0; i < sizeof(ElectrodeButtonConfigs) / sizeof(ElectrodeButtonConfigs[0]); ++i)
