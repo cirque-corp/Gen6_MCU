@@ -9,24 +9,20 @@
 extern CustomMeasTaskInfo_t CustomMeasTaskInfo;
 
 
+// Note these buttons are attached to multi-use electrodes. 
+// They are input only and the electrode state should be set to hi-z for all measurements.
 typedef struct
 {
-	uint8_t measIndex;
-	uint8_t resultIndex;
-	int16_t threshold;
-} ElectrodeButtonConfig_t;
+	uint8_t gpiIndex;
+} GPI_ButtonConfig_t;
 
-static ElectrodeButtonConfig_t ElectrodeButtonConfigs[2] =
+static GPI_ButtonConfig_t GPI_ButtonConfigs[2] =
 {
 	{ // AS Button
-		.measIndex = 2,
-		.resultIndex = 11,
-		.threshold = 10000,
+		.gpiIndex = 16,
 	},
 	{ // DS Button
-		.measIndex = 2,
-		.resultIndex = 12,
-		.threshold = 10000,
+		.gpiIndex = 15,
 	},
 };
 
@@ -72,9 +68,10 @@ static bool RecalibrationNeeded = false;
 #define INACTIVITY_SHUTDOWN_TIMEOUT_US (45u * 1000u * 1000u)
 
 static void UpdateStudDetectValues(int16_t* frameImage, int16_t* studDetectValues);
+static void InitButtons();
 static bool WakeButtonState = false;
 static void CheckWakeButton();
-static void ProcessElectrodeButtons(Gen6_MeasurementResult_t *pResultsArray);
+static void ProcessGpiButtons();
 static void SetElectrodeLeds();
 
 
@@ -82,6 +79,7 @@ void AppLogic_Init(void)
 {
     CustomMeas_LoadFromGenerated(&CustomMeasTaskInfo);
     InactivityShutdown_Init(INACTIVITY_SHUTDOWN_TIMEOUT_US);
+    InitButtons();
 }
 
 void AppLogic_FrameCallback(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
@@ -89,15 +87,16 @@ void AppLogic_FrameCallback(CustomMeasTaskInfo_t* pCustomMeasTaskInfo)
 	(void)pCustomMeasTaskInfo;
     // User-defined end of frame processing can be added here
 	UpdateStudDetectValues(pCustomMeasTaskInfo->pResultsArray[0].result, StudDetectValues);
-	// button handling
-    CheckWakeButton();
-	// electrode button handling
-    ProcessElectrodeButtons(pCustomMeasTaskInfo->pResultsArray);
+
     SetElectrodeLeds();
 }
 
 void AppLogic_Process(void)
 {
+    // button handling
+    CheckWakeButton();
+    ProcessGpiButtons();
+    
     InactivityShutdown_Process();
 
     // send string every second
@@ -146,6 +145,7 @@ static void CheckWakeButton()
     WakeButtonState = newWakeButtonState;
 }
 
+
 static void SetElectrodeLeds()
 {
     // set electrode leds based on stud detect values
@@ -184,15 +184,48 @@ static void SetElectrodeLeds()
     }
 }
 
-static void ProcessElectrodeButtons(Gen6_MeasurementResult_t *pResultsArray)
+static void InitButtons()
 {
+    for(size_t i = 0; i < sizeof(GPI_ButtonConfigs) / sizeof(GPI_ButtonConfigs[0]); ++i)
+    {
+        // set the button gpiIndex to input
+        _GPIO.ALT_FUNCT &= ~(1u << GPI_ButtonConfigs[i].gpiIndex);
+        _GPIO.IE|= (1u << GPI_ButtonConfigs[i].gpiIndex);
+        _GPIO.PULL_EN |= (1u << GPI_ButtonConfigs[i].gpiIndex);
+        // pull up (this step is not strictly necessary in this project because the gpi pins 12-17 only have pull-ups)
+        _GPIO.PULL_POL |= (1u << GPI_ButtonConfigs[i].gpiIndex); 
+    }
+}
+
+static bool CheckButton(GPI_ButtonConfig_t buttonConfig)
+{
+    // check if the button is pressed based on the gpiIndex
+    // debounce by checking it 3 times and reporting the most common state
+
+    bool gpiState = (_GPIO.DATA_IN & (1u << buttonConfig.gpiIndex)) == 0u;
+    bool gpiState2 = (_GPIO.DATA_IN & (1u << buttonConfig.gpiIndex)) == 0u;
+    if(gpiState != gpiState2)
+    {
+        // if the two reads are different, read a third time
+        bool gpiState3 = (_GPIO.DATA_IN & (1u << buttonConfig.gpiIndex)) == 0u;
+        return gpiState3; // return the third read (majority state) if the first two are different
+    }
+    else
+    {
+        return gpiState;
+    }
+}
+
+static void ProcessGpiButtons()
+{
+    // polls the buttons and responds to button presses. 
+    // This function is called in the main loop. 
     uint32_t newButtonState = 0;
-    for (size_t i = 0; i < sizeof(ElectrodeButtonConfigs) / sizeof(ElectrodeButtonConfigs[0]); ++i)
+    for (size_t i = 0; i < sizeof(GPI_ButtonConfigs) / sizeof(GPI_ButtonConfigs[0]); ++i)
     {
         // process each electrode button config
-        ElectrodeButtonConfig_t *btnConfig = &ElectrodeButtonConfigs[i];
-        int16_t rawValue = pResultsArray[btnConfig->measIndex].result[btnConfig->resultIndex];
-        if (rawValue > btnConfig->threshold)
+        bool isPressed = CheckButton(GPI_ButtonConfigs[i]);
+        if (isPressed)
         {
             // handle button press
             newButtonState |= (1 << i);
@@ -201,7 +234,7 @@ static void ProcessElectrodeButtons(Gen6_MeasurementResult_t *pResultsArray)
     if (newButtonState != ButtonState)
     {
         // handle button state change - only act on press events
-        for (size_t i = 0; i < sizeof(ElectrodeButtonConfigs) / sizeof(ElectrodeButtonConfigs[0]); ++i)
+        for (size_t i = 0; i < sizeof(GPI_ButtonConfigs) / sizeof(GPI_ButtonConfigs[0]); ++i)
         {
             bool wasPressed = (ButtonState & (1 << i)) != 0;
             bool isPressed = (newButtonState & (1 << i)) != 0;
@@ -213,7 +246,7 @@ static void ProcessElectrodeButtons(Gen6_MeasurementResult_t *pResultsArray)
                 {
                     // AS button: shutdown
                     DEBUG_PRINTF("Shutdown triggered by AS button\n");
-                    ShutdownControl_Shutdown();
+                    // ShutdownControl_Shutdown();
                 }
                 if (i == 1)
                 {
