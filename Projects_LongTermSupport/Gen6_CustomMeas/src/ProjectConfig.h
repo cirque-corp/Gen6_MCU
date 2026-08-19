@@ -1,0 +1,100 @@
+
+#ifndef PROJECTCONFIG_H_
+#define PROJECTCONFIG_H_
+
+#include "HID.h"
+
+#include "Config.h"
+#include "Config_SysInfo.h"
+#include "Config_Sensor_Gen6.h"
+#include "Config_FeedControl.h"
+#include "Config_QuickMeasView.h"
+#include "Config_PowerManagement.h"
+
+#include "ExtAccess_PeripheralInterfaces.h"
+
+#include "CustomMeas_Gen6.h"
+
+#define GLOBAL_CONFIG_READ_WRITE_SCHEMA     1
+#define GLOBAL_CONFIG_READ_ONLY_SCHEMA      1
+
+#define PROJECT_VID 	ENV_VENDOR_ID
+#define PROJECT_PID 	ENV_PRODUCT_ID
+#define PROJECT_ID		ENV_VERSION_ID
+#define PCB_ID			ENV_PCB_ID
+
+#define DEFAULT_I2C_ADDRESS 				0x2C
+#define DEFAULT_I2C_HID_DESCRIPTOR_ADDRESS 	0x0020
+#define DEFAULT_I2C_FWUPDATE_REPORT_ID 		HID_Rep_ID_FWUpdate
+
+#define HOST_DR_DYNAMIC         (1)
+#define HOST_DR_ICIO_NUM 		0
+#define HOST_DR_ACTIVE_HIGH 	false
+
+#define DEBUG_UART_CONFIG_ID (6) // UART0 TX_RX_GPIO9_GPIO8
+
+#define HIDOVERI2C_SEND_BUFFER_SIZE	(1032)
+
+//#define OLY_PROTECT_JTAG_PINS 1
+//#define GPIO_DEBUG
+
+#define DEFAULT_FACTORY_COMP 0
+
+//#define ENABLE_UART_DEBUG_CHANNEL
+
+#define DEEP_SLEEP_DISABLE_75M_OSC 1
+
+// if defined, the debug emergency bootloader entry code is enabled
+//#define EMERGENCY_BOOTLOADER_ACCESS
+#ifdef EMERGENCY_BOOTLOADER_ACCESS
+#warning WARNING: EMERGENCY DEBUG BOOTLOADER CODE ENABLED - DEBUG ONLY, DO NOT RELEASE
+#define EMERGENCY_BOOTLOADER_GPIO	(HOST_DR_ICIO_NUM)
+#endif
+void EmergencyBootloaderAccessCheck(void);
+
+void Uart_ByteReceivedCallback ( uint8_t data );
+
+void Interrupts_Setup(void);
+void GPIOs_Setup(void);
+void GPIOs_JTAGElec_SetPullups(bool bOn);
+void GPIOs_GPIOElec_SetPullups(bool bOn);
+
+void CustomMeasPersistedInfoInit(CustomMeasTaskInfo_t* pCustomMeasTaskInfo);
+
+//-----------------------------------------------------------------------------
+//
+//-----------------------------------------------------------------------------
+
+typedef struct {
+    ConfigSetHeader_t   setHeader;
+
+    Config_FeedControl_RW_t                 feedControl;
+    Config_SysInfo_RW_t                     sysInfoRW;
+    Config_PowerManagement_RW_t				power;
+} GlobalConfig_RW_t;
+
+typedef struct {
+    ConfigSetHeader_t   setHeader;
+
+    Config_SysInfo_RO_t                     sysInfo;
+    Config_Sensor_Gen6_RO_t              sensor;
+    Config_FeedControl_RO_t                 feedControl;
+#if (DEBUG_TRACING == 1)
+    Config_QuickMeasView_RO_t				qmv;
+#endif
+    Config_PowerManagement_RO_t				power;
+} GlobalConfig_RO_t;
+
+extern       GlobalConfig_RW_t  GlobalConfig_RW;
+extern const GlobalConfig_RW_t	GlobalConfig_RW_FactoryDefault;
+extern const GlobalConfig_RO_t  GlobalConfig_RO;
+
+//-----------------------------------------------------------------------------
+//
+//-----------------------------------------------------------------------------
+
+extern ExtAccess_PeripheralInterface_ProcessInfo_t* ExtAccess_PeripheralInterface_Processors[];
+extern const uint32_t ExtAccess_PeripheralInterface_Processors_Count;
+
+
+#endif /* PROJECTCONFIG_H_ */

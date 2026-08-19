@@ -11,7 +11,7 @@
 
 static void UpdateDiagnosticInfo(PeripheralInterface_I2c_Diagnostic_t* pDiagnostic)
 {
-#if (AFE_OLYMPUS_VER >= 100) && (I2C_HW_BUG_FIXED__ACK_FALSE_POSITIVE == 0)
+#if (AFE_GEN6_VER >= 100) && (I2C_HW_BUG_FIXED__ACK_FALSE_POSITIVE == 0)
 	pDiagnostic->resetCount = I2c_GetResetCount();
 #else
 	(void)pDiagnostic;

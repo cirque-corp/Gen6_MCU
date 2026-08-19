@@ -24,10 +24,10 @@ typedef enum
 	HWID_RUSHMORE_ARDUINO = 4,
 	HWID_FLARE2 = 5,                /**< Deprecated */
 	HWID_COMET_ARDUINO = 6,
-	HWID_OLYMPUS_0PX = 7,
-	HWID_OLYMPUS_1PX = 8,
+	HWID_GEN6_0PX = 7,
+	HWID_GEN6_1PX = 8,
 	HWID_SIRIUS = 9,
-	HWID_OLYMPUS_1P2 = 10,
+	HWID_GEN6_1P3 = 10,
 	HWID_G6P = 11,
 	
 } HardwareIds;

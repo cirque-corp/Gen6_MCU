@@ -23,7 +23,7 @@ typedef enum
 	ExtAccess_CustomMeas_ResultData = 3,		/**< the extended access Custom meas result data id */
 	ExtAccess_CustomMeas_CalibrationData = 4,	/**< the extended access Custom meas calibration data id */
 	ExtAccess_CustomMeas_NoiseInfoData = 5,		/**< the extended access Custom meas noise info data id */
-	ExtAccess_CustomMeas_TransientSuppressionInfoData = 6,	/**< the extended access Custom meas transient suppression info data id */
+	ExtAccess_CustomMeas_TransientSuppressionInfoData_DEPRECATED = 6,	/**< THIS HAS BECOME DEPRECATED, move the next enum to #7 the extended access Custom meas transient suppression info data id */
 
 } ExtAccess_CustomMeas_Regions;
 
@@ -40,8 +40,7 @@ typedef struct
 	ExtAccess_MeasRegionInfo_t resultDataRegionInfo;		/**< base address of the CustomMeas Result Data */
 	ExtAccess_MeasRegionInfo_t calibrationDataRegionInfo;	/**< base address of the CustomMeas Calibration Data */
 	ExtAccess_MeasRegionInfo_t noiseInfoDataRegionInfo;		/**< base address of the CustomMeas NoiseInfo Data */
-	ExtAccess_MeasRegionInfo_t transientSuppressionInfoDataRegionInfo;	/**< base address of the CustomMeas Transient Suppression Data */
-    bool bCustomMeasWritten;							    /**< boolean indicating if CustomMeas interface has been written */
+	bool bCustomMeasWritten;								/**< boolean indicating if CustomMeas interface has been written */
 
 } ExtAccess_MeasInterface_CustomMeas_Info_t;
 

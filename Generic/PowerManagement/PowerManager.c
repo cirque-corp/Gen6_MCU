@@ -5,7 +5,6 @@
 #include "CRQ_PowerApi.h"
 #include "CRQ_TimestampApi.h"
 #include "PlatformFunctions.h"
-#include "TouchpadProfiler.h"
 #include "Hid.h"
 
 typedef enum ForceSleepMode_t
@@ -46,12 +45,8 @@ static void DoSuspendCPU( void )
     uint32_t suspendTimeUs = GetSuspendTime();
     if ( suspendTimeUs != 0 )
     {
-    	TouchpadProfiler_ClearAndStart(profiler_power_timer_id, profiler_suspend_event_id);
-
-        Cirque_PowerApi->SuspendCPU_Normal( suspendTimeUs );
+    	Cirque_PowerApi->SuspendCPU_Normal( suspendTimeUs );
         // Note: interrupts can be enabled by this call.
-
-        TouchpadProfiler_StopAndSend(profiler_power_timer_id, profiler_suspend_event_id);
     }
 }
 
@@ -60,12 +55,8 @@ static void DoSuspendCPU_LowPower( void )
     uint32_t suspendTimeUs = GetSuspendTime();
     if ( suspendTimeUs != 0 )
     {
-    	TouchpadProfiler_ClearAndStart(profiler_power_timer_id, profiler_suspend_lowpower_event_id);
-
         Cirque_PowerApi->SuspendCPU_LowPower( suspendTimeUs );
         // Note: interrupts can be enabled by this call.
-
-        TouchpadProfiler_StopAndSend(profiler_power_timer_id, profiler_suspend_lowpower_event_id);
     }
 }
 

@@ -3,9 +3,8 @@
 #include <stdbool.h>
 
 #include "CustomMeas.h"
-#include "CustomMeas_Olympus.h"
+#include "CustomMeas_Gen6.h"
 
-#include "CustomMeas_TransientSuppression.h"
 #include "CustomMeas_BckgndComp.h"
 
 static bool isAdjustmentNeeded(CustomMeasTaskInfo_t* pCustomMeasTaskInfo, uint8_t groupId);
@@ -87,9 +86,6 @@ static void adjustComp(CustomMeasTaskInfo_t* pCustomMeasTaskInfo, uint8_t groupI
 					// loop through results
 					for(size_t resultIndex = 0; resultIndex < pCustomMeasTaskInfo->NumResultsPerMeas; resultIndex++)
 					{
-						// dont process results on transient detection channel
-						if(resultIndex == pCustomMeasTaskInfo->pTransientSuppressionInfoArray[measIndex].ADCChannel) continue;
-
 						pCustomMeasTaskInfo->pCalibrationArray[measIndex].result[resultIndex] =
 								pCustomMeasTaskInfo->pResultsArray[measIndex].result[resultIndex];
 					}
@@ -122,9 +118,6 @@ static void adjustComp(CustomMeasTaskInfo_t* pCustomMeasTaskInfo, uint8_t groupI
 				// loop through results
 				for(size_t resultIndex = 0; resultIndex < pCustomMeasTaskInfo->NumResultsPerMeas; resultIndex++)
 				{
-					// dont process results on transient detection channel
-					if(resultIndex == pCustomMeasTaskInfo->pTransientSuppressionInfoArray[measIndex].ADCChannel) continue;
-
 					// with self cap the reading goes up when hand approaches
 					processedValue = pCustomMeasTaskInfo->pResultsArray[measIndex].result[resultIndex] -
 							pCustomMeasTaskInfo->pCalibrationArray[measIndex].result[resultIndex];
@@ -202,9 +195,6 @@ static void applyComp(CustomMeasTaskInfo_t* pCustomMeasTaskInfo, uint8_t groupId
 				// loop through results
 				for(size_t resultIndex = 0; resultIndex < pCustomMeasTaskInfo->NumResultsPerMeas; resultIndex++)
 				{
-					// dont process results on transient detection channel
-					if(resultIndex == pCustomMeasTaskInfo->pTransientSuppressionInfoArray[measIndex].ADCChannel) continue;
-
 					processedValue = pCustomMeasTaskInfo->pResultsArray[measIndex].result[resultIndex] -
 										pCustomMeasTaskInfo->pCalibrationArray[measIndex].result[resultIndex];
 

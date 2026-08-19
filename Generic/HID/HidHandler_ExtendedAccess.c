@@ -2,7 +2,6 @@
 #include "HidHandler_ExtendedAccess.h"
 #include "Utils.h"
 #include "Config_FeedControl.h"
-#include "Config_Plugin_CompAndCorrection.h"
 #include "FrameManager.h"
 #include "Config_Sensor.h"
 #if (SECURE_BL_MODE == 1)

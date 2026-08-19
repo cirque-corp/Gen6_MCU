@@ -61,7 +61,6 @@ typedef enum
 typedef struct _Cirque_PwrMgmtFunctions_t Cirque_PwrMgmtFunctions_t;
 
 /***************** Hardware setup ************************/
-#include "CRQ_SpiApi.h"
 
 /** Settings needed by various Cirque firmware components */
 typedef struct {

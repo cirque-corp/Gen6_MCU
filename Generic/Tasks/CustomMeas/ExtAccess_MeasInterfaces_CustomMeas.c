@@ -48,11 +48,6 @@ bool ExtAccess_MeasInterface_CustomMeasProcess(void* pInterfaceProcessorInfo,
 			*pRegionInfo = pExtAccess_MeasInterface_CustomMeas_Info->noiseInfoDataRegionInfo;
 			break;
 		}
-        case ExtAccess_CustomMeas_TransientSuppressionInfoData:
-		{
-			*pRegionInfo = pExtAccess_MeasInterface_CustomMeas_Info->transientSuppressionInfoDataRegionInfo;
-			break;
-		}
         default:
         {
             retval = false;
