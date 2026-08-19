@@ -246,7 +246,7 @@ static void ProcessGpiButtons()
                 {
                     // AS button: shutdown
                     DEBUG_PRINTF("Shutdown triggered by AS button\n");
-                    // ShutdownControl_Shutdown();
+                    ShutdownControl_Shutdown();
                 }
                 if (i == 1)
                 {
