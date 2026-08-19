@@ -1,9 +1,9 @@
 
+#include <stddef.h>
 #include "PlatformFunctions.h"
 #include "CRQ_DebugOutApi_UART.h"
 #include "CRQ_DebugOutApi_HIDSerial.h"
 #include "TimerHw.h"
-#include "CRQ_ButtonApi_Gen6Gpio.h"
 #include "CRQ_HostDataReadyApi_Gpio.h"
 #include "CRQ_TimestampApi.h"
 #include "PowerLib.h"
