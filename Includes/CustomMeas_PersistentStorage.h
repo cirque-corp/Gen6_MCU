@@ -39,6 +39,7 @@ typedef struct CustomMeasPersistData_t
     CustomMeasInfo_t CustomMeasInfoArray[CUSTOMMEAS_NUM_INFO_SLOTS];    /**< The custom meas information array[ custommeas number information slots] */
     CustomMeasNoiseConfig_t CustomMeasNoiseConfigArray[CUSTOMMEAS_NUM_RESULT_SLOTS];    /**< The custom meas noise configuration array[ custommeas number result slots] */
     TransientSuppressionInfo_t CustomMeasTransientSuppressionInfoArray[CUSTOMMEAS_NUM_INFO_SLOTS];  /**< The custom meas transient suppression information array[ custommeas number information slots] */
+    Olympus_MeasurementResult_t CustomMeasCalibrationArray[CUSTOMMEAS_NUM_RESULT_SLOTS]; /**< The custom meas calibration array[ custommeas number result slots] */
 
 } CustomMeasPersistData_t;
 

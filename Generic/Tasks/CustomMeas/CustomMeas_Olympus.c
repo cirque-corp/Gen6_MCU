@@ -197,18 +197,27 @@ void CustomMeas_Init( CustomMeasTaskInfo_t* pCustomMeasTaskInfo )
 
 void CustomMeas_Restore( CustomMeasTaskInfo_t* pCustomMeasTaskInfo )
 {
-    // try restore operation, set result status
-	if(CustomMeas_RestoreState(pCustomMeasTaskInfo))
+    bool restored = CustomMeas_RestoreState(pCustomMeasTaskInfo);
+
+	if(restored)
 		pCustomMeasTaskInfo->pCustomMeasConfig->Restore = CUSTOMMEAS_PERSIST_RESTORE_SUCCESS;
 	else
 		pCustomMeasTaskInfo->pCustomMeasConfig->Restore =  CUSTOMMEAS_PERSIST_RESTORE_FAIL;
 
     pCustomMeasTaskInfo->pCustomMeasConfig->Enable = pCustomMeasTaskInfo->pCustomMeasConfig->POR_Enable;
 
-    // force an initial calibration on all groups
 	for(uint32_t i = 0; i < CUSTOMMEAS_NUM_GROUP_INFO_SLOTS; ++i)
 	{
-		pCustomMeasTaskInfo->pGroupInfoArray[i].CalConfig |= GROUP_CALCONFIG_FORCECAL;
+		pCustomMeasTaskInfo->pGroupInfoArray[i].CalConfig &= (uint8_t)~GROUP_CALCONFIG_FORCECAL;
+	}
+
+	if(!restored)
+	{
+		// If there is no valid persisted state, take a fresh comp on startup.
+		for(uint32_t i = 0; i < CUSTOMMEAS_NUM_GROUP_INFO_SLOTS; ++i)
+		{
+			pCustomMeasTaskInfo->pGroupInfoArray[i].CalConfig |= GROUP_CALCONFIG_FORCECAL;
+		}
 	}
 }
 

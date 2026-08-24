@@ -488,8 +488,6 @@ CustomMeasNoiseData_t CustomMeasNoiseDataArray[CUSTOMMEAS_NUM_RESULT_SLOTS] = {0
 uint16_t TransientSuppressionChannelData[CUSTOMMEAS_NUM_MEAS] = {0};
 uint16_t TransientSuppressionChannelAltData[CUSTOMMEAS_NUM_MEAS] = {0};
 
-__attribute__((section(".sect_UpsetRecovery"))) Olympus_MeasurementResult_t CustomMeasCalibrationArray[CUSTOMMEAS_NUM_RESULT_SLOTS] = {0};
-
 MeasEngineDescriptor_Olympus_t CustomMeasMeasEngineDescriptor =
 {
 	.LAST = 1,
@@ -774,7 +772,7 @@ CustomMeasTaskInfo_t CustomMeasTaskInfo =
 	.hHID = NULL,
 
 	.pGroupInfoArray = CustomMeasPersistData.CustomMeasGroupInfoArray,
-	.pCalibrationArray = CustomMeasCalibrationArray,
+	.pCalibrationArray = CustomMeasPersistData.CustomMeasCalibrationArray,
 
 	.pBckGndCompStateArray = CustomMeasGroupBckGndCompStateArray,
 
@@ -794,7 +792,7 @@ ExtAccess_MeasInterface_CustomMeas_Info_t ExtAccess_MeasInterface_CustomMeas_Inf
 	.measInfoDataRegionInfo = {(uint8_t*)CustomMeasPersistData.CustomMeasInfoArray, sizeof(CustomMeasPersistData.CustomMeasInfoArray), sizeof(CustomMeasPersistData.CustomMeasInfoArray[0])},
 	.groupInfoDataRegionInfo = {(uint8_t*)CustomMeasPersistData.CustomMeasGroupInfoArray, sizeof(CustomMeasPersistData.CustomMeasGroupInfoArray), sizeof(CustomMeasPersistData.CustomMeasGroupInfoArray[0])},
 	.resultDataRegionInfo = {(uint8_t*)CustomMeasResultArray, sizeof(CustomMeasResultArray), sizeof(CustomMeasResultArray[0])},
-	.calibrationDataRegionInfo = {(uint8_t*)CustomMeasCalibrationArray, sizeof(CustomMeasCalibrationArray),sizeof(CustomMeasCalibrationArray[0])},
+	.calibrationDataRegionInfo = {(uint8_t*)CustomMeasPersistData.CustomMeasCalibrationArray, sizeof(CustomMeasPersistData.CustomMeasCalibrationArray),sizeof(CustomMeasPersistData.CustomMeasCalibrationArray[0])},
 	.noiseInfoDataRegionInfo = {(uint8_t*)CustomMeasPersistData.CustomMeasNoiseConfigArray, sizeof(CustomMeasPersistData.CustomMeasNoiseConfigArray),sizeof(CustomMeasPersistData.CustomMeasNoiseConfigArray[0])},
 	.transientSuppressionInfoDataRegionInfo = {(uint8_t*)CustomMeasPersistData.CustomMeasTransientSuppressionInfoArray, sizeof(CustomMeasPersistData.CustomMeasTransientSuppressionInfoArray),sizeof(CustomMeasPersistData.CustomMeasTransientSuppressionInfoArray[0])},
 	.bCustomMeasWritten = false,
