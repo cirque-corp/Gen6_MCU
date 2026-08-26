@@ -19,3 +19,4 @@
 **/*.log
 Tools/esi-risc/
 Tools/Software/BootloaderHeaderPostProcessor/Release/BootloaderHeaderPostProcessor.exe
+.vscode/c_cpp_properties.json
