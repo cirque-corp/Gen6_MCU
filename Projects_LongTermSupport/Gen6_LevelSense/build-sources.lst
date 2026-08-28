@@ -46,6 +46,7 @@ src\BL_header.c
 src\HidInfo.c
 src\MeasurementConfigs_Load.c
 src\AppLogic.c
+src\MeasLog.c
 src\MultiSample_WaveformConfig.c
 src\ProjectConfig.c
 src\crt0s_preprocessed.S

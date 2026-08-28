@@ -5,6 +5,7 @@
 #include "DebugPrintf.h"
 #include "ProjectConfig.h"
 #include "Gen6_1p3.h"
+#include "MeasLog.h"
 
 extern CustomMeasTaskInfo_t CustomMeasTaskInfo;
 
@@ -97,7 +98,7 @@ void AppLogic_Process(void)
     CheckWakeButton();
     ProcessGpiButtons();
     
-    InactivityShutdown_Process();
+   // InactivityShutdown_Process();
 
     // send string every second
     static uint32_t lastDebugTimestamp = 0;
@@ -245,8 +246,10 @@ static void ProcessGpiButtons()
                 if (i == 0)
                 {
                     // AS button: shutdown
-                    DEBUG_PRINTF("Shutdown triggered by AS button\n");
-                    ShutdownControl_Shutdown();
+                    // DEBUG_PRINTF("Shutdown triggered by AS button\n");
+                    // ShutdownControl_Shutdown();
+                    DEBUG_PRINTF("Initializing Measurement Logs\n");
+                    MeasLog_Init();
                 }
                 if (i == 1)
                 {

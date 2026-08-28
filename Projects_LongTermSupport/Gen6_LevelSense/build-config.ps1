@@ -13,6 +13,7 @@
 
     CommonDefines = @(
         '-DREAL_HW=1',
+        '-DMEAS_LOG_ENABLE=1',
         '-DDEBUG_PRINTF_ENABLED=1',
         '-DELECTRODE_LED_ENABLED=1',
         '-DSHTD_FEATURE_ENABLE=1',

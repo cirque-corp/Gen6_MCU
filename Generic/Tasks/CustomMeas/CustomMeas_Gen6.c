@@ -41,6 +41,7 @@
 #include "CustomMeas_Gen6.h"
 #include "CustomMeas_Gen6_AFEConfigData.h"
 #include "CustomMeas_PersistentStorage.h"
+#include "MeasLog.h"
 
 // debug
 #include "DebugGpio.h"
@@ -997,6 +998,8 @@ static void CustomMeas_SendResults( CustomMeasTaskInfo_t* pCustomMeasTaskInfo )
 	uint16_t numValidBytes = resultIndex * 2;
 	ResultSendBuffer[4] = numValidBytes & 0xFF;
 	ResultSendBuffer[5] = (numValidBytes >> 8) & 0xFF;
+
+	MeasLog_LogCustomMeasFrame(pResultBuffer, resultIndex, Cirque_GetTimestampUs());
 
 	Cirque_Hid.PendInputReport(pCustomMeasTaskInfo->hHID, 5 + (resultIndex * 2), &ResultSendBuffer[1]);
 
