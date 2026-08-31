@@ -97,9 +97,6 @@ int main()
 	Cirque_DebugOutApi_UART_Functions.Init(Uart_ByteReceivedCallback);
 #endif //ENABLE_UART_DEBUG_CHANNEL
 
-    // LDO CONFIG ????
-    //*A_SYS_LDO |= A_SYS_LDO__LDO24_REF_SEL;
-
 	// Init CustomMeas
 	CustomMeasTaskInfo.hHID = hHID;
 	CustomMeas_Init(&CustomMeasTaskInfo);
