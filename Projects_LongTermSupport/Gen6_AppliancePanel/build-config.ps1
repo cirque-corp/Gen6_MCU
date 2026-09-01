@@ -16,6 +16,7 @@
         '-DNDEBUG',
         '-DDEBUG_PRINTF_ENABLED=1',
         '-DDELAY_CALLBACK=1',
+        '-DMEAS_LOG_ENABLE=0',   # MeasLog.h defaults this to 1; this project ships no MeasLog.c
         '-DAFE_GEN6_VER=102',
         '-DDEBUG_TRACING=1',
         '-DANYMEAS_AFE_TYPE=4',

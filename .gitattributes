@@ -1,1 +1,5 @@
 Tools/buildTools.zip filter=lfs diff=lfs merge=lfs -text
+
+# cmd.exe seeks batch files by byte offset; LF-only endings break `call :label`
+*.bat text eol=crlf
+*.cmd text eol=crlf
