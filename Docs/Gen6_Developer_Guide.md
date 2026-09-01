@@ -1074,3 +1074,588 @@ When the PWM timer is idle (no active sequence), you can gate its clock to save 
 The `PWM_IsPwmActive()` function returns `false` when no PWM output is running, which the power manager can use to decide whether to gate the PWM clock.
 
 For full register details on the PWM timers, see Dev Spec sections covering the PWM Controller (base `0x053000`) and the System Controller GPIO MUX0 register (`0x050810`).
+
+---
+
+## Section 5: UART
+
+### 5.1 Overview
+
+The Gen6 provides two independent UART peripherals — UART0 and UART1 — with identical register layouts. Both support:
+
+- Baud rates from a few hundred bps up to several Mbps (limited by CPU clock and GPIO drive strength)
+- 7 or 8 data bits, 1 or 2 stop bits, none/even/odd parity
+- Independent TX and RX 4-byte-deep hardware FIFOs with almost-empty / almost-full threshold interrupts
+- DMA transfer via the Data Flow Controller (base `0x054000`)
+
+| | UART0 | UART1 |
+|---|---|---|
+| Base address | `0x04D000` | `0x04E000` |
+| Interrupt vector | 2 | 3 |
+| DMA vector | 6 | 7 |
+| Typical use | Primary debug / host comms | Secondary / application |
+
+The TX and RX lines are routed to GPIO pins via `GPIO_MUX1`. Any GPIO0–GPIO9 can carry a UART signal (TX is output-capable; RX is input-capable on GPIO0–GPIO17).
+
+#### UART Register Summary
+
+The offset layout is identical for UART0 and UART1; only the base address differs.
+
+| Register | UART0 Address | UART1 Address | Description |
+|---|---|---|---|
+| `TXDATA` | `0x04D000` | `0x04E000` | Write byte to TX FIFO |
+| `RXDATA` | `0x04D004` | `0x04E004` | Read byte from RX FIFO |
+| `STATUS` | `0x04D008` | `0x04E008` | TX/RX FIFO status flags |
+| `CONTROL` | `0x04D00C` | `0x04E00C` | Baud, framing, interrupt enables |
+| `CYCPERBIT` | `0x04D010` | `0x04E010` | Clock cycles per bit (sets baud rate) |
+| `TXAE_THRESH` | `0x04D018` | `0x04E018` | TX almost-empty threshold |
+| `RXAF_THRESH` | `0x04D01C` | `0x04E01C` | RX almost-full threshold |
+| `TX_COUNT` | `0x04D030` | `0x04E030` | TX FIFO byte count |
+| `RX_COUNT` | `0x04D034` | `0x04E034` | RX FIFO byte count |
+
+#### STATUS Register Bits (`0x04D008` / `0x04E008`)
+
+| Bit mask | Name | Meaning |
+|---|---|---|
+| `0x0001` | `TXE` | TX FIFO empty |
+| `0x0002` | `TXF` | TX FIFO full |
+| `0x0004` | `TXO` | TX FIFO overflow — **W1C** |
+| `0x0008` | `RXE` | RX FIFO empty |
+| `0x0010` | `RXF` | RX FIFO full |
+| `0x0020` | `RXO` | RX FIFO overflow — **W1C** |
+| `0x0040` | `RXP` | Received parity bit value |
+| `0x0080` | `RXB` | Receive break detected — **W1C** |
+| `0x0100` | `FE` | Framing error — **W1C** |
+| `0x0200` | `PE` | Parity error — **W1C** |
+| `0x4000` | `TXAE` | TX almost empty (at/below threshold) |
+| `0x8000` | `RXAF` | RX almost full (at/above threshold) |
+
+#### CONTROL Register Bits (`0x04D00C` / `0x04E00C`)
+
+| Bit mask | Name | Description |
+|---|---|---|
+| `0x0001` | `E` | UART enable |
+| `0x0002` | `SB` | Stop bits: 0 = 1 stop bit, 1 = 2 stop bits |
+| `0x0004` | `DB` | Data bits: 0 = 8 bits, 1 = 7 bits |
+| `0x0038` | `PB` | Parity: `0x00` = none, `0x08` = even, `0x10` = odd |
+| `0x0040` | `FC` | Flow control: 0 = none, 1 = RTS/CTS |
+| `0x0080` | `TXB` | Transmit break |
+| `0x0100` | `TXIE` | TX FIFO interrupt enable |
+| `0x0200` | `RXIE` | RX FIFO interrupt enable |
+| `0x0400` | `RXBIE` | Receive-break interrupt enable |
+| `0x2000` | `RF` | Reset both FIFOs |
+
+### 5.2 Configure Baud Rate
+
+The `CYCPERBIT` register sets the number of CPU clock cycles per serial bit. The formula is:
+
+`CYCPERBIT = f_CPU / Baud rate`
+
+Where `f_CPU` is the current CPU clock frequency. At the default 75 MHz:
+
+| Baud Rate | CYCPERBIT Value | Actual Rate | Error |
+|---|---|---|---|
+| 9,600 | 7,812 | 9,600.6 | < 0.01% |
+| 19,200 | 3,906 | 19,201 | < 0.01% |
+| 57,600 | 1,302 | 57,604 | < 0.01% |
+| 115,200 | 651 | 115,207 | < 0.01% |
+| 230,400 | 326 | 229,938 | 0.2% |
+| 460,800 | 163 | 460,123 | 0.15% |
+| 1,000,000 | 75 | 1,000,000 | 0% |
+
+**If the CPU clock is divided down** (via `A_SYS_CPUCLK`), recalculate accordingly. The `UartLib` driver does this automatically:
+
+```c
+uint32_t systemClock = 75000000u / (_SysController.CPUCLK & A_SYS_CPUCLK__CPUCLK_CFG_MASK);
+ctx->hw->cycles_per_bit = systemClock / targetBaudRate;
+```
+
+### 5.3 Initialize UART with the UartLib Driver
+
+The `UartLib` driver (in `Environment/Gen6/Platform/`) handles MUX configuration, GPIO setup, baud rate calculation, and ring-buffer-backed ISR operation. **Using it is the recommended approach.**
+
+**Example: Initialize UART0 at 115,200 baud on GPIO9 (TX) and GPIO8 (RX).**
+
+```c
+#include "UartLib.h"
+#include "GenericRingBuffer.h"
+
+/* Allocate ring buffers for TX and RX */
+static uint8_t txBuf[128];
+static uint8_t rxBuf[128];
+static RingBuffer txRingBuf;
+static RingBuffer rxRingBuf;
+
+static UartInstance uart0;
+
+void uart_init(void)
+{
+    rb_init(&txRingBuf, txBuf, sizeof(txBuf));
+    rb_init(&rxRingBuf, rxBuf, sizeof(rxBuf));
+
+    UartSetup_t setup = {
+        .targetBaudRate = 115200,
+        .bitsPerByte    = Bits_8,
+        .stopBits       = StopBits_1,
+        .parity         = Parity_None,
+    };
+
+    uart0 = UartInit(
+        0,              // UART0
+        9,              // TX → GPIO9
+        8,              // RX → GPIO8
+        &txRingBuf,
+        &rxRingBuf,
+        &setup
+    );
+}
+```
+
+`UartInit` performs all of the following internally:
+1. Sets GPIO9 as output and GPIO8 as input
+2. Sets the `ALT_FUNCT` bit on both pins
+3. Writes the GPIO numbers into `GPIO_MUX1` (bits 0–7 for UART0 Tx/Rx)
+4. Calculates and writes `CYCPERBIT`
+5. Writes the `CONTROL` register (enable + framing + RX interrupt)
+
+### 5.4 Transmit a Byte / Transmit a Buffer
+
+```c
+/* Send a single byte */
+UartSendByte(uart0, 'A');
+
+/* Send a buffer */
+uint8_t msg[] = "Hello Gen6!\r\n";
+UartSendBuffer(uart0, msg, sizeof(msg) - 1);
+```
+
+When a TX ring buffer is provided to `UartInit`, `UartSendByte` writes to the ring buffer and enables the TX interrupt. The ISR drains the ring buffer into the hardware FIFO as space becomes available. `UartSendBufferNoBlock` returns `false` (without sending anything) if there is not enough ring buffer space for the entire payload — useful in time-critical contexts.
+
+**Polling transmit (no ring buffer):** Pass `NULL` for `txBuffer` in `UartInit`. `UartSendByte` then spins on the TX FIFO full flag:
+
+```c
+/* Polling transmit — blocks until FIFO accepts the byte */
+while (_uart0.status & A_UART_STATUS__TXF);  // 0x04D008, bit 1
+_uart0.tx_data = byte;                        // 0x04D000
+```
+
+### 5.5 Receive a Byte
+
+**Polling:**
+
+```c
+/* Wait until RX FIFO has data, then read */
+while (_uart0.status & A_UART_STATUS__RXE);   // 0x04D008, bit 3 — wait until not empty
+uint8_t data = (uint8_t)_uart0.rx_data;       // 0x04D004
+```
+
+**Interrupt-driven (via ring buffer):** When `UartInit` is called with a non-NULL `rxBuffer`, received bytes are automatically stored in the ring buffer by the UART ISR. Read them out at any time:
+
+```c
+uint8_t data;
+if (!rb_is_empty(&rxRingBuf))
+{
+    rb_read(&rxRingBuf, &data, 1, true);
+    /* process data */
+}
+```
+
+### 5.6 FIFO Management
+
+Each UART has a 4-byte deep TX FIFO and a 4-byte deep RX FIFO. The almost-empty / almost-full thresholds trigger interrupt flags to help manage throughput:
+
+```c
+/* Set TX almost-empty threshold (interrupt when ≤ 1 byte remains in TX FIFO) */
+_uart0.txae_thresh = 1;     // A_UART0_TXAE_THRESH at 0x04D018
+
+/* Set RX almost-full threshold (interrupt when ≥ 3 bytes in RX FIFO) */
+_uart0.rxaf_thresh = 3;     // A_UART0_RXAF_THRESH at 0x04D01C
+```
+
+To clear sticky error flags after an overflow or framing error (all are W1C):
+
+```c
+/* Clear all error/overflow bits — write 1 to each error bit position */
+_uart0.status = A_UART_STATUS__TXO | A_UART_STATUS__RXO |
+                A_UART_STATUS__RXB | A_UART_STATUS__FE | A_UART_STATUS__PE;
+```
+
+**Reset FIFOs** (e.g., after an overflow condition):
+
+```c
+_uart0.control |= A_UART_CONTROL__RF;   // 0x04D00C, bit 13 — clears both FIFOs
+```
+
+### 5.7 Code Example: printf-Style Debug Output
+
+The SDK provides a `DebugPrintf` facility that routes formatted output over both UART and HID serial simultaneously. This is the standard debug output mechanism used in the reference projects.
+
+**Setup in `main.c`:**
+
+```c
+#include "DebugPrintf.h"
+
+/* After HID init: */
+hHID = InitHidAndReportHandlers(NULL);
+DebugPrintf_Init(hHID);
+```
+
+**Usage anywhere in application code:**
+
+```c
+#include "DebugPrintf.h"
+
+DEBUG_PRINTF("Timestamp: %lu\n", Cirque_GetTimestampUs());
+DEBUG_PRINTF("ADC result[0] = %d\n", (int16_t)_AFE.ADC_RESULT[0]);
+```
+
+`DEBUG_PRINTF` compiles to a no-op when `DEBUG_PRINTF_ENABLED = 0` (the default when `NDEBUG` is defined), so it imposes zero overhead in release builds.
+
+**Direct register-level transmit (no SDK dependencies):**
+
+If you need raw UART output without the SDK overhead — for example during early bring-up before HID is initialized — write directly to the UART registers:
+
+```c
+#include "Gen6_1p3.h"
+
+#define MEM_WRITE(addr, val)  (*(addr) = (val))
+#define MEM_READ(addr)        (*(addr))
+
+static void uart_send_char(char c)
+{
+    while (MEM_READ(A_UART0_STATUS) & A_UART_STATUS__TXF); // wait for TX FIFO space
+    MEM_WRITE(A_UART0_TXDATA, (uint8_t)c);
+}
+
+static void uart_send_string(const char *s)
+{
+    while (*s) uart_send_char(*s++);
+}
+
+void uart_early_init_115200(void)
+{
+    /* GPIO9=TX, GPIO8=RX; MUX already set by UartInit or manually */
+    MEM_WRITE(A_UART0_CYCPERBIT, 651);                                   // 115,200 baud @ 75 MHz
+    MEM_WRITE(A_UART0_CONTROL, A_UART_CONTROL__E | A_UART_CONTROL__PB_NONE); // Enable, 8N1
+}
+```
+
+> 💡 **See also:** [Project A — Level & Proximity Sensing] uses `DEBUG_PRINTF` to stream raw electrode measurement values and status strings over UART0, visible in any serial terminal at 115,200 baud. Refer to the project guide for the complete debug output configuration.
+
+For full register details on the UART peripherals, see Dev Spec sections covering UART0 (base `0x04D000`) and UART1 (base `0x04E000`).
+
+---
+
+## Section 6: I²C — Client (Peripheral) Mode
+
+### 6.1 Overview
+
+The Gen6 I²C Client block (base `0x052800`) implements the peripheral (slave) side of the I²C bus. The Gen6 uses this block as its primary interface to a host MCU — the host sends commands and reads touch or sensor data over I²C, with the Gen6 acting as the peripheral device.
+
+Capabilities:
+- Standard-mode (100 kHz), Fast-mode (400 kHz), and Fast-mode Plus (1 MHz)
+- 7-bit slave address, configurable at runtime
+- Optional **alternate address** (second address that the peripheral responds to)
+- Interrupt-driven operation — the hardware stretches SCL while the ISR runs
+- Integrated with the DMA controller for large transfers
+
+The I²C Client uses separate GPIO pins from the I²C Host. The SCL and SDA lines are assigned via `GPIO_MUX1` (bits 16–23) and must be configured as open-drain inputs with alternate function enabled.
+
+#### I²C Client Register Summary
+
+| Register | Address | Description |
+|---|---|---|
+| `CTL` | `0x052800` | Control: enable, reset, bus state, filter |
+| `SLV_ADDR` | `0x052804` | 7-bit slave address (bits 6:0) |
+| `RXD` | `0x052808` | Received data byte (read after `RX_DATA` flag) |
+| `TXD` | `0x05280C` | Transmit data byte (write before releasing clock stretch) |
+| `FLAG` | `0x052810` | Event flags (read to check; write to clear) |
+| `IRQ_MASK` | `0x052814` | Interrupt enable mask |
+| `FLAG_CLR` | `0x052818` | Write any value to clear all flags |
+| `MODE` | `0x05281C` | Fast-mode Plus enable |
+| `ALT_ADDR` | `0x052820` | Alternate slave address and enable |
+| `IRQ_QUEUE` | `0x052824` | History of interrupt sources (diagnostic) |
+
+#### CTL Register Bits (`0x052800`)
+
+| Bit mask | Name | Description |
+|---|---|---|
+| `0x0001` | `EN` | I²C Client enable |
+| `0x0002` | `RST` | Reset I²C state machine |
+| `0x0004` | `IRQ` | Interrupt pending (read-only) |
+| `0x0008` | `BUSY` | Bus is busy (read-only) |
+| `0x0010` | `SDA_man_lo` | Manually force SDA low |
+| `0x0020` | `SDA_VAL` | Current SDA line state (read-only) |
+| `0x0040` | `SCL_man_lo` | Manually force SCL low |
+| `0x0080` | `SCL_VAL` | Current SCL line state (read-only) |
+| `0x0100` | `SDA_dly_out_en` | Enable SDA output delay |
+| `0x0200–0x0600` | `SCL_filter_sel` | SCL glitch filter: 0/50/100/150 ns |
+| `0x0800–0x1800` | `SDA_filter_sel` | SDA glitch filter: 0/50/100/150 ns |
+
+#### FLAG Register Bits (`0x052810`)
+
+The hardware sets these bits and holds SCL low (clock stretch) for flags marked with ⏸. Your ISR must write back the received `FLAG` value to release the clock stretch and allow the transaction to continue.
+
+| Bit mask | Name | SCL stretch? | Description |
+|---|---|---|---|
+| `0x0001` | `NACK` | No | Master sent NACK to last TX byte |
+| `0x0002` | `START` | No | START or repeated START condition |
+| `0x0004` | `ADDR` | ⏸ Yes | Address match — byte in `RXD` is address + R/W bit |
+| `0x0008` | `RX_DATA` | ⏸ Yes | Byte received — byte in `RXD` |
+| `0x0010` | `TX_DATA` | ⏸ Yes | Master wants next TX byte — load `TXD` |
+| `0x0020` | `STOP` | No | STOP condition |
+| `0x0040` | `ALT_ADDR` | ⏸ Yes | Alternate address match |
+
+**Critical:** For flags that stretch SCL (`ADDR`, `RX_DATA`, `TX_DATA`, `ALT_ADDR`), you must write the `FLAG` register value back before the ISR exits. Writing clears the handled flags and releases the clock stretch. Do not use `FLAG_CLR` for these — it clears all flags atomically and may lose concurrent events.
+
+### 6.2 Set the Device I²C Address
+
+Write the 7-bit address to bits 6:0 of `SLV_ADDR`. The hardware will respond to any I²C transaction addressed to this value.
+
+```c
+/* Set I²C address to 0x2C */
+_I2cSlave.SLV_ADDR = 0x2C;    // 0x052804, bits 6:0
+```
+
+The default I²C address used by the Gen6 bootloader and reference projects is `0x2C`. You configure your project's address in `build-config.ps1` and `BL_header.c`, where it is stored in the image header and retrieved by `BL_get_I2C_config()` at startup.
+
+**IMPORTANT - Cirque's software and hardware tools assume address 0x2C by default, customers should highly consider using ALT_ADDR (see Section 6.7) if they desire a different I2C address**
+
+### 6.3 Enable the I²C Client Peripheral
+
+```c
+/* Assign I²C pins via GPIO MUX — SCL → GPIO4, SDA → GPIO5 */
+_GPIO.ALT_FUNCT |= (1u << 4) | (1u << 5);
+_GPIO.IE        |= (1u << 4) | (1u << 5);   // Input enable
+_GPIO.OD        |= (1u << 4) | (1u << 5);   // Open-drain
+
+uint32_t mux1 = _SysController.GPIO_MUX1;
+mux1 &= ~((0xFu << A_SYS_GPIO_MUX1__I2Cs_SCL_SEL_SHIFT) | // Clear current I2C SCL/SDA selections
+          (0xFu << A_SYS_GPIO_MUX1__I2Cs_SDA_SEL_SHIFT));
+mux1 |= (4u << A_SYS_GPIO_MUX1__I2Cs_SCL_SEL_SHIFT) |     // Assign GPIO4 to I2C Client SCL
+        (5u << A_SYS_GPIO_MUX1__I2Cs_SDA_SEL_SHIFT);      // Assign GPIO5 to I2C Client SDA
+_SysController.GPIO_MUX1 = mux1;
+
+/* Configure I²C Client hardware */
+_I2cSlave.CTL    &= ~A_I2C_CTL__EN;          // Disable before configuring
+_I2cSlave.TXD     = 0xFF;                     // Default TX byte (SDA high)
+_I2cSlave.SLV_ADDR = 0x2C;                   // 7-bit address
+_I2cSlave.MODE    = A_I2C_MODE__FMP_EN;       // Fast-mode Plus (1 MHz) — omit for 400 kHz
+_I2cSlave.IRQ_MASK = A_I2C_IRQ_MASK__START | A_I2C_IRQ_MASK__STOP; // Unmask after address match
+(void)_I2cSlave.FLAG_CLR;                     // Clear any stale flags
+_I2cSlave.CTL    |= A_I2C_CTL__EN;           // Enable
+```
+
+**Note on `IRQ_MASK`:** The reference driver masks the `START` and `STOP` interrupts by default and only unmasks `STOP` after an address match. This avoids unnecessary ISR overhead on every bus START condition while idle.
+
+### 6.4 Handle an Incoming Write Transaction (Host → Gen6)
+
+A host write transaction delivers bytes to the Gen6. The ISR receives each byte sequentially:
+
+1. `ADDR` flag fires → `RXD` contains the address byte (LSB = 0 for write). Set up write state.
+2. `RX_DATA` flag fires for each subsequent byte → `RXD` holds the data byte.
+3. `STOP` flag fires → transaction complete, process the received buffer.
+
+```c
+/* Simplified write transaction handler (inside I²C ISR) */
+void handle_i2c_write_flags(uint8_t flags, uint8_t rxd)
+{
+    if (flags & A_I2C_FLAG__ADDR)
+    {
+        /* Address match for a write — (rxd & 0x01) == 0 */
+        rx_index = 0;
+        rx_valid = 0;
+        /* Unmask STOP so we get called when the transaction ends */
+        _I2cSlave.IRQ_MASK &= ~A_I2C_IRQ_MASK__STOP;
+    }
+
+    if (flags & A_I2C_FLAG__RX_DATA)
+    {
+        if (rx_index < sizeof(rx_buffer))
+            rx_buffer[rx_index++] = rxd;
+        rx_valid = rx_index;
+    }
+
+    if (flags & A_I2C_FLAG__STOP)
+    {
+        /* Full packet received — process rx_buffer[0..rx_valid-1] */
+        process_received_packet(rx_buffer, rx_valid);
+        _I2cSlave.IRQ_MASK = A_I2C_IRQ_MASK__START | A_I2C_IRQ_MASK__STOP; // Re-mask STOP
+    }
+
+    /* Release clock stretch by clearing handled flags */
+    _I2cSlave.FLAG = flags;
+}
+```
+
+### 6.5 Handle an Incoming Read Transaction (Host reads from Gen6)
+
+A host read transaction requests data from the Gen6. The ISR must pre-load `TXD` with the next outgoing byte while SCL is stretched on each `TX_DATA` event:
+
+1. `ADDR` flag fires → `RXD` contains address byte with LSB = 1 (read). Call your data-provider callback to get the outgoing buffer, load the first byte into `TXD`.
+2. `TX_DATA` flag fires for each subsequent byte the host clocks out. If the master ACKs, load the next byte. If `NACK` is set alongside `TX_DATA`, the host has ended the read.
+3. `STOP` flag fires → transaction complete.
+
+```c
+/* Simplified read transaction handler (inside I²C ISR) */
+static const uint8_t *tx_buf;
+static uint16_t tx_len;
+static uint16_t tx_index;
+
+void handle_i2c_read_flags(uint8_t flags, uint8_t rxd)
+{
+    if (flags & A_I2C_FLAG__ADDR)
+    {
+        /* Address match for a read — (rxd & 0x01) == 1 */
+        tx_index = 0;
+        get_read_data(&tx_buf, &tx_len);   // Your callback fills tx_buf/tx_len
+
+        /* Load the first byte before releasing clock stretch */
+        _I2cSlave.TXD = (tx_index < tx_len) ? tx_buf[tx_index++] : 0xA5;
+        _I2cSlave.IRQ_MASK &= ~A_I2C_IRQ_MASK__STOP;
+    }
+
+    if (flags & A_I2C_FLAG__TX_DATA)
+    {
+        if (!(flags & A_I2C_FLAG__NACK))
+        {
+            /* Master ACK'd the last byte — load the next one */
+            _I2cSlave.TXD = (tx_index < tx_len) ? tx_buf[tx_index++] : 0xA5;
+        }
+        /* If NACK set, master is done — no more bytes needed */
+    }
+
+    if (flags & A_I2C_FLAG__STOP)
+    {
+        _I2cSlave.IRQ_MASK = A_I2C_IRQ_MASK__START | A_I2C_IRQ_MASK__STOP;
+    }
+
+    _I2cSlave.FLAG = flags;   // Release clock stretch
+}
+```
+
+**Default idle TX byte:** The reference driver pre-loads `TXD` with `0xA5` (not `0x00`) after initialization and whenever the buffer is exhausted. This is intentional — it provides a recognizable sentinel value on the bus when the Gen6 has nothing to send.
+
+### 6.6 Complete ISR Structure
+
+The actual `I2cSlaveIsr` registered with the bootloader interrupt table ties the above together. Key points from the reference implementation:
+
+```c
+void __attribute__((interrupt)) I2cSlaveIsr(void)
+{
+    /* Read flags and RXD simultaneously before any processing */
+    uint8_t raw_flags    = _I2cSlave.FLAG;
+    uint8_t receive_data = (uint8_t)_I2cSlave.RXD;
+
+    /* STOP: report buffered write data to application layer */
+    if (raw_flags & A_I2C_FLAG__STOP) { /* ... WriteCallback() ... */ }
+
+    /* ADDR: start of new transaction — determine direction */
+    if (raw_flags & A_I2C_FLAG__ADDR) { /* ... ReadCallback() or write setup ... */ }
+
+    /* RX_DATA / TX_DATA: per-byte data exchange */
+    else if (raw_flags & (A_I2C_FLAG__RX_DATA | A_I2C_FLAG__TX_DATA)) { /* ... */ }
+
+    /* Clear handled flags — releases SCL stretch */
+    _I2cSlave.FLAG = raw_flags;
+
+    esi_interrupt_acknowledge(VectorNumber_Vi2cSlave);  // Vector 12
+}
+```
+
+**ISR timing constraint:** The Gen6 I²C Client stretches SCL from the moment a flag-generating event occurs until your ISR writes back to the `FLAG` register. You must complete any required work (reading `RXD`, writing `TXD`, updating state) before writing `FLAG`. Do not call blocking functions or perform flash operations inside the ISR.
+
+### 6.7 Alternate Address
+
+The Gen6 I²C Client can respond to a second 7-bit address simultaneously. This is useful for systems where the Gen6 needs to appear at two addresses (e.g., HID descriptor address vs. data address).
+
+```c
+/* Enable alternate address 0x2D */
+_I2cSlave.ALT_ADDR = A_I2C_ALT_ADDR__ALT_ADDR_EN | (0x2D & A_I2C_ALT_ADDR__ALT_ADDR_MASK);
+// 0x052820 — bit 7 = enable, bits 6:0 = address
+```
+
+When the alternate address is matched, the `ALT_ADDR` flag fires (instead of `ADDR`) in the ISR. Enable it in `IRQ_MASK` the same way:
+
+```c
+_I2cSlave.IRQ_MASK &= ~A_I2C_IRQ_MASK__ALT_ADDR;
+```
+
+### 6.8 Fast-Mode Plus
+
+To operate at 1 MHz (Fast-mode Plus), set the `FMP_EN` bit in the `MODE` register. This requires:
+- External pull-up resistors of ≤ 2.2 kΩ on SDA and SCL
+- The `I2C_FAST_MODE_PLUS = 1` compiler define set in `build-config.ps1`
+
+```c
+_I2cSlave.MODE = A_I2C_MODE__FMP_EN;    // 0x05281C, bit 0
+```
+
+### 6.9 Code Example: Simple Register-Map I²C Peripheral
+
+This example implements a minimal register-map device — the host writes a register address followed by data bytes, and reads return the current register value.
+
+```c
+#include "Gen6_1p3.h"
+#include <esirisc/interrupt.h>
+
+#define I2C_ADDR 0x2C
+#define NUM_REGS 8
+
+static uint8_t reg_map[NUM_REGS] = {0};
+static uint8_t rx_buf[16];
+static uint8_t rx_count;
+static uint8_t read_addr;
+
+static osStatus on_write(void *ctx, uint8_t *data, uint16_t len)
+{
+    if (len >= 1) read_addr = data[0];       // First byte is register address
+    if (len >= 2) reg_map[data[0] % NUM_REGS] = data[1];
+    return osOK;
+}
+
+static osStatus on_read(void *ctx, const uint8_t **data, uint16_t *len, bool *more)
+{
+    *data = &reg_map[read_addr % NUM_REGS];
+    *len  = 1;
+    *more = false;
+    return osOK;
+}
+
+static osStatus on_read_done(void *ctx, uint16_t bytes_sent)
+{
+    return osOK;
+}
+
+void i2c_regmap_init(void)
+{
+    static uint8_t rx_buffer[32];
+
+    /* GPIO mux: SCL → GPIO4, SDA → GPIO5 */
+    _GPIO.ALT_FUNCT |= (1u << 4) | (1u << 5);
+    _GPIO.IE        |= (1u << 4) | (1u << 5);
+    _GPIO.OD        |= (1u << 4) | (1u << 5);
+    uint32_t mux1 = _SysController.GPIO_MUX1;
+    mux1 = (mux1 & ~((0xFu << A_SYS_GPIO_MUX1__I2Cs_SCL_SEL_SHIFT) |
+                     (0xFu << A_SYS_GPIO_MUX1__I2Cs_SDA_SEL_SHIFT)))
+         | (4u << A_SYS_GPIO_MUX1__I2Cs_SCL_SEL_SHIFT)
+         | (5u << A_SYS_GPIO_MUX1__I2Cs_SDA_SEL_SHIFT);
+    _SysController.GPIO_MUX1 = mux1;
+
+    I2c_InitData_t init = {
+        .i2cHwInstance  = 0,
+        .i2cAddress     = I2C_ADDR,
+        .callbackParam  = NULL,
+        .WriteCallback  = on_write,
+        .ReadCallback   = on_read,
+        .ReadDoneCallback = on_read_done,
+        .bufferSize     = sizeof(rx_buffer),
+        .receiveBuffer  = rx_buffer,
+    };
+    I2c_Init(&init);
+}
+```
+
+> 💡 **See also:** [Project B — Appliance Touch Panel] configures the Gen6 as an I²C peripheral device, where the host MCU reads button state, slider position, and proximity data using a register-map protocol over this exact I²C Client interface. Refer to the project guide for the complete transaction protocol and register map definition.
+
+For full register details on the I²C Client, see Dev Spec sections covering the I²C Slave Controller (base `0x052800`).
