@@ -1659,3 +1659,489 @@ void i2c_regmap_init(void)
 > 💡 **See also:** [Project B — Appliance Touch Panel] configures the Gen6 as an I²C peripheral device, where the host MCU reads button state, slider position, and proximity data using a register-map protocol over this exact I²C Client interface. Refer to the project guide for the complete transaction protocol and register map definition.
 
 For full register details on the I²C Client, see Dev Spec sections covering the I²C Slave Controller (base `0x052800`).
+
+---
+
+## Section 7: I²C — Host (Controller) Mode
+
+### 7.1 Overview
+
+The Gen6 I²C Host block (base address `0x04F000`) implements the controller side of the I²C bus, allowing the Gen6 to initiate transactions to external peripheral devices — LED drivers, sensors, ADCs, EEPROMs, or any other I²C peripheral on the board.
+
+Capabilities:
+- Standard-mode (100 kHz) and Fast-mode (400 kHz)
+- 7-bit addressing
+- Write, read, and combined write-then-read (repeated START) transactions
+- Interrupt-driven ISR (vector 16) for asynchronous operation
+- Separate GPIO pins from the I²C Client block — both can be active simultaneously
+
+The I²C Host SCL and SDA pins are assigned via `GPIO_MUX1` (bits 24–31) and must be configured as open-drain with pull-ups.
+
+#### I²C Host Register Summary
+
+| Register | Address | Description |
+|---|---|---|
+| `TXD` | `0x04F000` | Transmit data FIFO |
+| `RXD` | `0x04F004` | Receive data FIFO |
+| `STAT` | `0x04F008` | Status flags |
+| `CTRL` | `0x04F00C` | Control register |
+| `CYCLES` | `0x04F010` | System clock cycles per I²C bit (sets speed) |
+| `ADDR` | `0x04F014` | Target device address (7-bit) |
+| `TX_HLD_CYC` | `0x04F018` | Transmit hold time (cycles) |
+| `RX_HLD_CYC` | `0x04F01C` | Receive hold time (cycles) |
+| `FLTR_CYC` | `0x04F020` | Input glitch filter (cycles) |
+| `TXAE_THRSH` | `0x04F024` | TX almost-empty threshold |
+| `RXAF_THRSH` | `0x04F028` | RX almost-full threshold |
+| `TX_CNT` | `0x04F02C` | TX FIFO byte count |
+| `RX_CNT` | `0x04F030` | RX FIFO byte count |
+
+### 7.2 Configure I²C Host Clock Rate
+
+The `CYCLES` register holds the number of system clock cycles per I²C bit period. At 75 MHz CPU clock:
+
+| I²C Mode | Bus Speed | CYCLES Value |
+|---|---|---|
+| Standard | 100 kHz | 750 |
+| Fast | 400 kHz | 188 |
+
+The `I2cMasterHw_Init()` driver function calculates and sets `CYCLES` automatically based on the current CPU clock divider:
+
+```c
+esi_i2c_set_mode(&_i2c_master,
+    75000000u / (_SysController.CPUCLK & A_SYS_CPUCLK__CPUCLK_CFG_MASK),
+    ESI_I2C_MODE_FAST);
+// Writes CYCLES = f_CPU / 400,000 → address 0x04F010
+```
+
+Call `I2cMasterHw_SetSpeed(busSpeedInHz)` at runtime to switch between modes without re-initializing the block.
+
+### 7.3 Initialize the I²C Host
+
+Call `I2cMasterHw_Init()` once during startup. It performs the full GPIO and hardware setup:
+
+```c
+#include "I2cMasterHw.h"
+
+/* In your init sequence, after GPIOs_Setup() */
+I2cMasterHw_Init();
+```
+
+Internally, `I2cMasterHw_Init()` does the following — shown here for reference if you need to replicate it for a custom driver:
+
+```c
+/* Configure GPIO pins — open-drain with pull-downs (external pull-ups required) */
+_GPIO.IE       |= (1u << I2C_MASTER_SCL_ICIO) | (1u << I2C_MASTER_SDA_ICIO);
+_GPIO.DATA_OUT |= (1u << I2C_MASTER_SCL_ICIO) | (1u << I2C_MASTER_SDA_ICIO);
+_GPIO.PULL_EN  |= (1u << I2C_MASTER_SCL_ICIO) | (1u << I2C_MASTER_SDA_ICIO);
+_GPIO.PULL_POL &= ~((1u << I2C_MASTER_SCL_ICIO) | (1u << I2C_MASTER_SDA_ICIO));
+
+/* Assign GPIO pins to I²C Host via MUX1 */
+_SysController.GPIO_MUX1 =
+    (_SysController.GPIO_MUX1
+     & ~((A_SYS_GPIO_MUX1__SEL_MASK << A_SYS_GPIO_MUX1__I2Cm_SCL_SEL_SHIFT)
+       | (A_SYS_GPIO_MUX1__SEL_MASK << A_SYS_GPIO_MUX1__I2Cm_SDA_SEL_SHIFT)))
+    | (I2C_MASTER_SCL_ICIO << A_SYS_GPIO_MUX1__I2Cm_SCL_SEL_SHIFT)
+    | (I2C_MASTER_SDA_ICIO << A_SYS_GPIO_MUX1__I2Cm_SDA_SEL_SHIFT);
+
+_GPIO.ALT_FUNCT |= (1u << I2C_MASTER_SCL_ICIO) | (1u << I2C_MASTER_SDA_ICIO);
+_GPIO.OD        |= (1u << I2C_MASTER_SCL_ICIO) | (1u << I2C_MASTER_SDA_ICIO);
+
+/* Reset and configure the I²C Master block */
+_i2c_master.control = ESI_I2C_MASTER | ESI_I2C_RESET_FSM;
+esi_i2c_reset_fifos(&_i2c_master);
+esi_i2c_set_mode(&_i2c_master, f_cpu, ESI_I2C_MODE_FAST);  // 400 kHz
+_i2c_master.filter_cycles = 2;
+_i2c_master.status = 0xFFFF;    // Clear all status flags
+```
+
+**IMPORTANT - `I2C_MASTER_SCL_ICIO` and `I2C_MASTER_SDA_ICIO` are defined in `ProjectConfig.h` for each project — set them to the GPIO pin numbers assigned to I²C Host SCL and SDA on your PCB.**
+
+### 7.4 Perform a Write Transaction
+
+To write bytes to an external device, call `I2cMasterHw_Transact()` with a write buffer and `NULL` for the read buffer:
+
+```c
+#include "I2cMasterHw.h"
+
+/* Write 2 bytes to device at address 0x60 */
+uint8_t tx_data[2] = { 0x01, 0xFF };  // e.g., register 0x01, value 0xFF
+
+Cirque_Status_t result = I2cMasterHw_Transact(
+    0x60,           // 7-bit slave address
+    tx_data,        // write buffer
+    sizeof(tx_data),// bytes to write
+    NULL,           // no read
+    0               // read length = 0
+);
+
+if (result != Cirque_OK)
+{
+    /* Handle error — bus busy, NACK, etc. */
+}
+```
+
+The function generates: START → address+W → tx_data[0] → tx_data[1] → STOP.
+
+### 7.5 Perform a Read Transaction
+
+To read bytes from an external device, pass `NULL` for the write buffer:
+
+```c
+uint8_t rx_buf[4];
+
+Cirque_Status_t result = I2cMasterHw_Transact(
+    0x60,           // 7-bit slave address
+    NULL,           // no write
+    0,
+    rx_buf,         // read buffer
+    sizeof(rx_buf)  // bytes to read
+);
+```
+
+The function generates: START → address+R → rx_buf[0] ← … rx_buf[3] ← NACK → STOP.
+
+### 7.6 Combined Write-Then-Read (Repeated START)
+
+Many I²C devices require a register-address write followed immediately by a read without a STOP in between (a "repeated start" or "restart" transaction). Pass both buffers to perform this automatically:
+
+```c
+uint8_t reg_addr = 0x05;      // Register to read
+uint8_t rx_buf[2];
+
+Cirque_Status_t result = I2cMasterHw_Transact(
+    0x60,           // 7-bit slave address
+    &reg_addr,      // write: register address
+    1,
+    rx_buf,         // read: register value(s)
+    sizeof(rx_buf)
+);
+```
+
+The function generates: START → address+W → reg_addr → RESTART → address+R → rx_buf[0] ← rx_buf[1] ← NACK → STOP.
+
+This is the most common pattern for register-map I²C peripherals. The `LedControl_PCA9532` driver in the SDK uses exactly this pattern to configure the PCA9532 LED driver IC used in Project B.
+
+### 7.7 Using the Internal Buffer Variant
+
+`I2cMasterHw_Transact_InternalBuffer()` copies the write data into an internal 60-byte buffer before transmitting. Use this when you need to pass a stack-allocated or temporary write buffer — the ISR-driven TX path requires the buffer to remain valid through the full transaction, and this variant handles that for you:
+
+```c
+/* Safe with stack-allocated buffers */
+uint8_t cmd[] = { 0x00, 0xAA, 0x55 };
+
+I2cMasterHw_Transact_InternalBuffer(0x60, cmd, sizeof(cmd), NULL, 0);
+```
+
+For write buffers larger than 60 bytes, use `I2cMasterHw_Transact()` with a statically or heap-allocated buffer that outlives the transaction.
+
+### 7.8 Error Handling
+
+`I2cMasterHw_Transact()` returns immediately with `Cirque_ErrorResource` if the bus or controller is already busy. Poll the status before retrying:
+
+```c
+Cirque_Status_t result;
+uint8_t attempts = 0;
+
+do {
+    result = I2cMasterHw_Transact(addr, tx, tx_len, rx, rx_len);
+    if (result == Cirque_ErrorResource)
+        Platform_SpinWait(1);   // Wait 1 ms, then retry
+} while (result == Cirque_ErrorResource && ++attempts < 5);
+```
+
+To check the current controller state:
+
+```c
+I2cMasterStatus_t status = I2cMasterHw_GetStatus();
+// I2cMStatus_Idle      — ready for a new transaction
+// I2cMStatus_Busy_Tx   — transmitting
+// I2cMStatus_Busy_Rx   — receiving
+// I2cMStatus_Error     — error condition, may need reset
+```
+
+If the bus becomes stuck (external device holding SDA low), `I2cMasterHw_Init()` can be called again to reset the block without disturbing other peripherals.
+
+### 7.9 Code Example: Read a Register from an External I²C Sensor
+
+This complete example reads 2 bytes from register `0x00` of a hypothetical I²C sensor at address `0x48`.
+
+```c
+#include "I2cMasterHw.h"
+#include "Gen6_1p3.h"
+
+#define SENSOR_ADDR 0x48
+#define SENSOR_REG  0x00
+
+bool read_sensor(int16_t *result_out)
+{
+    uint8_t reg = SENSOR_REG;
+    uint8_t raw[2];
+
+    Cirque_Status_t status = I2cMasterHw_Transact(
+        SENSOR_ADDR,
+        &reg, 1,    // write register address
+        raw, 2      // read 2 result bytes
+    );
+
+    if (status != Cirque_OK) return false;
+
+    /* Combine MSB and LSB (big-endian, as most sensors output) */
+    *result_out = (int16_t)((raw[0] << 8) | raw[1]);
+    return true;
+}
+```
+
+> 💡 **See also:** [Project B — Appliance Touch Panel] uses the I²C Host in exactly this pattern to configure and control a PCA9532 LED driver IC — writing PWM period, duty cycle, and LED selector registers to control the panel's button backlight. Refer to the project guide for the complete LED driver initialization and control sequence.
+
+For full register details on the I²C Host, see Dev Spec sections covering the I²C Master Controller (base `0x04F000`).
+
+---
+
+## Section 8: Capacitive Sensing — Core Concepts
+
+### 8.1 What the Gen6 AFE Measures
+
+Capacitive sensing is based on the fundamental relationship Q = C × V: a capacitor 
+stores charge (Q) proportional to its capacitance (C) and the voltage (V) applied 
+to it. The Gen6 AFE measures this charge with a sigma-delta ADC.
+
+When you apply a known voltage stimulus to an electrode and measure the charge collected, you can compute the electrode's effective capacitance. When an external object (a finger, water, a stud behind drywall) comes near the electrode, it changes that capacitance — and therefore changes the ADC result. Your firmware detects this change and infers the object's presence, position, or physical property.
+
+The Gen6 AFE achieves very high resolution — the sigma-delta ADC with decimation filtering can resolve sub-femtofarad changes — making it sensitive enough to detect dielectric materials through several millimeters of non-conductive barrier.
+
+### 8.2 Mutual Capacitance vs. Self-Capacitance
+
+The Gen6 supports two fundamental sensing modes, and choosing between them is the most important early design decision.
+
+#### Mutual Capacitance (V2V between TX and RX)
+
+Two distinct electrodes are used: a **TX** electrode that drives a voltage stimulus, and an **RX** electrode that collects the charge coupled across the gap between them. The ADC measures the charge on the RX pin.
+
+- **How detection works:** When a finger touches the surface above the TX–RX pair, it shunts some of the coupled charge to ground, reducing the charge seen at RX. The ADC result decreases.
+- **Best for:** Touchpads, touchscreens, physical sliders and rotaries — any application where your electrodes form a grid and you want to identify which specific cell is touched.
+- **Signal polarity:** Touch → signal **decreases** from baseline.
+
+```
+TX ──── stimulus ────┐
+                     │ mutual capacitance
+RX ──── ADC ────────┘      ← finger shunts charge to ground → ADC result drops
+```
+
+#### Self-Capacitance (Electrode to Ground)
+
+A single electrode's capacitance to the surrounding ground plane is measured. The electrode acts as both the stimulus source and the sense element.
+
+- **How detection works:** When a conductive or dielectric object approaches the electrode, it increases the effective capacitance between the electrode and ground. The ADC result changes.
+- **Best for:** Buttons and sliders, proximity and presence detection, liquid level sensing, and material detection — applications where you need per-electrode independent sensing rather than TX/RX grid intersection.
+- **Signal polarity:** Object approach → signal **increases** from baseline (for most self-cap configurations).
+
+```
+ELECTRODE ──── stimulus + ADC
+               ↕ capacitance to ground
+               ← water / finger / stylus changes this → ADC result changes
+```
+
+#### Mode Selection Guide
+
+| Application | Mode | Reason |
+|---|---|---|
+| Touchpad, precise X/Y position | Mutual cap | Grid-based, high spatial resolution |
+| Buttons/sliders | Self-cap | Single electrode per button or segement of slider, no TX required |
+| Proximity / wake-on-approach | Self-cap | Single electrode per zone, no TX required |
+| Liquid level in a tank | Self-cap | Electrode detects capacitance of liquid column |
+| Material / stud detection through wall | Self-cap | Dielectric change detected per electrode |
+| Impedance / load cell measurement | Voltage measurement mode (`vmode_en`) | Measures voltage directly rather than charge |
+
+> 💡 **See also:** [Project A — Level & Proximity Sensing] uses self-capacitance on individual electrodes to detect a liquid column or dense material behind a non-conductive wall. [Project B — Appliance Touch Panel] uses self-capacitance for discrete button detection where each button electrode is scanned independently. Refer to the respective project guides for complete electrode layout and measurement configuration examples.
+
+### 8.3 RXTX Pin Roles
+
+The Gen6's electrode pins (RXTX pins) are not hardwired as TX or RX — each pin's role is programmed per-measurement by the AFE's pattern and electrode vectors. The same physical pin can be a TX driver in one measurement descriptor and an RX receiver in the next.
+
+Each pin's role per measurement is controlled by its **E_SEL** bits across three vectors (E_SEL0 in the Pattern Vector, E_SEL1 and E_SEL3 in the Electrode Vector):
+
+| E_SEL\[3\] | E_SEL\[2:1\] | E_SEL\[0\] | Pin Role |
+|---|---|---|---|
+| 0 | 00 | 0 | Driven to GND (inactive) |
+| 0 | 00 | 1 | Hi-Z / Button Enabled (floating) |
+| 0 | 00 | 1X | TX — inverted or in-phase with E_Toggle |
+| 0 | 01 | 1 | Driven Shield (static voltage, rejects parasitic cap) |
+| 0 | 01 | 10/11 | Driven Shield — toggle / ramp modes |
+| 0 | 10/11 | X | RX — connected to primary ADC |
+| 0 | 10/11 | 10/11 | RX Rail-Regulate modes (self-cap V2V) |
+
+In practice:
+
+- **Mutual cap measurement:** TX pins have E_SEL = `00_11` (in-phase TX); RX pins have E_SEL = `10_X0` (RX to primary ADC)
+- **Self-cap measurement:** The electrode is set to RX Rail-Regulate mode — the pin both drives and senses simultaneously
+- **Inactive pins:** Set to GND or Hi-Z to avoid interference
+
+The **Driven Shield** mode (DS) is a key technique for self-cap sensing: unused electrodes surrounding the active electrode are driven to the same AC voltage as the active electrode, cancelling parasitic capacitance between them. This dramatically improves sensitivity in dense electrode arrays.
+
+**IMPORTANT - The easiest way to generate measurement and electrode configurations is through Cirque's software tool TouchTools 3 (https://www.cirque.com/touchtools-3)**
+
+### 8.4 AFE Pipeline Overview
+
+A measurement passes through five hardware stages, each controllable by the descriptor configuration:
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│  MEASUREMENT DESCRIPTOR                                              │
+│  (P_IDX, E_IDX, OS_IDX, M_IDX, R_IDX, STOP, LAST, DR, R2, ...)       │
+└─────────────────────┬────────────────────────────────────────────────┘
+                      │
+                      ▼
+┌─────────────────────────────────┐
+│   1. PATTERN GENERATOR          │  • Cycles through descriptors
+│   (PAT_BASE_ADDR: 0x051024)     │  • Sets electrode E_SEL states
+│   Pattern Vector E_SEL bits     │  • Controls aperture, offset polarity
+└─────────────────────┬───────────┘
+                      │
+                      ▼
+┌─────────────────────────────────┐
+│   2. WAVEFORM GENERATOR         │  • Generates TX stimulus timing
+│   (WF_CONFIG: 0x051018)         │  • phi1_hi_cnt / phi1_low_cnt
+│   (WF_START:  0x051014)         │  • Filter / waveform RAM loaded via RF_ADDR
+└─────────────────────┬───────────┘
+                      │
+                      ▼
+┌─────────────────────────────────┐
+│   3. SIGMA-DELTA ADC (SDM)      │  • Integrates charge on RX electrode
+│   (ADC_MEAS_CONFIG: 0x051008)   │  • cc2_vref_low/mid/high_sel sets reference
+│   16 simultaneous channels      │  • ds_sd_en enables driven-shield sigma-delta
+└─────────────────────┬───────────┘
+                      │
+                      ▼
+┌─────────────────────────────────┐
+│   4. DECIMATION FILTER          │  • Averages the 1-bit SDM bit-stream
+│   (DEC_FILT_CFG: 0x051000)      │  • Higher OSR → better SNR, slower frame rate
+│   (FILT_ACC_START: 0x051004)    │  • OSR set via MiscVector.QuantUSR / MaxTogsPerMeas
+└─────────────────────┬───────────┘
+                      │
+                      ▼
+┌─────────────────────────────────┐
+│   5. RESULTS                    │  • 16-channel signed 16-bit results
+│   ADC_RESULT[0..15]             │  • Read from 0x051040–0x05105C (8 registers)
+│   (or AUTO_STORE → SRAM)        │  • Or DMA-copied to SRAM via AUTO_STORE bit
+└─────────────────────────────────┘
+```
+
+### 8.5 Key AFE Control Registers
+
+| Register | Address | Purpose |
+|---|---|---|
+| `DEC_FILT_CFG` | `0x051000` | Decimation filter configuration |
+| `FILT_ACC_START` | `0x051004` | Filter accumulator start value |
+| `ADC_MEAS_CONFIG` | `0x051008` | ADC measurement mode (vmode, reference voltages, driven shield) |
+| `WF_START` | `0x051014` | Waveform start address in waveform RAM |
+| `WF_CONFIG` | `0x051018` | Waveform generator timing (phi1 counts, FEEC/FEEM) |
+| `DESC_BASE_ADDR` | `0x05101C` | Pointer to descriptor array in SRAM |
+| `ELEC_BASE_ADDR` | `0x051020` | Pointer to electrode vector array |
+| `PAT_BASE_ADDR` | `0x051024` | Pointer to pattern vector array |
+| `RSLT_BASE_ADDR` | `0x051034` | Pointer to result storage area + matrix size |
+| `RSLT2_BASE_ADDR` | `0x051038` | Alternate result storage pointer |
+| `ADC_CONTROL` | `0x05103C` | Start/stop, AUTO_STORE, interrupt enable, status |
+| `ADC_RESULT[0..7]` | `0x051040`–`0x05105C` | Eight 32-bit registers holding 16 signed 16-bit channel results |
+
+#### ADC_CONTROL Register Bits (`0x05103C`)
+
+| Bit mask | Name | Description |
+|---|---|---|
+| `0x00000001` | `MEAS_STRT_STP` | Write 1 to start or stop a measurement |
+| `0x00000008` | `AUTO_STORE` | Automatically DMA results to SRAM on each descriptor completion |
+| `0x00000010` | `INT_EN` | Enable AFE interrupt (vector 4) on measurement completion |
+| `0x00000020` | `MEAS_END_INT` | Interrupt on final descriptor (`LAST=1`) only; 0 = interrupt each descriptor |
+| `0x00000100` | `PAT_GEN_BUSY` | Pattern generator active (read-only) |
+| `0x00000200` | `SHIFT_BUSY` | Shift register loading active (read-only) |
+| `0x00000400` | `WAV_GEN_BUSY` | Waveform generator active (read-only) |
+| `0x00000800` | `RSLT_RDY` | Results available in ADC_RESULT registers (read-only) |
+
+### 8.6 Measurement Descriptor Structure
+
+Every measurement the AFE performs is described by a `MeasEngineDescriptor_Gen6_t` — a 32-bit packed structure that tells the AFE which vectors to use, where to store results, and what to do next:
+
+```c
+typedef struct MeasEngineDescriptor_Gen6_t
+{
+    uint32_t P_IDX   : 6;  // Index into Pattern Vector array
+    uint32_t DR      : 1;  // Assert Data Ready when done
+    uint32_t R2      : 1;  // Use RSLT2_BASE_ADDR instead of RSLT_BASE_ADDR
+    uint32_t E_IDX   : 3;  // Index into Electrode Vector array (gain, RX mapping)
+    uint32_t P       : 1;  // Pause before this measurement
+    uint32_t OS_IDX  : 6;  // Index into Offset Vector array (ADC offset comp)
+    uint32_t Freq_Sync:1;  // LFSR frequency sync
+    uint32_t XH      : 1;  // AND E_SEL0 with E_SEL1 (cross-electrode helper)
+    uint32_t M_IDX   : 3;  // Index into Miscellaneous Vector (OSR, timing)
+    uint32_t RE      : 1;  // Repeat this descriptor Repeat_Num times
+    uint32_t R_IDX   : 6;  // Where in result array to store this measurement
+    uint32_t STOP    : 1;  // Stop after this descriptor (don't loop)
+    uint32_t LAST    : 1;  // Last in set — reload descriptor base addr
+} MeasEngineDescriptor_Gen6_t;
+```
+
+A typical self-cap scan of 13 electrodes uses 13 descriptors, each pointing to a different Pattern Vector (which selects the single active electrode and puts others in Driven Shield mode), all sharing the same Electrode Vector and Offset Vector, and placing results at sequential `R_IDX` locations.
+
+### 8.7 The CustomMeas SDK Layer (Recommended Approach)
+
+Directly writing measurement descriptors and vectors is extremely involved and can be somewhat complex which is why we have developed **CustomMeas**. The SDK provides the **CustomMeas** abstraction layer (`CustomMeas.h`, `CustomMeas_Gen6.h`) that sits above the raw AFE registers and provides:
+
+- A task-based measurement engine (`CustomMeas_TaskProcess()`) that calls the AFE and handles the result callback
+- Up to 20 simultaneous measurement configurations (`CUSTOMMEAS_NUM_MEAS`)
+- 16-channel signed 16-bit results per measurement (`Gen6_MeasurementResult_t.result[16]`)
+- A background compensation engine for baseline tracking
+- Persistent storage integration for calibration data
+- Integration with the power manager for low-power scan scheduling
+
+Though measurement configuration can be generated and modified manually, we have simplified the process through proprietary software tools. **Measurement configurations are generated by Cirque's TouchTools 3 software (https://www.cirque.com/touchtools-3)** and placed in `MeasurementConfigs.c` in your project. Measurement configurations generated by TouchTools 3 should be placed into `MeasurementConfigs.c`, from there the typical firmware flow is:
+
+```c
+/* Load the generated measurement configurations */
+CustomMeas_LoadFromGenerated(&CustomMeasTaskInfo);
+
+/* In the main loop — runs pending measurements, calls result callback */
+CustomMeas_TaskProcess(&CustomMeasTaskInfo);
+```
+
+The result callback (`AppLogic_FrameCallback` in the reference projects) receives a pointer to the complete measurement results array:
+
+```c
+void AppLogic_FrameCallback(CustomMeasTaskInfo_t *pInfo)
+{
+    /* pInfo->pResultsArray[meas_index].result[channel] is a signed 16-bit ADC value */
+    int16_t *frame = pInfo->pResultsArray[0].result;
+
+    /* frame[0..15]: ADC results for the 16 channels of measurement 0 */
+    /* A more negative value = higher capacitance = object detected */
+}
+```
+
+### 8.8 Reading Raw ADC Results
+
+Without the CustomMeas layer, poll for completion and read results directly from the hardware registers:
+
+```c
+/* Start a measurement set */
+_AFE.ADC_CONTROL |= A_AFE_ADC_CONTROL__MEAS_STRT_STP;  // 0x05103C
+
+/* Poll until the waveform generator and pattern generator are both idle */
+while (_AFE.ADC_CONTROL & (A_AFE_ADC_CONTROL__PAT_GEN_BUSY |
+                            A_AFE_ADC_CONTROL__WAV_GEN_BUSY))
+{}
+
+/* ADC_RESULT[n] holds two 16-bit signed results per 32-bit register:
+   bits 15:0 = channel (2n), bits 31:16 = channel (2n+1) */
+int16_t ch0  = (int16_t)(_AFE.ADC_RESULT[0] & 0xFFFF);
+int16_t ch1  = (int16_t)(_AFE.ADC_RESULT[0] >> 16);
+int16_t ch2  = (int16_t)(_AFE.ADC_RESULT[1] & 0xFFFF);
+/* ... ch3 through ch15 follow the same pattern */
+```
+
+Alternatively, enable `AUTO_STORE` in `ADC_CONTROL` before starting a measurement. The AFE will automatically DMA results to the SRAM address specified in `RSLT_BASE_ADDR` after each descriptor completes, without CPU intervention:
+
+```c
+_AFE.ADC_CONTROL |= A_AFE_ADC_CONTROL__AUTO_STORE;   // Enable DMA to SRAM
+_AFE.RSLT_BASE_ADDR = (uint32_t)result_buffer_ptr    // SRAM destination
+                    | ((uint32_t)matrix_width << A_AFE_RSLT_BASE_ADDR__MATRIX_SIZE_SHIFT);
+```
+
+For full AFE register details, see Dev Spec sections covering the AFE Controller (base `0x051000`).
