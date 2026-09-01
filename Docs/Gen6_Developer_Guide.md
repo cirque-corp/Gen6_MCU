@@ -24,7 +24,7 @@ The Gen6 family includes three package variants built on the same silicon. All s
 | Feature | Gen6 (QFN64 / "Olympus") | Gen6s (QFN42 / "Timp") | Gen6c (QFN64 / "Nebo") |
 |---|---|---|---|
 | Package | QFN64 | QFN42 | QFN64 |
-| GPIO pins | 9 Output, 15 Input | 4 Output, 10 Input | 4 Output, 10 Input |
+| GPIO pins | 12 Output, 18 Input | 7 Output, 13 Input | 7 Output, 13 Input |
 | RXTX electrode pins | Full set | Reduced set | Reduced set |
 | Multi-IC sync (EXT_CLK, SYNC) | Yes | No | No |
 | JTAG on electrode pins | Supported | Supported | Supported |
@@ -470,3 +470,607 @@ The key ordering constraints:
 > 💡 **See also:** [Project A — Level & Proximity Sensing] uses this exact initialization sequence, then adds `AppLogic_Init()` to configure electrode LEDs, stud-detect thresholds, and GPIO-based push buttons. Refer to the project guide for a complete implementation example.
 
 For full register details on system controller, clock configuration, and LDO registers, see Dev Spec Section covering the System Controller (base `0x050800`).
+
+---
+
+## Section 3: GPIO
+
+### 3.1 Overview
+
+The Gen6 GPIO block (base address `0x052000`) provides general-purpose digital I/O. Pin availability depends on the chip variant:
+
+| | Gen6 (QFN64) | Gen6s (QFN42) | Gen6c (QFN64 / Nebo) |
+|---|---|---|---|
+| Output-capable pins | GPIO0–GPIO11 <br>(12 total) | GPIO0, GPIO4, GPIO5, GPIO8, GPIO9, GPIO10, GPIO11 <br>(7 total) | GPIO0, GPIO4, GPIO5, GPIO8, GPIO9, GPIO10, GPIO11 <br>(7 total) |
+| Input-capable pins | GPIO0–GPI17 <br>(18 total) | GPIO0, GPIO4, GPIO5, GPIO8, GPIO9, GPIO10, GPIO11, GPI12, GPI13, GPI14, GPI15, GPI16, GPI17 (13 total) | GPIO0, GPIO4, GPIO5, GPIO8, GPIO9, GPIO10, GPIO11, GPI12, GPI13, GPI14, GPI15, GPI16, GPI17 (13 total)
+
+**Pin numbering:** This guide uses the **v1.3 numbering** from `Gen6_1p3.h`. GPIO0 is bit 0, GPIO11 is bit 11, etc. **Some schematics label these pins as "ICIO" — there is no functional difference.**
+
+**Special pins:**
+- **GPIO10** — shared with JTAG TDO
+- **GPIO11** — shared with JTAG nRSTB (active-low reset)
+- **GPI12–GPI17** — shared with RXTX electrode pins (E47–E42). These are electrode pins by default; clear the corresponding bit in `ALT_FUNCT` to use as GPI. **Please note that they are input only**
+
+#### GPIO Register Summary
+
+| Register | Address | Description |
+|---|---|---|
+| `DATA_OUT` | `0x052000` | Output data (bits 0–11 writable) |
+| `DATA_IN` | `0x052004` | Input data (bits 0–17 readable) |
+| `IE` | `0x052008` | Input enable (1 = input buffer on) |
+| `OE` | `0x05200C` | Output enable (1 = output driver on) |
+| `OD` | `0x052010` | Open-drain enable (1 = open-drain mode) |
+| `PULL_EN` | `0x052014` | Pull resistor enable (1 = pull active) |
+| `PULL_POL` | `0x052018` | Pull polarity (1 = pull-up, 0 = pull-down) |
+| `DIO_DS0` | `0x05201C` | Drive strength bit 0 |
+| `DIO_DS1` | `0x052020` | Drive strength bit 1 |
+| `ALT_FUNCT` | `0x052024` | Alternate function (1 = electrode/peripheral, 0 = GPIO) |
+| `INT_EN` | `0x052030` | Interrupt enable |
+| `INT_MASK` | `0x052034` | Interrupt mask (1 = masked/disabled) |
+| `INT_TYPE` | `0x052038` | Interrupt type (0 = level, 1 = edge) |
+| `INT_BOTH_EDGE` | `0x05203C` | Both-edge trigger (1 = both edges) |
+| `INT_POL` | `0x052040` | Interrupt polarity (0 = active-low/falling, 1 = active-high/rising) |
+| `INT_MSK_FLGS` | `0x052044` | Masked interrupt flags (read-only) |
+| `INT_RAW_FLGS` | `0x052048` | Raw interrupt flags (W1C — write 1 to clear) |
+| `SYNC_EN` | `0x05204C` | Synchronization enable for input sampling |
+
+### 3.2 Configure a Pin as Output and Drive It
+
+To drive a GPIO pin as a push-pull output, you need to: disable its alternate function, enable the output driver, and write the desired level.
+
+**Example: Drive GPIO3 high.**
+
+**Using the structure-based access (preferred method):**
+
+The SDK provides a `_GPIO` struct that maps directly to the register block. The struct fields are `volatile`, so each access is a real bus transaction:
+
+```c
+_GPIO.ALT_FUNCT &= ~(1u << 3);   // GPIO mode
+_GPIO.OE |= (1u << 3);           // Output enable
+_GPIO.DATA_OUT |= (1u << 3);     // Drive high
+```
+**Using direct-addressing method:**
+
+```c
+#include "Gen6_1p3.h"
+
+#define MEM_WRITE(addr, val)  (*(addr) = (val))
+#define MEM_READ(addr)        (*(addr))
+
+void configure_gpio3_output_high(void)
+{
+    /* 1. Ensure pin is in GPIO mode (not electrode/peripheral) */
+    uint32_t alt = MEM_READ(A_GPIO_ALT_FUNCT);  // 0x052024
+    alt &= ~(1u << 3);
+    MEM_WRITE(A_GPIO_ALT_FUNCT, alt);
+
+    /* 2. Enable output driver */
+    uint32_t oe = MEM_READ(A_GPIO_OE);           // 0x05200C
+    oe |= (1u << 3);
+    MEM_WRITE(A_GPIO_OE, oe);
+
+    /* 3. Drive high */
+    uint32_t data = MEM_READ(A_GPIO_DATA_OUT);    // 0x052000
+    data |= (1u << 3);
+    MEM_WRITE(A_GPIO_DATA_OUT, data);
+}
+```
+
+To drive low, clear the bit in step 3 instead: `data &= ~(1u << 3)`.
+
+
+Both access styles — pointer macros (`*A_GPIO_OE`) and struct fields (`_GPIO.OE`) — hit the same hardware addresses.
+<br>
+
+**Best practice for unused pins:** Drive unused GPIO pins to ground to reduce noise and leakage. The reference projects do this during initialization:
+
+```c
+const uint32_t UnusedGPIOs = (1 << 0) | (1 << 1) | (1 << 2) | (1 << 3) |
+                             (1 << 6) | (1 << 7) | (1 << 8) | (1 << 9);
+
+*A_GPIO_OE |= UnusedGPIOs;          // Enable output on unused pins
+*A_GPIO_DATA_OUT &= ~UnusedGPIOs;   // Drive to ground
+```
+
+### 3.3 Configure a Pin as Input and Read Its State
+
+To read a digital input, enable the input buffer and then read `DATA_IN`.
+
+**Example: Read GPIO16 (an electrode pin used as a button input).**
+
+```c
+void configure_gpio16_input(void)
+{
+    /* 1. Disconnect from AFE — switch to GPIO mode */
+    _GPIO.ALT_FUNCT &= ~(1u << 16);    // 0x052024
+
+    /* 2. Enable input buffer */
+    _GPIO.IE |= (1u << 16);             // 0x052008
+
+    /* 3. Enable internal pull-up */
+    _GPIO.PULL_EN |= (1u << 16);        // 0x052014
+    _GPIO.PULL_POL |= (1u << 16);       // 0x052018 — bit=1 → pull-up
+}
+
+bool read_gpio16(void)
+{
+    return (_GPIO.DATA_IN & (1u << 16)) != 0;  // 0x052004
+}
+```
+
+This pattern is used by the Level Sense project for its physical push buttons on electrode pins GPIO15 and GPIO16.
+
+> 💡 **See also:** [Project A — Level & Proximity Sensing] uses GPIO15 and GPIO16 as discrete push-button inputs with pull-ups for its "AC Scan" and "Deep Scan" buttons. Refer to the project guide for the complete button-handling implementation.
+
+### 3.4 Pull-Up and Pull-Down Resistors
+
+Each GPIO pin has a configurable internal pull resistor. Two registers control it:
+
+| Register | Address | Definition |
+|---|---|---|
+| `PULL_EN` | `0x052014` | Pull resistor (1 == enabled, 0 == disabled) |
+| `PULL_POL` | `0x052018` | Polarity (1 == Pullup, 0 == Pulldown)|
+
+```c
+/* Enable pull-up on GPIO5 */
+_GPIO.PULL_EN  |= (1u << 5);    // Enable pull resistor
+_GPIO.PULL_POL |= (1u << 5);    // Select pull-up
+
+/* Enable pull-down on GPIO7 */
+_GPIO.PULL_EN  |= (1u << 7);    // Enable pull resistor
+_GPIO.PULL_POL &= ~(1u << 7);   // Select pull-down
+```
+
+**Note:** On some electrode pins (GPII12–GPII17), only pull-ups are available — the pull-down option may not be functional depending on the variant. Verify with the Dev Spec pin table for your package.
+
+### 3.5 Drive Strength
+
+Two registers (`DIO_DS0` at `0x05201C` and `DIO_DS1` at `0x052020`) combine to select one of four drive-strength levels per pin. Each pin's strength is encoded as a 2-bit value: {`DIO_DS1[n]`, `DIO_DS0[n]`}.
+
+```c
+/* Set GPIO0 to lowest drive strength (both bits 0) */
+_GPIO.DIO_DS0 &= ~(1u << 0);
+_GPIO.DIO_DS1 &= ~(1u << 0);
+```
+
+The Host Data Ready pin is configured to the lowest drive strength in the reference projects to avoid disturbing the I²C bus:
+
+```c
+_GPIO.DIO_DS0 &= ~HOST_DR_GPIO_MASK;
+_GPIO.DIO_DS1 &= ~HOST_DR_GPIO_MASK;
+```
+
+### 3.6 Open-Drain Mode
+
+Setting a bit in the `OD` register (`0x052010`) configures that pin as open-drain rather than push-pull. This is useful for wired-OR buses or bidirectional signal lines. When in open-drain mode, the pin can only pull low; an external or internal pull-up provides the high level.
+
+```c
+/* Configure GPIO0 as open-drain with pull-up */
+_GPIO.OD      |= (1u << 0);     // Open drain enable
+_GPIO.PULL_EN |= (1u << 0);     // Enable pull resistor
+_GPIO.PULL_POL|= (1u << 0);     // Pull-up
+_GPIO.OE      |= (1u << 0);     // Output enable
+```
+
+### 3.7 GPIO Interrupts
+
+The Gen6 supports per-pin GPIO interrupts with configurable trigger mode. All GPIO interrupts share a single interrupt vector (`VectorNumber_Vgpio = 9`). The SDK provides a `GpioIsrManager` that dispatches to per-pin callbacks.
+
+#### Interrupt Configuration Registers
+
+| Register | Address | Purpose |
+|---|---|---|
+| `INT_EN` | `0x052030` | Enable interrupt generation for this pin |
+| `INT_MASK` | `0x052034` | Mask (suppress) individual pin interrupts (1 = masked) |
+| `INT_TYPE` | `0x052038` | Trigger type: 0 = level, 1 = edge |
+| `INT_BOTH_EDGE` | `0x05203C` | If edge mode: 1 = trigger on both edges |
+| `INT_POL` | `0x052040` | Polarity: 0 = active-low/falling, 1 = active-high/rising |
+| `INT_RAW_FLGS` | `0x052048` | Raw pending flags — write 1 to clear |
+
+#### Step-by-Step: Configure a Rising-Edge Interrupt on GPIO2
+
+```c
+#include "Gen6_1p3.h"
+#include "GpioIsrManager.h"
+#include <esirisc/interrupt.h>
+
+/* 1. Define your callback */
+void my_gpio2_handler(void *ctx)
+{
+    /* Handle the interrupt — read data, set a flag, etc. */
+    /* Clear the raw flag for this pin */
+    _GPIO.INT_RAW_FLGS = (1u << 2);  // W1C: write 1 to clear
+}
+
+/* 2. Configure and register */
+void setup_gpio2_interrupt(void)
+{
+    /* Pin configuration: input with pull-down */
+    _GPIO.ALT_FUNCT &= ~(1u << 2);
+    _GPIO.IE |= (1u << 2);
+    _GPIO.PULL_EN |= (1u << 2);
+    _GPIO.PULL_POL &= ~(1u << 2);     // Pull-down
+
+    /* Interrupt configuration: rising edge */
+    _GPIO.INT_TYPE |= (1u << 2);      // Edge-triggered
+    _GPIO.INT_BOTH_EDGE &= ~(1u << 2);// Single edge only
+    _GPIO.INT_POL |= (1u << 2);       // Rising edge
+
+    /* Clear any stale flag, then enable */
+    _GPIO.INT_RAW_FLGS = (1u << 2);   // Clear pending
+    _GPIO.INT_EN |= (1u << 2);        // Enable interrupt
+    _GPIO.INT_MASK &= ~(1u << 2);     // Unmask
+
+    /* 3. Register with the GPIO ISR manager */
+    GpioIsrData isrData = {
+        .Callback = my_gpio2_handler,
+        .pCallbackData = NULL
+    };
+    GpioIsrManager_RegisterIsrCallback(GPIO2_ISR_SLOT, &isrData);
+}
+```
+
+The `GpioIsrManager` ISR handler reads `INT_MSK_FLGS`, iterates over set bits, and calls the registered callback for each. If no callback is registered for a firing pin, the manager automatically masks that pin's interrupt to prevent runaway interrupts.
+
+#### Synchronization
+
+For noisy or asynchronous signals, enable the input synchronizer by setting the corresponding bit in `SYNC_EN` (`0x05204C`). This adds a two-cycle synchronization delay but prevents metastability issues:
+
+```c
+_GPIO.SYNC_EN |= (1u << 2);  // Synchronize GPIO2 input
+```
+
+### 3.8 Alternate Function Mux
+
+GPIO pins can be reassigned to peripheral functions (UART, I²C, PWM, PS/2) via the system controller's GPIO MUX registers. This is a two-step process:
+
+1. **Set the `ALT_FUNCT` bit** for the pin — this connects the pin to the peripheral mux instead of the GPIO controller.
+2. **Write the GPIO number** into the appropriate MUX register field — this tells the peripheral which physical pin to use.
+
+#### MUX Register Map
+
+| Register | Address | Controls | Field Width |
+|---|---|---|---|
+| `GPIO_MUX0` | `0x050810` | PWM0–PWM4 pin selection | 4 bits each |
+| `GPIO_MUX1` | `0x050814` | UART0 Tx/Rx, UART1 Tx/Rx, I²C Client SCL/SDA, I²C Host SCL/SDA | 4 bits each |
+| `GPIO_MUX2` | `0x050818` | PS/2 Client CLK/DAT, PS/2 Host CLK/DAT, SYNC, EXT_CLK | 4 bits each |
+
+Each 4-bit field holds the GPIO number (0–11) that should carry that peripheral signal.
+
+#### Example: Assign UART0 TX to GPIO9, UART0 RX to GPIO8
+
+```c
+/* 1. Enable alternate function on both pins */
+_GPIO.ALT_FUNCT |= (1u << 9) | (1u << 8);
+
+/* 2. Write GPIO numbers into MUX1 fields */
+uint32_t mux1 = _SysController.GPIO_MUX1;                       // 0x050814
+mux1 &= ~(0xFu << A_SYS_GPIO_MUX1__UART0Tx_SEL_SHIFT);         // Clear Tx field (bits 0–3)
+mux1 |=  (9u   << A_SYS_GPIO_MUX1__UART0Tx_SEL_SHIFT);         // Tx → GPIO9
+mux1 &= ~(0xFu << A_SYS_GPIO_MUX1__UART0Rx_SEL_SHIFT);         // Clear Rx field (bits 4–7)
+mux1 |=  (8u   << A_SYS_GPIO_MUX1__UART0Rx_SEL_SHIFT);         // Rx → GPIO8
+_SysController.GPIO_MUX1 = mux1;
+```
+
+#### Example: Assign I²C Client SCL to GPIO4, SDA to GPIO5
+
+```c
+_GPIO.ALT_FUNCT |= (1u << 4) | (1u << 5);
+
+uint32_t mux1 = _SysController.GPIO_MUX1;
+mux1 &= ~(0xFu << A_SYS_GPIO_MUX1__I2Cs_SCL_SEL_SHIFT);        // Clear I2C SCL client bits (16-19)
+mux1 |=  (4u   << A_SYS_GPIO_MUX1__I2Cs_SCL_SEL_SHIFT);        // Client SCL -> GPIO4
+mux1 &= ~(0xFu << A_SYS_GPIO_MUX1__I2Cs_SDA_SEL_SHIFT);        // Clear I2C SDA client bits (20-23)
+mux1 |=  (5u   << A_SYS_GPIO_MUX1__I2Cs_SDA_SEL_SHIFT);        // Client SDA -> GPIO5
+_SysController.GPIO_MUX1 = mux1;
+```
+
+#### GPIO MUX0 Field Layout (PWM)
+
+| Bits | Field | Peripheral Signal |
+|---|---|---|
+| 3:0 | `PWM0_SEL` | PWM Timer 0 output |
+| 7:4 | `PWM1_SEL` | PWM Timer 1 output |
+| 11:8 | `PWM2_SEL` | PWM234 channel 2 output |
+| 15:12 | `PWM3_SEL` | PWM234 channel 3 output |
+| 19:16 | `PWM4_SEL` | PWM234 channel 4 output |
+
+#### GPIO MUX1 Field Layout (UART, I²C)
+
+| Bits | Field | Peripheral Signal |
+|---|---|---|
+| 3:0 | `UART0Tx_SEL` | UART0 transmit |
+| 7:4 | `UART0Rx_SEL` | UART0 receive |
+| 11:8 | `UART1Tx_SEL` | UART1 transmit |
+| 15:12 | `UART1Rx_SEL` | UART1 receive |
+| 19:16 | `I2Cs_SCL_SEL` | I²C Client clock |
+| 23:20 | `I2Cs_SDA_SEL` | I²C Client data |
+| 27:24 | `I2Cm_SCL_SEL` | I²C Host clock |
+| 31:28 | `I2Cm_SDA_SEL` | I²C Host data |
+
+#### GPIO MUX2 Field Layout (PS/2, Sync) **[Gen6 QFN64 only for SYNC/EXT_CLK]**
+
+| Bits | Field | Peripheral Signal |
+|---|---|---|
+| 3:0 | `PS2C_CLK_SEL` | PS/2 Client clock |
+| 7:4 | `PS2C_DAT_SEL` | PS/2 Client data |
+| 11:8 | `PS2H_CLK_SEL` | PS/2 Host clock |
+| 15:12 | `PS2H_DAT_SEL` | PS/2 Host data |
+| 19:16 | `SYNC_SEL` | Multi-IC sync pin |
+| 20 | `EXT_CLK_EN` | External clock enable |
+
+### 3.9 Electrode Pins as GPIO LED Drivers
+
+On designs that don't use all RXTX electrode pins for capacitive sensing, the unused electrode pins (GPI12–GPI17) can drive LEDs directly. This is the "Electrode LED" pattern used in the Level Sense project.
+
+The configuration is simple: clear the pin's `ALT_FUNCT` bit (switching it from electrode to GPIO), enable the output driver, and set the data bit. The SDK provides a lightweight config structure:
+
+```c
+/* From ElectrodeLedConfig.h */
+typedef struct {
+    uint8_t pinIndex : 6;   // GPIO pin number
+    uint8_t reserved : 2;
+} ElectrodeLEDConfig_t;
+```
+
+The Level Sense project defines 16 electrode LEDs mapped to pins 27–42:
+
+```c
+const ElectrodeLEDConfig_t ElectrodeLEDConfigs[16] = {
+    { .pinIndex = 27 }, // LEVEL6_LED indicator
+    { .pinIndex = 28 }, // LEVEL5_LED indicator
+    /* ... */
+    { .pinIndex = 40 }, // LOW_POWER_LED
+    { .pinIndex = 41 }, // LIVE_WIRE_LED
+    { .pinIndex = 42 }, // DEEP_SCAN_LED
+};
+```
+
+LED state is managed via a bitmask (`ElectrodeLED_CurrentState`) — each bit corresponds to one LED. The platform driver handles the actual GPIO register writes.
+
+> 💡 **See also:** [Project A — Level & Proximity Sensing] uses 13 electrode pins as LED outputs to display liquid level or stud proximity as a bar-graph indicator, plus 3 status LEDs. Refer to the project guide for the full electrode LED mapping and threshold-to-LED logic.
+
+### 3.10 Disabling JTAG to Free GPIO10/GPIO11
+
+GPIO10 (TDO) and GPIO11 (nRSTB) are shared with the JTAG debug port. If your design uses these pins for GPIO (e.g., driving LEDs), you must disable JTAG first by writing to the `SECURITY` register:
+
+```c
+/* Disable JTAG — frees GPIO10 and GPIO11 for general use */
+_SysController.SECURITY = A_SYS_PROT_CODE | (1u << A_SYS_SECURITY_JTAG_DIS_SHIFT);
+// A_SYS_PROT_CODE = 0x7F7E0000, JTAG_DIS_SHIFT = 10
+// Writes 0x7F7E0400 to address 0x05081C
+```
+
+**Warning:** Once JTAG is disabled, you cannot use a JTAG debugger until the next power cycle (or firmware reset that re-enables it). The debug GPIO macros in `DebugGpio.h` provide a convenience macro: `GPIO_DEBUG_DISABLE_JTAG`.
+
+For full GPIO register details, see the Dev Spec sections covering the GPIO Controller (base `0x052000`) and the System Controller GPIO MUX registers (base `0x050810`).
+
+---
+
+## Section 4: PWM
+
+### 4.1 Overview
+
+The Gen6 provides two independent PWM subsystems:
+
+| Block | Timers | Registers | Clock Source | Key Use |
+|---|---|---|---|---|
+| **PWM0, PWM1** | Two 32-bit timers | `0x053000`–`0x053034` | CPU clock (75 MHz) | General-purpose PWM output |
+| **PWM2, PWM3, PWM4** | Three shared channels | `0x053040`–`0x053060` | CPU clock (75 MHz) | Multi-channel LED control, step/ramp |
+
+Each PWM timer output is routed to a GPIO pin via the `GPIO_MUX0` register. Any GPIO0–GPIO11 can carry a PWM signal.
+
+#### PWM Timer 0/1 Register Summary
+
+| Register | PWM0 Address | PWM1 Address | Description |
+|---|---|---|---|
+| `VAL0` | `0x053000` | `0x053020` | Low-time count (cycles pin is low) |
+| `VAL1` | `0x053004` | `0x053024` | High-time count (cycles pin is high) |
+| `COUNT` | `0x053008` | `0x053028` | Current counter value (read-only) |
+| `CTL` | `0x05300C` | `0x05302C` | Control register |
+| `EOI` | `0x053010` | `0x053030` | End-of-interrupt (read to clear) |
+| `IS` | `0x053014` | `0x053034` | Interrupt status |
+
+#### PWM Control Register (CTL) Bits
+
+| Bit | Name | Description |
+|---|---|---|
+| 0 | `ENABLE` | Timer enable (1 = running) |
+| 1 | `ITR_MASK` | Interrupt mask (1 = interrupt suppressed) |
+| 2 | `PWM_EN` | PWM mode enable (1 = PWM output on GPIO, 0 = timer-only mode) |
+
+#### PWM234 Register Summary
+
+| Register | Address | Description |
+|---|---|---|
+| `PWM234_CTL` | `0x053040` | Control for channels 2/3/4 |
+| `PWM234_IRQ_FLAG` | `0x053044` | Interrupt flags |
+| `PWM234_CNTR_VAL` | `0x053048` | Current counter value |
+| `PWM234_CNTR_SET` | `0x05304C` | Counter maximum (period) |
+| `PWM234_HI2` | `0x053050` | Channel 2 high-time |
+| `PWM234_HI3` | `0x053054` | Channel 3 high-time |
+| `PWM234_HI4` | `0x053058` | Channel 4 high-time |
+| `PWM234_STEP` | `0x05305C` | Step size for ramping |
+| `PWM234_THRESH` | `0x053060` | Threshold for step events |
+
+### 4.2 Configure a GPIO Pin as PWM Output
+
+Routing a PWM signal to a GPIO pin requires three steps:
+
+1. **Enable the output driver** and **set alternate function** on the target GPIO
+2. **Select the GPIO number** in the `GPIO_MUX0` register
+3. **Configure the PWM timer** registers and enable
+
+```c
+/* Route PWM0 output to GPIO3 */
+
+/* Step 1: GPIO — output enable + alternate function */
+_GPIO.OE |= (1u << 3);                                   // 0x05200C
+_GPIO.ALT_FUNCT |= (1u << 3);                            // 0x052024
+
+/* Step 2: MUX — tell PWM0 to use GPIO3 */
+uint32_t mux0 = _SysController.GPIO_MUX0;                // 0x050810
+mux0 &= ~(0xFu << A_SYS_GPIO_MUX0__PWM0_SEL_SHIFT);     // Clear PWM0 field (bits 0–3)
+mux0 |= (3u << A_SYS_GPIO_MUX0__PWM0_SEL_SHIFT);        // Select GPIO3
+_SysController.GPIO_MUX0 = mux0;
+```
+
+The `PwmGpio.h` header provides an enumeration for valid PWM GPIO assignments:
+
+```c
+typedef enum PWMGpio_t
+{
+	PwmGpioShift = 0,
+	PwmGpioMask = 0x0F,
+	PwmNumShift = 4,
+	PwmNumMask = 0xF0,
+
+	PWM0_Gpio0  = ( 0 << PwmNumShift ) | ( 0 << PwmGpioShift ),
+	PWM0_Gpio1  = ( 0 << PwmNumShift ) | ( 1 << PwmGpioShift ),
+	PWM0_Gpio2  = ( 0 << PwmNumShift ) | ( 2 << PwmGpioShift ),
+	PWM0_Gpio3  = ( 0 << PwmNumShift ) | ( 3 << PwmGpioShift ),
+	PWM0_Gpio4  = ( 0 << PwmNumShift ) | ( 4 << PwmGpioShift ),
+	PWM0_Gpio5  = ( 0 << PwmNumShift ) | ( 5 << PwmGpioShift ),
+	PWM0_Gpio6  = ( 0 << PwmNumShift ) | ( 6 << PwmGpioShift ),
+	PWM0_Gpio7  = ( 0 << PwmNumShift ) | ( 7 << PwmGpioShift ),
+	PWM0_Gpio8  = ( 0 << PwmNumShift ) | ( 8 << PwmGpioShift ),
+	PWM0_Gpio9  = ( 0 << PwmNumShift ) | ( 9 << PwmGpioShift ),
+	PWM0_Gpio10 = ( 0 << PwmNumShift ) | ( 10 << PwmGpioShift ),
+	PWM0_Gpio11 = ( 0 << PwmNumShift ) | ( 11 << PwmGpioShift ),
+    ...
+} PWMGpio_t;
+```
+
+### 4.3 Set Frequency and Duty Cycle
+
+PWM Timer 0 and 1 generate a square wave where:
+- **`VAL0`** = number of CPU clock cycles the output is **low**
+- **`VAL1`** = number of CPU clock cycles the output is **high**
+- **Period** = `VAL0 + VAL1` cycles
+- **Frequency** = CPU_CLK / (VAL0 + VAL1)
+- **Duty cycle** = VAL1 / (VAL0 + VAL1)
+
+With a 75 MHz CPU clock:
+
+| Desired Frequency | Period (cycles) | VAL0 (50% duty) | VAL1 (50% duty) |
+|---|---|---|---|
+| 1 kHz | 75,000 | 37,500 | 37,500 |
+| 10 kHz | 7,500 | 3,750 | 3,750 |
+| 100 kHz | 750 | 375 | 375 |
+| 1 MHz | 75 | 37 | 38 |
+
+### 4.4 Enable the PWM Timer and Start Output
+
+```c
+/* Configure and start PWM Timer 0 */
+_PwmTimer0.VAL0 = low_cycles;   // 0x053000
+_PwmTimer0.VAL1 = high_cycles;  // 0x053004
+_PwmTimer0.CTL  = A_PWM_TMR_CTL__PWM_EN | A_PWM_TMR_CTL__ENABLE;
+// CTL = 0x05 → bits 2 (PWM_EN) and 0 (ENABLE) set
+```
+
+To **stop** the PWM output:
+
+```c
+_PwmTimer0.CTL &= ~(A_PWM_TMR_CTL__PWM_EN | A_PWM_TMR_CTL__ENABLE);
+// Clears bits 2 and 0 — timer stops, PWM output goes inactive
+```
+
+### 4.5 Code Example: 1 kHz 50% Duty Cycle on GPIO3
+
+This complete example generates a 1 kHz square wave on GPIO3 using PWM Timer 0.
+
+```c
+#include "Gen6_1p3.h"
+
+#define CPU_CLK_HZ      75000000u
+#define TARGET_FREQ_HZ   1000u
+#define DUTY_PERCENT       50u
+
+void pwm_1khz_gpio3(void)
+{
+    uint32_t period_cycles = CPU_CLK_HZ / TARGET_FREQ_HZ;     // 75,000
+    uint32_t high_cycles   = period_cycles * DUTY_PERCENT / 100; // 37,500
+    uint32_t low_cycles    = period_cycles - high_cycles;        // 37,500
+
+    /* 1. Configure GPIO3 as PWM output */
+    _GPIO.DATA_OUT &= ~(1u << 3);          // Start low
+    _GPIO.OE |= (1u << 3);                 // Output enable
+    _GPIO.ALT_FUNCT |= (1u << 3);          // Alternate function
+
+    /* 2. Route PWM0 to GPIO3 via MUX */
+    _SysController.GPIO_MUX0 =
+        (_SysController.GPIO_MUX0 & ~(0xFu << A_SYS_GPIO_MUX0__PWM0_SEL_SHIFT))
+        | (3u << A_SYS_GPIO_MUX0__PWM0_SEL_SHIFT);
+
+    /* 3. Set timing and start */
+    _PwmTimer0.VAL0 = low_cycles;          // Low time:  37,500 cycles
+    _PwmTimer0.VAL1 = high_cycles;         // High time: 37,500 cycles
+    _PwmTimer0.CTL  = A_PWM_TMR_CTL__PWM_EN | A_PWM_TMR_CTL__ENABLE;
+}
+```
+
+### 4.6 PWM Sequences (Animated Transitions)
+
+The SDK's `PWM.h` API provides a higher-level abstraction for animated PWM transitions — useful for LED fade-in/fade-out effects. A `PWM_Sequence_t` defines a starting duty cycle, ending duty cycle, and how quickly to ramp between them:
+
+```c
+typedef struct PWM_Sequence_t {
+    uint32_t fullCycleCount;       // Total clocks per PWM cycle (sets frequency)
+    uint32_t startHighCycleCount;  // Starting high-time (duty cycle at start)
+    uint32_t stopHighCycleCount;   // Ending high-time (duty cycle at end)
+    uint32_t cyclesPerIteration;   // PWM cycles between each duty-cycle step
+    int32_t  iterationDelta;       // Clock-cycle change per step
+} PWM_Sequence_t;
+```
+
+**Example: Fade an LED from 0% to 100% over ~1 second on GPIO6:**
+
+```c
+#include "PWM.h"
+#include "PwmGpio.h"
+
+#define CPU_CLK_HZ  75000000u
+
+/* 1 kHz base frequency, ramp from 0 to full over ~1000 steps */
+static const PWM_Sequence_t fade_in = {
+    .fullCycleCount      = 75000,   // 1 kHz period
+    .startHighCycleCount = 0,       // Start at 0% duty
+    .stopHighCycleCount  = 75000,   // End at 100% duty
+    .cyclesPerIteration  = 1,       // Adjust every PWM cycle
+    .iterationDelta      = 75,      // +75 clocks per step → ~1000 steps total
+};
+
+void start_led_fade_in(void)
+{
+    PWM_StartSequence(&fade_in, PWM0_Gpio6, false);
+}
+
+/* To fade out, call with runInReverse = true: */
+void start_led_fade_out(void)
+{
+    PWM_StartSequence(&fade_in, PWM0_Gpio6, true);
+}
+```
+
+`PWM_StartSequence()` configures the GPIO, sets up the MUX, loads the timer, and enables the PWM interrupt. The ISR (`PwmTimerIsr0`) adjusts `VAL0`/`VAL1` each iteration to ramp the duty cycle. Call `PWM_IsSequenceDone()` to check completion.
+
+> 💡 **See also:** [Project B — Appliance Touch Panel] uses PWM sequences for LED backlight fade-in/fade-out transitions when the panel wakes on proximity detection and sleeps on inactivity. Refer to the project guide for the complete LED brightness control implementation.
+
+**Please note that the PWM_StartSequence implementation is currently only configured for PWM0 and does not use the built-in step/ramp functionality found in PWM2, PWM3, and PWM4.**
+
+### 4.7 Power Considerations
+
+When the PWM timer is idle (no active sequence), you can gate its clock to save power:
+
+```c
+/* Disable PWM clock domain */
+*A_SYS_CLKS_DISABLE |= A_SYS_CLKS_DISABLE__PWM;   // 0x0508C8, bit 6
+
+/* Re-enable before starting PWM */
+*A_SYS_CLKS_DISABLE &= ~A_SYS_CLKS_DISABLE__PWM;
+```
+
+The `PWM_IsPwmActive()` function returns `false` when no PWM output is running, which the power manager can use to decide whether to gate the PWM clock.
+
+For full register details on the PWM timers, see Dev Spec sections covering the PWM Controller (base `0x053000`) and the System Controller GPIO MUX0 register (`0x050810`).
