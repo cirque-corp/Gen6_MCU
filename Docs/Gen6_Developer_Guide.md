@@ -2597,3 +2597,216 @@ For full register details, see Dev Spec §4.4.7.1.8.5 (Misc Vector), §4.4.7.1.8
 
 ---
 
+## Section 13: Dot-Product Engine (Overview)
+
+### 13.1 What It Does and When to Use It
+
+The Dot-Product Engine de-multiplexes ADC measurements using an orthogonal code matrix. Use it when the AFE stores results in the `R2=0` layout and you want those results rearranged for matrix decode instead of being consumed directly as raw frame data.
+
+The Dev Spec calls out three practical pieces of this flow:
+
+- the orthogonal matrix must be transposed before storing it in RAM,
+- the raw AFE results are stored in RAM at `RSLT_BASE_ADDR`, and
+- the dot-product engine reads those results, de-multiplexes them, and writes the output to a de-mux buffer.
+
+The dot-product block is also where compensation data, lock release behavior, and output shift settings are applied.
+
+### 13.2 Set Up Dot-Product Computations on AFE Results
+
+The core registers are:
+
+| Register | Purpose |
+|---|---|
+| `A_DP_OMTRX_BASE_ADDR` (`0x051804`) | Orthogonal matrix base address |
+| `A_DP_RSLT_BASE_ADDR` (`0x051808`) | Raw AFE result base address and number of ADCs |
+| `A_DP_DMUX_BASE_ADDR` (`0x05180C`) | De-multiplexed output base address |
+| `A_DP_COMP_BASE_ADDR` (`0x051800`) | Compensation buffer base address |
+| `A_DP_CONFIG` (`0x051810`) | Dot-product control |
+| `A_DP_STATUS` (`0x051814`) | Status/diagnostic state |
+
+The important `A_DP_CONFIG` bits are:
+
+| Bit(s) | Name | Meaning |
+|---|---|---|
+| 0 | `START` | Start a dot-product operation |
+| 1 | `DOT_PROD_EN` | Enable the dot-product engine |
+| 2 | `INT_EN` | Enable dot-product interrupt |
+| 3 | `USE_COMP` | Use compensation buffer as the initial accumulation value |
+| 6:4 | `O_MATRIX_SIZE` | Orthogonal matrix size (`4x4` to `32x32`) |
+| 8:4 | `NUM_BEFORE_DMUX` | Number of measurements before de-mux starts |
+| 16:19 | `COMP_SHIFT_UP` | Shift compensation values up before accumulation |
+| 20:23 | `DMUX_SHIFT_DOWN` | Shift de-mux results down |
+| 24:28 | `LOCK_RELEASE_NUM` | How many items to process before temporarily releasing the lock |
+| 30 | `LOCK_RELEASE_EN` | Enable lock release behavior |
+| 31 | `RESUME_SEL` | Resume selection behavior |
+
+`A_DP_RSLT_BASE_ADDR` packs the number of ADCs and the raw result address:
+
+```c
+((numAdc << A_DP_RSLT_BASE_ADDR__NUM_ADC_SHIFT) & A_DP_RSLT_BASE_ADDR__NUM_ADC_MASK) |
+((uint32_t)rawResultBase & A_DP_RSLT_BASE_ADDR__RSLT_ADDR_MASK)
+```
+
+### 13.3 Code Example: Start Dot-Product on a Raw Result Buffer
+
+This example sets up a 4x4 dot-product decode for one frame, then starts the engine manually.
+
+```c
+#include "Gen6_1p3.h"
+
+void StartDotProductDecode(uint32_t *orthogonalMatrix,
+                           uint32_t *rawResultBase,
+                           uint32_t *dmuxBase,
+                           uint32_t *compBase,
+                           uint32_t numAdc)
+{
+    uint32_t dpConfig;
+
+    /* The orthogonal matrix must already be transposed in RAM. */
+    MEM_WRITE(A_DP_OMTRX_BASE_ADDR, (uint32_t)orthogonalMatrix);
+    MEM_WRITE(A_DP_DMUX_BASE_ADDR,  (uint32_t)dmuxBase);
+    MEM_WRITE(A_DP_COMP_BASE_ADDR,  (uint32_t)compBase);
+    MEM_WRITE(A_DP_RSLT_BASE_ADDR,
+              ((numAdc << A_DP_RSLT_BASE_ADDR__NUM_ADC_SHIFT) & A_DP_RSLT_BASE_ADDR__NUM_ADC_MASK) |
+              ((uint32_t)rawResultBase & A_DP_RSLT_BASE_ADDR__RSLT_ADDR_MASK));
+
+    dpConfig = 0;
+    dpConfig |= A_DP_CONFIG__DOT_PROD_EN;
+    dpConfig |= A_DP_CONFIG__INT_EN;
+    dpConfig |= A_DP_CONFIG__USE_COMP;
+    dpConfig |= (0u << A_DP_CONFIG__O_MATRIX_SIZE_SHIFT);    /* 4x4 */
+    dpConfig |= (1u << A_DP_CONFIG__NUM_BEFORE_DMUX_SHIFT);   /* de-mux after one frame */
+    dpConfig |= (0u << A_DP_CONFIG__COMP_SHIFT_UP_SHIFT);
+    dpConfig |= (0u << A_DP_CONFIG__DMUX_SHIFT_DOWN_SHIFT);
+    dpConfig |= A_DP_CONFIG__START;
+
+    MEM_WRITE(A_DP_CONFIG, dpConfig);
+
+    while (MEM_READ(A_DP_CONFIG) & A_DP_CONFIG__RUNNING)
+    {
+        /* wait for completion */
+    }
+}
+```
+
+### 13.4 Reading Dot-Product Output
+
+The de-multiplexed data is written to the buffer pointed to by `A_DP_DMUX_BASE_ADDR`. If `USE_COMP=1`, the initial accumulation starts from the compensation buffer. `A_DP_MAX_PRE_DMUX`, `A_DP_MIN_PRE_DMUX`, `A_DP_MAX_POST_DMUX`, and `A_DP_MIN_POST_DMUX` provide diagnostic extremes that are useful when validating scaling or clipping.
+
+> 💡 **See also:** [Project B — Appliance Touch Panel] uses multi-electrode frame data where dot-product de-multiplexing is the natural next step after a raw scan completes. Refer to the project guide for the frame-processing and UI-state update pipeline.
+
+For full register details, see Dev Spec §4.4.8 (Dot-Product Engine), p.144–147, and the AFE Measurement Results section for the raw result layout used as dot-product input.
+
+---
+
+## Section 14: Interrupts
+
+### 14.1 Interrupt Model and Vector Overview
+
+Gen6 uses vectored interrupts. The CPU interrupt vector numbers exposed in the platform header are:
+
+| Source | Vector |
+|---|---|
+| Timer 0 | `VectorNumber_Vtimer0` (`0`) |
+| Timer 1 | `VectorNumber_Vtimer1` (`1`) |
+| UART 0 | `VectorNumber_Vuart0` (`2`) |
+| UART 1 | `VectorNumber_Vuart1` (`3`) |
+| AFE | `VectorNumber_Vafe` (`4`) |
+| Dot-Product Engine | `VectorNumber_VdotProduct` (`5`) |
+| GPIO | `VectorNumber_Vgpio` (`9`) |
+| I2C Client | `VectorNumber_Vi2cSlave` (`12`) |
+| I2C Host | `VectorNumber_Vi2cMaster` (`16`) |
+
+The basic interrupt workflow is the same everywhere: enable the source at the peripheral, unmask it in the CPU interrupt controller, service the cause in the ISR, then clear the source that latched the interrupt.
+
+### 14.2 GPIO Interrupts
+
+GPIO interrupts are configured with these registers (Dev Spec §4.4.9.4 and Table 73):
+
+| Register | Purpose |
+|---|---|
+| `A_GPIO_INT_EN` (`0x052030`) | Enable GPIO pins as interrupt sources |
+| `A_GPIO_INT_MASK` (`0x052034`) | Mask individual GPIO interrupt sources |
+| `A_GPIO_INT_TYPE` (`0x052038`) | Level-sensitive or edge-sensitive mode |
+| `A_GPIO_INT_BOTH_EDGE` (`0x05203C`) | For edge mode, choose both edges or a single edge |
+| `A_GPIO_INT_POL` (`0x052040`) | For edge/level mode, choose rising/high or falling/low polarity |
+| `A_GPIO_INT_MSK_FLGS` (`0x052044`) | Masked interrupt status |
+| `A_GPIO_INT_RAW_FLGS` (`0x052048`) | Raw sticky interrupt flags; clear by writing 1s |
+| `A_GPIO_SYNC_EN` (`0x05204C`) | Synchronize level-sensitive GPIO interrupts to `cpuclk` |
+
+The Dev Spec notes that level-sensitive interrupts stay asserted until the source is cleared, and that very short pulses can produce noisy edge triggers. For production firmware, keep `A_GPIO_SYNC_EN` enabled for synchronous sampling unless you have a specific latency reason not to.
+
+```c
+#include "Gen6_1p3.h"
+
+static volatile uint32_t g_buttonEvent;
+
+void ButtonIrq_Init(uint32_t pin)
+{
+    uint32_t bit = (1u << pin);
+
+    MEM_WRITE(A_GPIO_INT_TYPE,  MEM_READ(A_GPIO_INT_TYPE)  | bit);         /* edge-sensitive */
+    MEM_WRITE(A_GPIO_INT_POL,   MEM_READ(A_GPIO_INT_POL)   | bit);         /* rising/high */
+    MEM_WRITE(A_GPIO_INT_BOTH_EDGE, MEM_READ(A_GPIO_INT_BOTH_EDGE) & ~bit);/* single edge */
+    MEM_WRITE(A_GPIO_INT_MASK,  MEM_READ(A_GPIO_INT_MASK)  & ~bit);        /* unmask */
+    MEM_WRITE(A_GPIO_INT_EN,    MEM_READ(A_GPIO_INT_EN)    | bit);        /* enable source */
+    MEM_WRITE(A_GPIO_SYNC_EN,   MEM_READ(A_GPIO_SYNC_EN)   | bit);        /* sync to cpuclk */
+}
+
+void GPIO_IRQHandler(void)
+{
+    uint32_t pending = MEM_READ(A_GPIO_INT_MSK_FLGS);
+
+    if (pending != 0)
+    {
+        g_buttonEvent |= pending;
+        MEM_WRITE(A_GPIO_INT_RAW_FLGS, pending); /* W1C */
+    }
+}
+```
+
+### 14.3 AFE Interrupts
+
+The AFE interrupt fires when a measurement completes and `INT_EN = 1` in `ADC_CONTROL` (`0x05103C`). Set `DR = 1` in the descriptor that should generate the interrupt, then clear `MEAS_END_INT` by writing 1 back to it inside the ISR.
+
+```c
+#include "Gen6_1p3.h"
+
+static volatile bool g_measurementReady;
+
+void AfeIrq_Enable(void)
+{
+    MEM_WRITE(A_AFE_ADC_CONTROL,
+              MEM_READ(A_AFE_ADC_CONTROL) | A_AFE_ADC_CONTROL__INT_EN);
+}
+
+void AFE_IRQHandler(void)
+{
+    uint32_t ctrl = MEM_READ(A_AFE_ADC_CONTROL);
+
+    if (ctrl & A_AFE_ADC_CONTROL__MEAS_END_INT)
+    {
+        MEM_WRITE(A_AFE_ADC_CONTROL, ctrl | A_AFE_ADC_CONTROL__MEAS_END_INT); /* W1C */
+        g_measurementReady = true;
+    }
+}
+```
+
+### 14.4 UART, I2C, and Timer Interrupts
+
+UART interrupts are enabled per port with `A_UARTx_CONTROL__TXIE`, `A_UARTx_CONTROL__RXIE`, and `A_UARTx_CONTROL__RXBIE`. The status register exposes sticky error flags such as `TXO`, `RXO`, `RXB`, `FE`, and `PE`; the header comments note that those error bits clear by writing 1.
+
+I2C interrupts use `A_I2C_IRQ_MASK` with the event bits you care about: `START`, `ADDR`, `RX_DATA`, `TX_DATA`, `STOP`, `ALT_ADDR`, and `NACK`. The active event flags are read from `A_I2C_FLAG`, and the block provides `A_I2C_FLAG_CLR` for clearing serviced events.
+
+Timer 0 and Timer 1 expose `A_TMR0_CTRL`/`A_TMR0_STAT` and `A_TMR1_CTRL`/`A_TMR1_STAT`.
+
+### 14.5 Best Practices
+
+Keep ISRs short: capture state, clear the source, and defer work to task context. If multiple interrupts can fire together, clear the highest-priority source first so you do not retrigger on stale status. For GPIO edge interrupts, prefer synchronous sampling (`A_GPIO_SYNC_EN`) unless you specifically need asynchronous behavior.
+
+> 💡 **See also:** [Project A — Level & Proximity Sensing] uses GPIO-driven wake/indicator paths around low-power scan loops. [Project B — Appliance Touch Panel] uses AFE completion interrupts to move from a fresh scan frame into UI state updates and peripheral control. Refer to the project guides for the full application event flow.
+
+For full register details, see Dev Spec §4.4.6.9 (System Control Registers), §4.4.7.4 (AFE Interrupt), §4.4.9.4–§4.4.9.5 (GPIO Interrupt and Control Registers), §4.4.10.4 (I2C Client Control Registers), and the UART / timer register tables in §4.4.3 and §4.4.4.
+
+---
+
