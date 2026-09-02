@@ -2,8 +2,151 @@
 
 ---
 
+## Table of Contents
+
+- [Section 1: Introduction](#section-1)
+  - [1.1 What Is the Gen6?](#section-1-1)
+  - [1.2 Chip Variants](#section-1-2)
+  - [1.3 How to Use This Guide](#section-1-3)
+  - [1.4 Reference Projects](#section-1-4)
+  - [1.5 Key Concepts](#section-1-5)
+- [Section 2: Getting Started](#section-2)
+  - [2.1 Minimum Hardware Setup](#section-2-1)
+  - [2.2 Firmware Project Structure and Toolchain](#section-2-2)
+  - [2.3 How to Load Firmware via the I²C Bootloader](#section-2-3)
+  - [2.4 TouchTools3 Workflow for CustomMeas (Recommended)](#section-2-4)
+  - [2.5 Building Firmware](#section-2-5)
+  - [2.6 "Hello World" — Toggle a GPIO Pin](#section-2-6)
+  - [2.7 Initialization Sequence](#section-2-7)
+  - [2.8 Loading Custom Firmware via TouchTools3 (BlueBoard Programmer)](#section-2-8)
+- [Section 3: GPIO](#section-3)
+  - [3.1 Overview](#section-3-1)
+  - [3.2 Configure a Pin as Output and Drive It](#section-3-2)
+  - [3.3 Configure a Pin as Input and Read Its State](#section-3-3)
+  - [3.4 Pull-Up and Pull-Down Resistors](#section-3-4)
+  - [3.5 Drive Strength](#section-3-5)
+  - [3.6 Open-Drain Mode](#section-3-6)
+  - [3.7 GPIO Interrupts](#section-3-7)
+  - [3.8 Alternate Function Mux](#section-3-8)
+  - [3.9 Electrode Pins as GPIO LED Drivers](#section-3-9)
+  - [3.10 Disabling JTAG to Free GPIO10/GPIO11](#section-3-10)
+- [Section 4: PWM](#section-4)
+  - [4.1 Overview](#section-4-1)
+  - [4.2 Configure a GPIO Pin as PWM Output](#section-4-2)
+  - [4.3 Set Frequency and Duty Cycle](#section-4-3)
+  - [4.4 Enable the PWM Timer and Start Output](#section-4-4)
+  - [4.5 Code Example: 1 kHz 50% Duty Cycle on GPIO3](#section-4-5)
+  - [4.6 PWM Sequences (Animated Transitions)](#section-4-6)
+  - [4.7 Power Considerations](#section-4-7)
+- [Section 5: UART](#section-5)
+  - [5.1 Overview](#section-5-1)
+  - [5.2 Configure Baud Rate](#section-5-2)
+  - [5.3 Initialize UART with the UartLib Driver](#section-5-3)
+  - [5.4 Transmit a Byte / Transmit a Buffer](#section-5-4)
+  - [5.5 Receive a Byte](#section-5-5)
+  - [5.6 FIFO Management](#section-5-6)
+  - [5.7 Code Example: printf-Style Debug Output](#section-5-7)
+- [Section 6: I²C — Client (Peripheral) Mode](#section-6)
+  - [6.1 Overview](#section-6-1)
+  - [6.2 Set the Device I²C Address](#section-6-2)
+  - [6.3 Enable the I²C Client Peripheral](#section-6-3)
+  - [6.4 Handle an Incoming Write Transaction (Host → Gen6)](#section-6-4)
+  - [6.5 Handle an Incoming Read Transaction (Host reads from Gen6)](#section-6-5)
+  - [6.6 Complete ISR Structure](#section-6-6)
+  - [6.7 Alternate Address](#section-6-7)
+  - [6.8 Fast-Mode Plus](#section-6-8)
+  - [6.9 Code Example: Simple Register-Map I²C Peripheral](#section-6-9)
+- [Section 7: I²C — Host (Controller) Mode](#section-7)
+  - [7.1 Overview](#section-7-1)
+  - [7.2 Configure I²C Host Clock Rate](#section-7-2)
+  - [7.3 Initialize the I²C Host](#section-7-3)
+  - [7.4 Perform a Write Transaction](#section-7-4)
+  - [7.5 Perform a Read Transaction](#section-7-5)
+  - [7.6 Combined Write-Then-Read (Repeated START)](#section-7-6)
+  - [7.7 Using the Internal Buffer Variant](#section-7-7)
+  - [7.8 Error Handling](#section-7-8)
+  - [7.9 Code Example: Read a Register from an External I²C Sensor](#section-7-9)
+- [Section 8: Capacitive Sensing — Core Concepts](#section-8)
+  - [8.1 Q = C × V — How the Gen6 AFE Measures Capacitance](#section-8-1)
+  - [8.2 Mutual Capacitance vs. Self-Capacitance (V2V vs. R2V)](#section-8-2)
+  - [8.3 RXTX Pin Roles: TX, RX, and Driven Shield](#section-8-3)
+  - [8.4 AFE Pipeline Overview](#section-8-4)
+- [Section 9: Capacitive Sensing — Setting Up a Measurement](#section-9)
+  - [9.1 Configure RXTX Pins for TX and RX Roles](#section-9-1)
+  - [9.2 Write a Measurement Descriptor](#section-9-2)
+  - [9.3 Set AFE Gain and Offset](#section-9-3)
+  - [9.4 Set SDM OSR and Decimation Filter Parameters](#section-9-4)
+  - [9.5 Start a Measurement: Software Trigger vs. Auto-Repeat](#section-9-5)
+  - [9.6 Poll for Completion vs. Use the AFE Interrupt](#section-9-6)
+  - [9.7 Read Raw ADC Results](#section-9-7)
+  - [9.8 Use AUTO_STORE with DMA to RAM](#section-9-8)
+  - [9.9 Code Example: Single Mutual-Cap Measurement on 2 Electrodes](#section-9-9)
+- [Section 10: Capacitive Sensing — Self-Capacitance Mode](#section-10)
+  - [10.1 Configure the Driven Shield DAC (Static, Toggle, Ramp)](#section-10-1)
+  - [10.2 Set Up a V2V Self-Cap Measurement](#section-10-2)
+  - [10.3 Set Up an R2V Self-Cap Measurement](#section-10-3)
+  - [10.4 Reading and Interpreting Results](#section-10-4)
+  - [10.5 Baseline Establishment and Drift Compensation](#section-10-5)
+  - [10.6 Thresholding and Hysteresis](#section-10-6)
+  - [10.7 Code Example: Single-Electrode Presence Detection](#section-10-7)
+- [Section 11: Capacitive Sensing — Multi-Measurement Frames](#section-11)
+  - [11.1 Goal: Scan Multiple Electrodes in One Automated Frame](#section-11-1)
+  - [11.2 Chaining Descriptors for a Frame](#section-11-2)
+  - [11.3 Auto-Increment Through Measurement Patterns](#section-11-3)
+  - [11.4 Result Memory Layout: `R2=0` vs `R2=1`](#section-11-4)
+  - [11.5 Code Example: Scan a 4x4 Mutual-Cap Matrix in One Frame](#section-11-5)
+- [Section 12: Noise Immunity and Signal Integrity](#section-12)
+  - [12.1 Goal: Improve SNR Before Changing Detection Logic](#section-12-1)
+  - [12.2 AFE Settings That Directly Affect Noise Performance](#section-12-2)
+  - [12.3 Driven Shield (DS) for Parasitic Rejection](#section-12-3)
+  - [12.4 Oversampling Trade-Offs (OSR vs. Frame Rate)](#section-12-4)
+  - [12.5 PCB/Shielding Considerations](#section-12-5)
+  - [12.6 Code Example: Noise-Tuned Self-Cap Profile (High-Noise Environment)](#section-12-6)
+- [Section 13: Dot-Product Engine (Overview)](#section-13)
+  - [13.1 What It Does and When to Use It](#section-13-1)
+  - [13.2 Set Up Dot-Product Computations on AFE Results](#section-13-2)
+  - [13.3 Code Example: Start Dot-Product on a Raw Result Buffer](#section-13-3)
+  - [13.4 Reading Dot-Product Output](#section-13-4)
+- [Section 14: Interrupts](#section-14)
+  - [14.1 Interrupt Model and Vector Overview](#section-14-1)
+  - [14.2 GPIO Interrupts](#section-14-2)
+  - [14.3 AFE Interrupts](#section-14-3)
+  - [14.4 UART, I2C, and Timer Interrupts](#section-14-4)
+  - [14.5 Best Practices](#section-14-5)
+- [Section 15: Timers & Watchdog](#section-15)
+  - [15.1 Goal: Generate Periodic Timing and Detect Stalls](#section-15-1)
+  - [15.2 General Timer Usage (Recommended: `TimerLib`)](#section-15-2)
+  - [15.3 Watchdog Timer](#section-15-3)
+  - [15.4 Sleep / Wake and the Low-Power Timer (64 kHz Oscillator)](#section-15-4)
+- [Section 16: Power Management](#section-16)
+  - [16.1 Goal: Turn Off What You Are Not Using](#section-16-1)
+  - [16.2 Clock Gating Individual Peripherals (`CLK_DIS` Bits)](#section-16-2)
+  - [16.3 Sleep Modes and Wake Sources](#section-16-3)
+  - [16.4 Low-Power Sensing Configuration (Recommended: `PowerManager`)](#section-16-4)
+- [Section 17: Multi-IC Synchronization (Gen6 QFN64 only)](#section-17)
+  - [17.1 When and Why to Use Multi-IC Sync](#section-17-1)
+  - [17.2 Host vs. Client IC Configuration](#section-17-2)
+  - [17.3 EXT_CLK Pin Usage](#section-17-3)
+  - [17.4 SYNC Pin Protocol](#section-17-4)
+  - [17.5 UART Synchronization Protocol (Optional Configuration Channel)](#section-17-5)
+  - [17.6 Step-by-Step Bring-Up: Two-IC Synchronized System](#section-17-6)
+- [Section 18: Debugging & Development Tips](#section-18)
+  - [18.1 UART Debugging](#section-18-1)
+  - [18.2 Common Bring-Up Mistakes](#section-18-2)
+  - [18.3 Interpreting AFE Result Noise and Offset](#section-18-3)
+  - [18.4 Using TouchTools3 Alongside Custom Firmware](#section-18-4)
+  - [18.5 MeasLog: On-Device Data Logging for Battery-Powered Devices](#section-18-5)
+- [Appendix A: Register Quick Reference](#appendix-a)
+- [Appendix B: Pin Mux Table](#appendix-b)
+- [Appendix C: Variant Differences](#appendix-c)
+- [Appendix D: Reference Project Index](#appendix-d)
+
+---
+
+<a id="section-1"></a>
 ## Section 1: Introduction
 
+<a id="section-1-1"></a>
 ### 1.1 What Is the Gen6?
 
 The Gen6 is a purpose-built capacitive-sensing System on a Chip (SoC) designed by Cirque Corporation. It integrates:
@@ -17,6 +160,7 @@ The Gen6 is a purpose-built capacitive-sensing System on a Chip (SoC) designed b
 
 **No external host MCU is required. Your application firmware — measurement scheduling, signal processing, thresholding, output driving — runs entirely on the Gen6.**
 
+<a id="section-1-2"></a>
 ### 1.2 Chip Variants
 
 The Gen6 family includes three package variants built on the same silicon. All share the same CPU, AFE, and peripheral set; the differences are pin count, available GPIO, and package-specific features.
@@ -34,6 +178,7 @@ The Gen6 family includes three package variants built on the same silicon. All s
 
 Throughout this guide, features that apply only to a specific variant are marked with a label such as **[Gen6 QFN64 only]**.
 
+<a id="section-1-3"></a>
 ### 1.3 How to Use This Guide
 
 This guide is a **task-oriented companion** to the *Gen6 Development Specification (IC-DS-260513)*, referred to throughout as the "Dev Spec." The two documents serve different purposes:
@@ -46,6 +191,7 @@ This guide is a **task-oriented companion** to the *Gen6 Development Specificati
 
 **Use this guide** when you need to accomplish a task — configure a GPIO, start an AFE measurement, set up UART debug output. **Use the Dev Spec** when you need the full bit-field definition of a register or need to verify a default value.
 
+<a id="section-1-4"></a>
 ### 1.4 Reference Projects
 
 Two companion project guides are available. Each is a complete, buildable firmware project that targets a different application domain. This guide references them with brief inline callouts wherever a feature is used in practice.
@@ -67,7 +213,7 @@ Full details: *Gen6 Project Guide — Appliance Touch Panel*
 | Feature | Project A (Level Sense) | Project B (Appliance Panel) |
 |---|---|---|
 | Self-capacitance measurement | ✔ | ✔ |
-| Mutual-capacitance measurement | — | ✔ |
+| Mutual-capacitance measurement | — | — |
 | GPIO output (indicator LEDs) | ✔ | — |
 | GPIO input (buttons) | ✔ | — |
 | PWM output | — | ✔ |
@@ -82,6 +228,7 @@ Full details: *Gen6 Project Guide — Appliance Touch Panel*
 | Threshold + hysteresis detection | ✔ | ✔ |
 | Electrode-driven LED indicators | ✔ | — |
 
+<a id="section-1-5"></a>
 ### 1.5 Key Concepts
 
 Before writing firmware for the Gen6, understand these foundational concepts.
@@ -198,8 +345,10 @@ The Gen6 supports 17 interrupt sources, mapped to fixed vector numbers:
 
 ---
 
+<a id="section-2"></a>
 ## Section 2: Getting Started
 
+<a id="section-2-1"></a>
 ### 2.1 Minimum Hardware Setup
 
 To run firmware on the Gen6, you need:
@@ -211,6 +360,7 @@ To run firmware on the Gen6, you need:
 - **I²C programming host**: A USB-to-I²C adapter/bridge or host MCU that can speak HID-over-I²C to load firmware via the bootloader (Most customers typically use an Arduino-based Cirque Dev Kit for intial prototyping and integration)
 - **Optional**: UART-to-USB adapter on a UART0 GPIO pin for debug output; JTAG adapter connected to TDI/TCK/TDO/TMS pins for programming
 
+<a id="section-2-2"></a>
 ### 2.2 Firmware Project Structure and Toolchain
 
 Every Gen6 firmware project follows a standard layout. The reference starting point is `Projects_LongTermSupport/Gen6_CustomMeas/`:
@@ -257,6 +407,7 @@ No Eclipse, Cygwin, or external IDE installation is required. The build system i
 
 For initial setup, see the README.md at https://github.com/cirque-corp/Gen6_MCU or use the Quick Start Guide (GP-AN-260715 Gen6 MCU Quick Start Guide) at https://www.cirque.com/documentation.
 
+<a id="section-2-3"></a>
 ### 2.3 How to Load Firmware via the I²C Bootloader
 
 **Please see the How to Program Gen6 via Software Tools Document for non-MCU programming**
@@ -274,6 +425,7 @@ To re-enter the bootloader from running application firmware, issue the `BL_cmd_
 
 **Cirque provides host-side tools (TouchTools3) for easily loading firmware via software for quicker iterations and development. For custom host-side implementations, the I²C transaction format follows the HID-over-I²C specification with the report ID and command byte defined in `BL.h`. For further details on the Cirque Bootloader and integrating an in-system firmware updater into your project, please see IC-AP-200415 Gen6 Bootloader App**
 
+<a id="section-2-4"></a>
 ### 2.4 TouchTools3 Workflow for CustomMeas (Recommended)
 
 For software download and detailed usage documentation, start here:
@@ -295,6 +447,7 @@ The typical CustomMeas workflow is intentionally simple and highly iterative:
 
 After recompiling, those measurement configurations are built into firmware by default, while still supporting runtime changes (enable/disable/tuning) during development and validation.
 
+<a id="section-2-5"></a>
 ### 2.5 Building Firmware
 
 From the project directory:
@@ -344,6 +497,7 @@ Then edit `MyProject/build-config.ps1` to set your project's identity:
 | `ProductId` | Product-specific ID (e.g., `0x1015`) |
 | `VersionId` | Firmware version (e.g., `0x0103` for v1.03) |
 
+<a id="section-2-6"></a>
 ### 2.6 "Hello World" — Toggle a GPIO Pin
 
 This minimal example proves your toolchain, build system, and hardware are working. It toggles GPIO10 high and low in the main loop with a visible delay.
@@ -408,6 +562,7 @@ int main(void)
 
 Build, load via the bootloader, and verify the LED blinks. If it does, your development environment is fully operational.
 
+<a id="section-2-7"></a>
 ### 2.7 Initialization Sequence
 
 The reference projects follow a standard initialization order. Understanding this sequence is essential before customizing:
@@ -492,10 +647,35 @@ The key ordering constraints:
 
 For full register details on system controller, clock configuration, and LDO registers, see Dev Spec Section covering the System Controller (base `0x050800`).
 
+<a id="section-2-8"></a>
+### 2.8 Loading Custom Firmware via TouchTools3 (BlueBoard Programmer)
+
+If you don't have a separate I²C programming host, TouchTools3 can program a compiled firmware image directly onto a Gen6 device connected through a Cirque BlueBoard development board.
+
+**To program the Gen6:**
+
+1. Connect the Gen6 device to your PC through a BlueBoard development board.
+2. Open TouchTools3.
+3. Select **Tools → Update Firmware → Device (Olympus)**.
+4. In the **Port** dropdown, select the COM port for your BlueBoard.
+5. Select **Browse** and point the updater at your custom firmware image (the `.hex` produced by `build.bat build`, Section 2.5).
+6. Select **Program**.
+
+**If programming fails**, the BlueBoard's onboard bridge controller (a Teensy 4.0) may need its own firmware updated first:
+
+1. Select **Tools → Update Firmware → Bridge (Teensy)**.
+2. Verify **Teensy4.0** is selected in the Teensy MCU dropdown.
+3. Select **Program**.
+4. Most boards require pressing the small white button on the Teensy module (mounted on the BlueBoard) to enter its bootloader before the update proceeds.
+
+> 💡 **See also:** Section 2.4 covers the TouchTools3 workflow for iterating on `MeasurementConfigs.c` once firmware is running; this section covers getting a compiled image onto the device in the first place.
+
 ---
 
+<a id="section-3"></a>
 ## Section 3: GPIO
 
+<a id="section-3-1"></a>
 ### 3.1 Overview
 
 The Gen6 GPIO block (base address `0x052000`) provides general-purpose digital I/O. Pin availability depends on the chip variant:
@@ -535,6 +715,7 @@ The Gen6 GPIO block (base address `0x052000`) provides general-purpose digital I
 | `INT_RAW_FLGS` | `0x052048` | Raw interrupt flags (W1C — write 1 to clear) |
 | `SYNC_EN` | `0x05204C` | Synchronization enable for input sampling |
 
+<a id="section-3-2"></a>
 ### 3.2 Configure a Pin as Output and Drive It
 
 To drive a GPIO pin as a push-pull output, you need to: disable its alternate function, enable the output driver, and write the desired level.
@@ -593,6 +774,7 @@ const uint32_t UnusedGPIOs = (1 << 0) | (1 << 1) | (1 << 2) | (1 << 3) |
 *A_GPIO_DATA_OUT &= ~UnusedGPIOs;   // Drive to ground
 ```
 
+<a id="section-3-3"></a>
 ### 3.3 Configure a Pin as Input and Read Its State
 
 To read a digital input, enable the input buffer and then read `DATA_IN`.
@@ -623,6 +805,7 @@ This pattern is used by the Level Sense project for its physical push buttons on
 
 > 💡 **See also:** [Project A — Level & Proximity Sensing] uses GPIO15 and GPIO16 as discrete push-button inputs with pull-ups for its "AC Scan" and "Deep Scan" buttons. Refer to the project guide for the complete button-handling implementation.
 
+<a id="section-3-4"></a>
 ### 3.4 Pull-Up and Pull-Down Resistors
 
 Each GPIO pin has a configurable internal pull resistor. Two registers control it:
@@ -644,6 +827,7 @@ _GPIO.PULL_POL &= ~(1u << 7);   // Select pull-down
 
 **Note:** On some electrode pins (GPII12–GPII17), only pull-ups are available — the pull-down option may not be functional depending on the variant. Verify with the Dev Spec pin table for your package.
 
+<a id="section-3-5"></a>
 ### 3.5 Drive Strength
 
 Two registers (`DIO_DS0` at `0x05201C` and `DIO_DS1` at `0x052020`) combine to select one of four drive-strength levels per pin. Each pin's strength is encoded as a 2-bit value: {`DIO_DS1[n]`, `DIO_DS0[n]`}.
@@ -661,6 +845,7 @@ _GPIO.DIO_DS0 &= ~HOST_DR_GPIO_MASK;
 _GPIO.DIO_DS1 &= ~HOST_DR_GPIO_MASK;
 ```
 
+<a id="section-3-6"></a>
 ### 3.6 Open-Drain Mode
 
 Setting a bit in the `OD` register (`0x052010`) configures that pin as open-drain rather than push-pull. This is useful for wired-OR buses or bidirectional signal lines. When in open-drain mode, the pin can only pull low; an external or internal pull-up provides the high level.
@@ -673,6 +858,7 @@ _GPIO.PULL_POL|= (1u << 0);     // Pull-up
 _GPIO.OE      |= (1u << 0);     // Output enable
 ```
 
+<a id="section-3-7"></a>
 ### 3.7 GPIO Interrupts
 
 The Gen6 supports per-pin GPIO interrupts with configurable trigger mode. All GPIO interrupts share a single interrupt vector (`VectorNumber_Vgpio = 9`). The SDK provides a `GpioIsrManager` that dispatches to per-pin callbacks.
@@ -741,6 +927,7 @@ For noisy or asynchronous signals, enable the input synchronizer by setting the 
 _GPIO.SYNC_EN |= (1u << 2);  // Synchronize GPIO2 input
 ```
 
+<a id="section-3-8"></a>
 ### 3.8 Alternate Function Mux
 
 GPIO pins can be reassigned to peripheral functions (UART, I²C, PWM, PS/2) via the system controller's GPIO MUX registers. This is a two-step process:
@@ -820,6 +1007,7 @@ _SysController.GPIO_MUX1 = mux1;
 | 19:16 | `SYNC_SEL` | Multi-IC sync pin |
 | 20 | `EXT_CLK_EN` | External clock enable |
 
+<a id="section-3-9"></a>
 ### 3.9 Electrode Pins as GPIO LED Drivers
 
 On designs that don't use all RXTX electrode pins for capacitive sensing, the unused electrode pins (GPI12–GPI17) can drive LEDs directly. This is the "Electrode LED" pattern used in the Level Sense project.
@@ -851,6 +1039,7 @@ LED state is managed via a bitmask (`ElectrodeLED_CurrentState`) — each bit co
 
 > 💡 **See also:** [Project A — Level & Proximity Sensing] uses 13 electrode pins as LED outputs to display liquid level or stud proximity as a bar-graph indicator, plus 3 status LEDs. Refer to the project guide for the full electrode LED mapping and threshold-to-LED logic.
 
+<a id="section-3-10"></a>
 ### 3.10 Disabling JTAG to Free GPIO10/GPIO11
 
 GPIO10 (TDO) and GPIO11 (nRSTB) are shared with the JTAG debug port. If your design uses these pins for GPIO (e.g., driving LEDs), you must disable JTAG first by writing to the `SECURITY` register:
@@ -868,8 +1057,10 @@ For full GPIO register details, see the Dev Spec sections covering the GPIO Cont
 
 ---
 
+<a id="section-4"></a>
 ## Section 4: PWM
 
+<a id="section-4-1"></a>
 ### 4.1 Overview
 
 The Gen6 provides two independent PWM subsystems:
@@ -914,6 +1105,7 @@ Each PWM timer output is routed to a GPIO pin via the `GPIO_MUX0` register. Any 
 | `PWM234_STEP` | `0x05305C` | Step size for ramping |
 | `PWM234_THRESH` | `0x053060` | Threshold for step events |
 
+<a id="section-4-2"></a>
 ### 4.2 Configure a GPIO Pin as PWM Output
 
 Routing a PWM signal to a GPIO pin requires three steps:
@@ -962,6 +1154,7 @@ typedef enum PWMGpio_t
 } PWMGpio_t;
 ```
 
+<a id="section-4-3"></a>
 ### 4.3 Set Frequency and Duty Cycle
 
 PWM Timer 0 and 1 generate a square wave where:
@@ -980,6 +1173,7 @@ With a 75 MHz CPU clock:
 | 100 kHz | 750 | 375 | 375 |
 | 1 MHz | 75 | 37 | 38 |
 
+<a id="section-4-4"></a>
 ### 4.4 Enable the PWM Timer and Start Output
 
 ```c
@@ -997,6 +1191,7 @@ _PwmTimer0.CTL &= ~(A_PWM_TMR_CTL__PWM_EN | A_PWM_TMR_CTL__ENABLE);
 // Clears bits 2 and 0 — timer stops, PWM output goes inactive
 ```
 
+<a id="section-4-5"></a>
 ### 4.5 Code Example: 1 kHz 50% Duty Cycle on GPIO3
 
 This complete example generates a 1 kHz square wave on GPIO3 using PWM Timer 0.
@@ -1031,6 +1226,7 @@ void pwm_1khz_gpio3(void)
 }
 ```
 
+<a id="section-4-6"></a>
 ### 4.6 PWM Sequences (Animated Transitions)
 
 The SDK's `PWM.h` API provides a higher-level abstraction for animated PWM transitions — useful for LED fade-in/fade-out effects. A `PWM_Sequence_t` defines a starting duty cycle, ending duty cycle, and how quickly to ramp between them:
@@ -1080,6 +1276,7 @@ void start_led_fade_out(void)
 
 **Please note that the PWM_StartSequence implementation is currently only configured for PWM0 and does not use the built-in step/ramp functionality found in PWM2, PWM3, and PWM4.**
 
+<a id="section-4-7"></a>
 ### 4.7 Power Considerations
 
 When the PWM timer is idle (no active sequence), you can gate its clock to save power:
@@ -1098,8 +1295,10 @@ For full register details on the PWM timers, see Dev Spec sections covering the 
 
 ---
 
+<a id="section-5"></a>
 ## Section 5: UART
 
+<a id="section-5-1"></a>
 ### 5.1 Overview
 
 The Gen6 provides two independent UART peripherals — UART0 and UART1 — with identical register layouts. Both support:
@@ -1166,6 +1365,7 @@ The offset layout is identical for UART0 and UART1; only the base address differ
 | `0x0400` | `RXBIE` | Receive-break interrupt enable |
 | `0x2000` | `RF` | Reset both FIFOs |
 
+<a id="section-5-2"></a>
 ### 5.2 Configure Baud Rate
 
 The `CYCPERBIT` register sets the number of CPU clock cycles per serial bit. The formula is:
@@ -1191,6 +1391,7 @@ uint32_t systemClock = 75000000u / (_SysController.CPUCLK & A_SYS_CPUCLK__CPUCLK
 ctx->hw->cycles_per_bit = systemClock / targetBaudRate;
 ```
 
+<a id="section-5-3"></a>
 ### 5.3 Initialize UART with the UartLib Driver
 
 The `UartLib` driver (in `Environment/Gen6/Platform/`) handles MUX configuration, GPIO setup, baud rate calculation, and ring-buffer-backed ISR operation. **Using it is the recommended approach.**
@@ -1239,6 +1440,7 @@ void uart_init(void)
 4. Calculates and writes `CYCPERBIT`
 5. Writes the `CONTROL` register (enable + framing + RX interrupt)
 
+<a id="section-5-4"></a>
 ### 5.4 Transmit a Byte / Transmit a Buffer
 
 ```c
@@ -1260,6 +1462,7 @@ while (_uart0.status & A_UART_STATUS__TXF);  // 0x04D008, bit 1
 _uart0.tx_data = byte;                        // 0x04D000
 ```
 
+<a id="section-5-5"></a>
 ### 5.5 Receive a Byte
 
 **Polling:**
@@ -1281,6 +1484,7 @@ if (!rb_is_empty(&rxRingBuf))
 }
 ```
 
+<a id="section-5-6"></a>
 ### 5.6 FIFO Management
 
 Each UART has a 4-byte deep TX FIFO and a 4-byte deep RX FIFO. The almost-empty / almost-full thresholds trigger interrupt flags to help manage throughput:
@@ -1307,6 +1511,7 @@ _uart0.status = A_UART_STATUS__TXO | A_UART_STATUS__RXO |
 _uart0.control |= A_UART_CONTROL__RF;   // 0x04D00C, bit 13 — clears both FIFOs
 ```
 
+<a id="section-5-7"></a>
 ### 5.7 Code Example: printf-Style Debug Output
 
 The SDK provides a `DebugPrintf` facility that routes formatted output over both UART and HID serial simultaneously. This is the standard debug output mechanism used in the reference projects.
@@ -1367,8 +1572,10 @@ For full register details on the UART peripherals, see Dev Spec sections coverin
 
 ---
 
+<a id="section-6"></a>
 ## Section 6: I²C — Client (Peripheral) Mode
 
+<a id="section-6-1"></a>
 ### 6.1 Overview
 
 The Gen6 I²C Client block (base `0x052800`) implements the peripheral (slave) side of the I²C bus. The Gen6 uses this block as its primary interface to a host MCU — the host sends commands and reads touch or sensor data over I²C, with the Gen6 acting as the peripheral device.
@@ -1429,6 +1636,7 @@ The hardware sets these bits and holds SCL low (clock stretch) for flags marked 
 
 **Critical:** For flags that stretch SCL (`ADDR`, `RX_DATA`, `TX_DATA`, `ALT_ADDR`), you must write the `FLAG` register value back before the ISR exits. Writing clears the handled flags and releases the clock stretch. Do not use `FLAG_CLR` for these — it clears all flags atomically and may lose concurrent events.
 
+<a id="section-6-2"></a>
 ### 6.2 Set the Device I²C Address
 
 Write the 7-bit address to bits 6:0 of `SLV_ADDR`. The hardware will respond to any I²C transaction addressed to this value.
@@ -1442,6 +1650,7 @@ The default I²C address used by the Gen6 bootloader and reference projects is `
 
 **IMPORTANT - Cirque's software and hardware tools assume address 0x2C by default, customers should highly consider using ALT_ADDR (see Section 6.7) if they desire a different I2C address**
 
+<a id="section-6-3"></a>
 ### 6.3 Enable the I²C Client Peripheral
 
 ```c
@@ -1469,6 +1678,7 @@ _I2cSlave.CTL    |= A_I2C_CTL__EN;           // Enable
 
 **Note on `IRQ_MASK`:** The reference driver masks the `START` and `STOP` interrupts by default and only unmasks `STOP` after an address match. This avoids unnecessary ISR overhead on every bus START condition while idle.
 
+<a id="section-6-4"></a>
 ### 6.4 Handle an Incoming Write Transaction (Host → Gen6)
 
 A host write transaction delivers bytes to the Gen6. The ISR receives each byte sequentially:
@@ -1509,6 +1719,7 @@ void handle_i2c_write_flags(uint8_t flags, uint8_t rxd)
 }
 ```
 
+<a id="section-6-5"></a>
 ### 6.5 Handle an Incoming Read Transaction (Host reads from Gen6)
 
 A host read transaction requests data from the Gen6. The ISR must pre-load `TXD` with the next outgoing byte while SCL is stretched on each `TX_DATA` event:
@@ -1557,6 +1768,7 @@ void handle_i2c_read_flags(uint8_t flags, uint8_t rxd)
 
 **Default idle TX byte:** The reference driver pre-loads `TXD` with `0xA5` (not `0x00`) after initialization and whenever the buffer is exhausted. This is intentional — it provides a recognizable sentinel value on the bus when the Gen6 has nothing to send.
 
+<a id="section-6-6"></a>
 ### 6.6 Complete ISR Structure
 
 The actual `I2cSlaveIsr` registered with the bootloader interrupt table ties the above together. Key points from the reference implementation:
@@ -1586,6 +1798,7 @@ void __attribute__((interrupt)) I2cSlaveIsr(void)
 
 **ISR timing constraint:** The Gen6 I²C Client stretches SCL from the moment a flag-generating event occurs until your ISR writes back to the `FLAG` register. You must complete any required work (reading `RXD`, writing `TXD`, updating state) before writing `FLAG`. Do not call blocking functions or perform flash operations inside the ISR.
 
+<a id="section-6-7"></a>
 ### 6.7 Alternate Address
 
 The Gen6 I²C Client can respond to a second 7-bit address simultaneously. This is useful for systems where the Gen6 needs to appear at two addresses (e.g., HID descriptor address vs. data address).
@@ -1602,6 +1815,7 @@ When the alternate address is matched, the `ALT_ADDR` flag fires (instead of `AD
 _I2cSlave.IRQ_MASK &= ~A_I2C_IRQ_MASK__ALT_ADDR;
 ```
 
+<a id="section-6-8"></a>
 ### 6.8 Fast-Mode Plus
 
 To operate at 1 MHz (Fast-mode Plus), set the `FMP_EN` bit in the `MODE` register. This requires:
@@ -1612,6 +1826,7 @@ To operate at 1 MHz (Fast-mode Plus), set the `FMP_EN` bit in the `MODE` registe
 _I2cSlave.MODE = A_I2C_MODE__FMP_EN;    // 0x05281C, bit 0
 ```
 
+<a id="section-6-9"></a>
 ### 6.9 Code Example: Simple Register-Map I²C Peripheral
 
 This example implements a minimal register-map device — the host writes a register address followed by data bytes, and reads return the current register value.
@@ -1683,8 +1898,10 @@ For full register details on the I²C Client, see Dev Spec sections covering the
 
 ---
 
+<a id="section-7"></a>
 ## Section 7: I²C — Host (Controller) Mode
 
+<a id="section-7-1"></a>
 ### 7.1 Overview
 
 The Gen6 I²C Host block (base address `0x04F000`) implements the controller side of the I²C bus, allowing the Gen6 to initiate transactions to external peripheral devices — LED drivers, sensors, ADCs, EEPROMs, or any other I²C peripheral on the board.
@@ -1716,6 +1933,7 @@ The I²C Host SCL and SDA pins are assigned via `GPIO_MUX1` (bits 24–31) and m
 | `TX_CNT` | `0x04F02C` | TX FIFO byte count |
 | `RX_CNT` | `0x04F030` | RX FIFO byte count |
 
+<a id="section-7-2"></a>
 ### 7.2 Configure I²C Host Clock Rate
 
 The `CYCLES` register holds the number of system clock cycles per I²C bit period. At 75 MHz CPU clock:
@@ -1736,6 +1954,7 @@ esi_i2c_set_mode(&_i2c_master,
 
 Call `I2cMasterHw_SetSpeed(busSpeedInHz)` at runtime to switch between modes without re-initializing the block.
 
+<a id="section-7-3"></a>
 ### 7.3 Initialize the I²C Host
 
 Call `I2cMasterHw_Init()` once during startup. It performs the full GPIO and hardware setup:
@@ -1777,6 +1996,7 @@ _i2c_master.status = 0xFFFF;    // Clear all status flags
 
 **IMPORTANT - `I2C_MASTER_SCL_ICIO` and `I2C_MASTER_SDA_ICIO` are defined in `ProjectConfig.h` for each project — set them to the GPIO pin numbers assigned to I²C Host SCL and SDA on your PCB.**
 
+<a id="section-7-4"></a>
 ### 7.4 Perform a Write Transaction
 
 To write bytes to an external device, call `I2cMasterHw_Transact()` with a write buffer and `NULL` for the read buffer:
@@ -1803,6 +2023,7 @@ if (result != Cirque_OK)
 
 The function generates: START → address+W → tx_data[0] → tx_data[1] → STOP.
 
+<a id="section-7-5"></a>
 ### 7.5 Perform a Read Transaction
 
 To read bytes from an external device, pass `NULL` for the write buffer:
@@ -1821,6 +2042,7 @@ Cirque_Status_t result = I2cMasterHw_Transact(
 
 The function generates: START → address+R → rx_buf[0] ← … rx_buf[3] ← NACK → STOP.
 
+<a id="section-7-6"></a>
 ### 7.6 Combined Write-Then-Read (Repeated START)
 
 Many I²C devices require a register-address write followed immediately by a read without a STOP in between (a "repeated start" or "restart" transaction). Pass both buffers to perform this automatically:
@@ -1842,6 +2064,7 @@ The function generates: START → address+W → reg_addr → RESTART → address
 
 This is the most common pattern for register-map I²C peripherals. The `LedControl_PCA9532` driver in the SDK uses exactly this pattern to configure the PCA9532 LED driver IC used in Project B.
 
+<a id="section-7-7"></a>
 ### 7.7 Using the Internal Buffer Variant
 
 `I2cMasterHw_Transact_InternalBuffer()` copies the write data into an internal 60-byte buffer before transmitting. Use this when you need to pass a stack-allocated or temporary write buffer — the ISR-driven TX path requires the buffer to remain valid through the full transaction, and this variant handles that for you:
@@ -1855,6 +2078,7 @@ I2cMasterHw_Transact_InternalBuffer(0x60, cmd, sizeof(cmd), NULL, 0);
 
 For write buffers larger than 60 bytes, use `I2cMasterHw_Transact()` with a statically or heap-allocated buffer that outlives the transaction.
 
+<a id="section-7-8"></a>
 ### 7.8 Error Handling
 
 `I2cMasterHw_Transact()` returns immediately with `Cirque_ErrorResource` if the bus or controller is already busy. Poll the status before retrying:
@@ -1882,6 +2106,7 @@ I2cMasterStatus_t status = I2cMasterHw_GetStatus();
 
 If the bus becomes stuck (external device holding SDA low), `I2cMasterHw_Init()` can be called again to reset the block without disturbing other peripherals.
 
+<a id="section-7-9"></a>
 ### 7.9 Code Example: Read a Register from an External I²C Sensor
 
 This complete example reads 2 bytes from register `0x00` of a hypothetical I²C sensor at address `0x48`.
@@ -1918,8 +2143,10 @@ For full register details on the I²C Host, see Dev Spec sections covering the I
 
 ---
 
+<a id="section-8"></a>
 ## Section 8: Capacitive Sensing — Core Concepts
 
+<a id="section-8-1"></a>
 ### 8.1 Q = C × V — How the Gen6 AFE Measures Capacitance
 
 Charge (Q) can't be measured directly the way voltage, resistance, and current can. Gen6 instead solves capacitance indirectly using **C = ΔQ/ΔV**: an RXTX pin configured as an RX input measures the change in charge (ΔQ) during a fixed window of time called the **aperture window (AW)**. The change in voltage (ΔV) that produces that charge is created one of two ways, depending on which capacitance you want to measure:
@@ -1929,6 +2156,7 @@ Charge (Q) can't be measured directly the way voltage, resistance, and current c
 
 The signal path (stimulus → acquisition → gain/offset → synchronous rectification → sample & hold → sigma-delta quantization → decimation filter → result) is shared by all measurement types; only the stimulus source and a handful of configuration bits change between mutual-cap and self-cap measurements. (Dev Spec §4.4.7.1.1)
 
+<a id="section-8-2"></a>
 ### 8.2 Mutual Capacitance vs. Self-Capacitance (V2V vs. R2V)
 
 Gen6 defines three primary measurement types (Dev Spec §4.4.7.1, p.100):
@@ -1951,6 +2179,7 @@ The AFE Controller can also be configured for voltage, impedance, current, and m
 
 > 💡 **See also:** [Project A — Level & Proximity Sensing] uses self-capacitance (R2V) on individual electrodes to detect a liquid column or dense material behind a non-conductive wall. [Project B — Appliance Touch Panel] uses self capacitance to scan a button/slider grid. Refer to the respective project guides for complete electrode layout examples.
 
+<a id="section-8-3"></a>
 ### 8.3 RXTX Pin Roles: TX, RX, and Driven Shield
 
 Every RXTX electrode's behavior for a given measurement is controlled by a 4-bit **E_SEL** code, split across four bit-planes: `E_SEL0[#]` (in the Pattern Vector) and `E_SEL1[#]`/`E_SEL2[#]`/`E_SEL3[#]` (in the Electrode Vector), where `[#]` is the electrode number (0–47). For electrode `N`, the effective code is `{E_SEL3[N], E_SEL2[N], E_SEL1[N], E_SEL0[N]}` = `{Mode[1], Mode[0], Act, Pol}`. This is the authoritative decode table (Dev Spec §4.4.7.1.8.6, Table 56):
@@ -1971,6 +2200,7 @@ Every RXTX electrode's behavior for a given measurement is controlled by a 4-bit
 
 Unused electrodes should be placed in a low-Z state (Driven to GND) between measurements to save power. See Section 9.1 for the C code that packs these bits into the Pattern and Electrode Vectors.
 
+<a id="section-8-4"></a>
 ### 8.4 AFE Pipeline Overview
 
 A measurement is executed by the AFE Controller in five stages (Dev Spec §4.4.7.1.3, §4.4.7.2, §4.4.7.2.6, §4.4.7.3):
@@ -1987,6 +2217,7 @@ For full register and circuit details, see Dev Spec §4.4.7 (AFE Controller), p.
 
 ---
 
+<a id="section-9"></a>
 ## Section 9: Capacitive Sensing — Setting Up a Measurement
 
 This section walks through configuring and running a measurement from scratch, using the Descriptor/Pattern/Electrode/Offset/Miscellaneous Vector model defined in Dev Spec §4.4.7.1.8. All vector struct layouts shown here mirror `Includes/MeasEngine_Gen6.h` exactly, and all register addresses mirror `Environment/Gen6/Platform/Includes/Gen6_1p3.h`.
@@ -1996,6 +2227,7 @@ This section walks through configuring and running a measurement from scratch, u
 #define MEM_READ(addr)        (*(addr))
 ```
 
+<a id="section-9-1"></a>
 ### 9.1 Configure RXTX Pins for TX and RX Roles
 
 To assign an electrode's role, set its 4-bit E_SEL code (Section 8.3) across the Pattern Vector (`E_SEL0`) and Electrode Vector (`E_SEL1`–`E_SEL3`). Electrodes 0–31 live in the low word of each `E_SEL<n>` field; electrodes 32–47 live in the high word.
@@ -2038,6 +2270,7 @@ static void SetElectrodeSel(Gen6_PatternVector_t *pat, Gen6_ElectrodeVector_t *e
 
 Only the top 6 RXTX IOs can be overridden as plain GPIO inputs (`RXTX_GPIO`, with an optional pull-up for button-style inputs); this is separate from the general 12-pin GPIO alternate-function mux described in Section 3, and overrides whatever E_SEL value the Pattern Generator assigns to that pin (Dev Spec §4.4.9.3). Disable the pull-up when the pin is used as an electrode.
 
+<a id="section-9-2"></a>
 ### 9.2 Write a Measurement Descriptor
 
 Each measurement is described by a single 32-bit `MeasEngineDescriptor_Gen6_t`. It doesn't hold configuration values directly — it holds **indexes** into the Pattern, Electrode, Offset, and Miscellaneous Vector arrays, plus result placement and control-flow bits (Dev Spec §4.4.7.1.8.1, Table 50):
@@ -2070,6 +2303,7 @@ MeasEngineDescriptor_Gen6_t descriptors[1] = {
 };
 ```
 
+<a id="section-9-3"></a>
 ### 9.3 Set AFE Gain and Offset
 
 **Gain** is set per Electrode Vector via `CC2_GR_MULT[2:0]` and `CC2_GR_DIV[2:0]` (Dev Spec §4.4.7.1.8.3, Table 52):
@@ -2096,6 +2330,7 @@ elec.CC2_GR_DIV  = 2;  /* divisor = 2      -> gain = 2.0 */
 
 Setting a channel's offset duration to 0 disables offset correction for that channel. `G_OS_TX_2X` / `CH_OS_TX_2X` (Electrode Vector) double the respective offset durations.
 
+<a id="section-9-4"></a>
 ### 9.4 Set SDM OSR and Decimation Filter Parameters
 
 The under-sampling ratio is set per measurement by `QuantUSR[1:0]` in the Miscellaneous Vector (Dev Spec §4.4.7.1.8.5, Table 55): `0`=OSR÷1, `1`=÷2, `2`=÷4, `3`=÷8 (a larger divisor means fewer filter coefficients used per PHI_1 event, i.e. a lower effective OSR).
@@ -2107,6 +2342,7 @@ MEM_WRITE(A_AFE_DEC_FILT_CFG, 0x00000000);   /* DecFiltStart = 0, single-pass fi
 MEM_WRITE(A_AFE_FILT_ACC_START, 0x00000000); /* ACCStart = 0 (SDK-provided filter tables set the real value) */
 ```
 
+<a id="section-9-5"></a>
 ### 9.5 Start a Measurement: Software Trigger vs. Auto-Repeat
 
 Writing `MEAS_STRT_STP = 1` to `ADC_CONTROL` (`0x05103C`) starts the Pattern Generator, which executes descriptors back-to-back until it hits a descriptor with `STOP = 1`, or until software writes `MEAS_STRT_STP = 0` to abort immediately:
@@ -2125,6 +2361,7 @@ Two independent repeat mechanisms exist:
 - **`RE` + `Repeat_Num`** (descriptor + Misc Vector): repeats the *same* descriptor/configuration `Repeat_Num` times before advancing — useful for averaging one electrode's reading without consuming extra descriptor slots.
 - **`LAST = 0`** on the final descriptor plus `STOP = 0`: the Pattern Generator reloads `DESC_BASE_ADDR` and re-runs the whole descriptor set continuously (free-running frame capture) until software stops it.
 
+<a id="section-9-6"></a>
 ### 9.6 Poll for Completion vs. Use the AFE Interrupt
 
 **Polling** — read `ADC_CONTROL` and wait for the Pattern/Waveform Generators to go idle:
@@ -2153,6 +2390,7 @@ void AFE_InterruptHandler(void)
 }
 ```
 
+<a id="section-9-7"></a>
 ### 9.7 Read Raw ADC Results
 
 Sixteen channel results are packed two-per-register across `ADC_Result0`…`ADC_Result7` (`0x051040`–`0x05105C`), low half-word = even channel, high half-word = odd channel:
@@ -2164,6 +2402,7 @@ int16_t ch2 = (int16_t)(MEM_READ(A_AFE_ADC_RESULT1) & 0xFFFF);
 /* ch3..ch15 follow the same pattern through ADC_Result7 */
 ```
 
+<a id="section-9-8"></a>
 ### 9.8 Use AUTO_STORE with DMA to RAM
 
 Setting `AUTO_STORE = 1` in `ADC_CONTROL` has the AFE Controller copy results to RAM automatically at the end of each measurement, without CPU involvement. Where they land depends on the descriptor's `R2` bit (Dev Spec §4.4.7.3):
@@ -2182,6 +2421,7 @@ MEM_WRITE(A_AFE_ADC_CONTROL,
           MEM_READ(A_AFE_ADC_CONTROL) | A_AFE_ADC_CONTROL__AUTO_STORE);
 ```
 
+<a id="section-9-9"></a>
 ### 9.9 Code Example: Single Mutual-Cap Measurement on 2 Electrodes
 
 Electrode 0 = TX (in phase with E_Toggle), electrode 1 = RX to primary ADC. One descriptor, one pass, poll for completion, read the raw result.
@@ -2234,8 +2474,10 @@ For full register and vector-field details, see Dev Spec §4.4.7.1.8 (Pattern Ge
 
 ---
 
+<a id="section-10"></a>
 ## Section 10: Capacitive Sensing — Self-Capacitance Mode
 
+<a id="section-10-1"></a>
 ### 10.1 Configure the Driven Shield DAC (Static, Toggle, Ramp)
 
 Self-capacitance measurements derive their stimulus from the **Driven Shield (DS)** reference rather than a TX electrode. `DS_MODE_SEL[1:0]` in the Electrode Vector selects its behavior (Dev Spec §4.4.7.1.8.3, Table 52):
@@ -2258,6 +2500,7 @@ MEM_WRITE(A_AFE_ADC_MEAS_CONFIG,
 electrodeVectors[0].DS_MODE_SEL = 0x2; /* Toggle between Low and High */
 ```
 
+<a id="section-10-2"></a>
 ### 10.2 Set Up a V2V Self-Cap Measurement
 
 For V2V, the electrode stays configured as **RX to Primary ADC** (Mode=`1X`, Act=`0`) — the same E_SEL code used for a mutual-cap RX pin. The self-cap stimulus comes entirely from the Driven Shield reference: set `CC2_VCOM_SEL = 0` (select the DS buffer as the CC2 voltage reference, rather than `LV_VCOM`) and set `DS_MODE_SEL` to toggle (`2`) or ramp (`3`).
@@ -2268,6 +2511,7 @@ electrodeVectors[0].CC2_VCOM_SEL = 0;   /* CC2 reference = Driven Shield buffer 
 electrodeVectors[0].DS_MODE_SEL  = 2;   /* Toggle */
 ```
 
+<a id="section-10-3"></a>
 ### 10.3 Set Up an R2V Self-Cap Measurement
 
 For R2V, the electrode's E_SEL is set to **RX Rail Regulate** (Mode=`1X`, Act=`1`), which resets the pad to a rail voltage (VDD/VSS) before regulating it toward the Driven Shield target each cycle — producing a larger ΔV, and therefore higher sensitivity, than V2V:
@@ -2278,14 +2522,17 @@ SetElectrodeSel(&patternVectors[0], &electrodeVectors[0], electrodeNum, ESEL_MOD
 electrodeVectors[0].DS_MODE_SEL = 2;   /* Toggle between Low and High */
 ```
 
+<a id="section-10-4"></a>
 ### 10.4 Reading and Interpreting Results
 
 Results are read the same way as mutual-cap (Section 9.7): signed 16-bit values from `ADC_RESULT_CH<n>`. Polarity depends on configuration (toggle phase, gain sign, offset), so always characterize the sign of your specific electrode/mode combination empirically rather than assuming a direction — self-cap measurements can present an approaching object as either an increasing or decreasing result depending on `Pol` and DS toggle phase.
 
+<a id="section-10-5"></a>
 ### 10.5 Baseline Establishment and Drift Compensation
 
 Raw self-cap results include a large fixed component from the electrode's baseline capacitance to ground, which drifts slowly with temperature, humidity, and PCB aging. Firmware needs a running baseline (e.g. a slow low-pass filter or averaging window over the raw result) so detection logic operates on the *delta* from baseline rather than the raw value. The `CustomMeas` SDK layer includes a background compensation engine that does this automatically — see Section 8.7 and `CustomMeas_BckgndComp.h`. Firmware should re-seed the baseline after power-up settling and pause tracking while a detection event is active (so the baseline doesn't adapt to a touch/object as if it were the new resting state).
 
+<a id="section-10-6"></a>
 ### 10.6 Thresholding and Hysteresis
 
 Convert a raw delta into a detection event using two thresholds instead of one, to avoid chatter around a single trip point:
@@ -2317,6 +2564,7 @@ bool SelfCapButton_Update(SelfCapButton_t *btn, int16_t rawResult)
 }
 ```
 
+<a id="section-10-7"></a>
 ### 10.7 Code Example: Single-Electrode Presence Detection
 
 Combines Sections 10.2–10.6: configure electrode 3 as V2V self-cap, run one measurement, and apply threshold/hysteresis detection.
@@ -2352,14 +2600,17 @@ For full register details, see Dev Spec §4.4.7.1.8.3 (Electrode Vector Field De
 
 ---
 
+<a id="section-11"></a>
 ## Section 11: Capacitive Sensing — Multi-Measurement Frames
 
+<a id="section-11-1"></a>
 ### 11.1 Goal: Scan Multiple Electrodes in One Automated Frame
 
 To scan a matrix (or any multi-electrode set) without CPU intervention between measurements, chain multiple descriptors and let the Pattern Generator step through them automatically. The CPU writes base addresses once, starts the frame, and reads a complete result block after the frame finishes.
 
 The Pattern Generator was designed for exactly this use case: toggle one TX at a time and read up to 16 RX channels in parallel for each step (Dev Spec §4.4.7.1.8.7).
 
+<a id="section-11-2"></a>
 ### 11.2 Chaining Descriptors for a Frame
 
 Descriptors must be contiguous in RAM or Flash and each descriptor picks one Pattern, Electrode, Offset, and Misc Vector index. For a frame with N measurements:
@@ -2372,6 +2623,7 @@ Descriptors must be contiguous in RAM or Flash and each descriptor picks one Pat
 
 If you need to pause the frame and update static AFE control registers, set `P=1` on a descriptor and resume by writing `1` to `MEAS_PAUSED_CONT` in `ADC_CONTROL` (`0x05103C`).
 
+<a id="section-11-3"></a>
 ### 11.3 Auto-Increment Through Measurement Patterns
 
 `P_IDX` is the main auto-increment mechanism for multi-measurement scans: each descriptor points to a different Pattern Vector element while reusing shared Electrode/Offset/Misc vectors where possible.
@@ -2382,6 +2634,7 @@ For highest throughput, follow Dev Spec optimization guidance (§4.4.7.1.8.7):
 - Group measurements with common references/offset settings, so settling happens once at frame start instead of between every descriptor.
 - Add a final descriptor that drives electrodes to low-Z between scans to reduce power.
 
+<a id="section-11-4"></a>
 ### 11.4 Result Memory Layout: `R2=0` vs `R2=1`
 
 When `AUTO_STORE=1`, result placement is selected by descriptor bit `R2` (Dev Spec §4.4.7.3, Tables 62–65):
@@ -2406,6 +2659,7 @@ When `AUTO_STORE=1`, result placement is selected by descriptor bit `R2` (Dev Sp
 
 Use `R2=0` when your next stage is dot-product de-multiplexing; use `R2=1` when firmware wants each measurement's channel set contiguous in RAM.
 
+<a id="section-11-5"></a>
 ### 11.5 Code Example: Scan a 4x4 Mutual-Cap Matrix in One Frame
 
 This example uses 4 descriptors, each enabling one TX and 4 RX channels, then stores one full 4x4 frame into a sequential buffer (`R2=1`).
@@ -2504,12 +2758,15 @@ For full register details, see Dev Spec §4.4.7.1.8.7 (Measurement Set Optimizat
 
 ---
 
+<a id="section-12"></a>
 ## Section 12: Noise Immunity and Signal Integrity
 
+<a id="section-12-1"></a>
 ### 12.1 Goal: Improve SNR Before Changing Detection Logic
 
 In noisy environments (motor drives, relay switching, AC mains coupling), tune the measurement chain first (stimulus frequency, OSR, filter behavior, and shield drive) before compensating in application logic. Gen6 gives direct controls for this in Pattern, Misc, Electrode, and AFE control registers.
 
+<a id="section-12-2"></a>
 ### 12.2 AFE Settings That Directly Affect Noise Performance
 
 Use these controls first when you see unstable baselines or intermittent false detections:
@@ -2525,6 +2782,7 @@ Use these controls first when you see unstable baselines or intermittent false d
 
 For frame-level throughput/noise trade-offs, the Decimation Filter section explains that higher effective OSR improves averaging while increasing measurement time; under-sampling trades resolution for speed/power while keeping numerical dynamic range consistent (Dev Spec §4.4.7.2.7).
 
+<a id="section-12-3"></a>
 ### 12.3 Driven Shield (DS) for Parasitic Rejection
 
 Driven Shield is a first-line hardware noise/parasitic mitigation tool in self-cap modes:
@@ -2535,6 +2793,7 @@ Driven Shield is a first-line hardware noise/parasitic mitigation tool in self-c
 
 When driving larger DS loads, `DS_SD_EN` (bit 16, `ADC_MEAS_CONFIG`, `0x051008`) enables a low-impedance DS path to electrode 0 when configured as DS output. The Dev Spec also calls out that DS connections to the RX references should have as little added noise/interference as possible (§4.4.7.1.2.2.1).
 
+<a id="section-12-4"></a>
 ### 12.4 Oversampling Trade-Offs (OSR vs. Frame Rate)
 
 Practical rule from the AFE filter/accumulator model:
@@ -2544,6 +2803,7 @@ Practical rule from the AFE filter/accumulator model:
 
 Dev Spec notes that very low oversample configurations can be inaccurate; avoid extreme low-OSR setups for production sensing (see note in §4.4.7.2.7).
 
+<a id="section-12-5"></a>
 ### 12.5 PCB/Shielding Considerations
 
 The Dev Spec provides high-level electrical guidance for DS and reference-noise sensitivity but does not provide a full PCB routing rule set in §4.4.7. Use it this way:
@@ -2552,6 +2812,7 @@ The Dev Spec provides high-level electrical guidance for DS and reference-noise 
 2. Use Driven Shield on neighboring electrodes in self-cap arrays to reduce parasitic loading.
 3. Validate chosen sample frequencies against measured ambient noise (RX enabled, TX off), then lock to the quietest band.
 
+<a id="section-12-6"></a>
 ### 12.6 Code Example: Noise-Tuned Self-Cap Profile (High-Noise Environment)
 
 This snippet shows a measurement profile intended for electrically noisy installations: maximize effective averaging first, then reduce OSR only if frame-rate targets require it.
@@ -2597,8 +2858,10 @@ For full register details, see Dev Spec §4.4.7.1.8.5 (Misc Vector), §4.4.7.1.8
 
 ---
 
+<a id="section-13"></a>
 ## Section 13: Dot-Product Engine (Overview)
 
+<a id="section-13-1"></a>
 ### 13.1 What It Does and When to Use It
 
 When implementing large mutual-cap sensors (ie touchpad), and you are needing to get high-resolution images, the Dot-Product Engine is the next natural step of processing those measurements. The Dot-Product Engine de-multiplexes ADC measurements using an orthogonal code matrix. Use it when the AFE stores results in the `R2=0` layout and you want those results rearranged for matrix decode instead of being consumed directly as raw frame data.
@@ -2611,6 +2874,7 @@ The Dev Spec calls out three practical pieces of this flow:
 
 The dot-product block is also where compensation data, lock release behavior, and output shift settings are applied.
 
+<a id="section-13-2"></a>
 ### 13.2 Set Up Dot-Product Computations on AFE Results
 
 The core registers are:
@@ -2649,6 +2913,7 @@ When `USE_COMP=1`, the comp value read from `A_DP_COMP_BASE_ADDR` must already b
 ((uint32_t)rawResultBase & A_DP_RSLT_BASE_ADDR__RSLT_ADDR_MASK)
 ```
 
+<a id="section-13-3"></a>
 ### 13.3 Code Example: Start Dot-Product on a Raw Result Buffer
 
 This example sets up a 4x4 dot-product decode for one frame, then starts the engine manually.
@@ -2691,6 +2956,7 @@ void StartDotProductDecode(uint32_t *orthogonalMatrix,
 }
 ```
 
+<a id="section-13-4"></a>
 ### 13.4 Reading Dot-Product Output
 
 The de-multiplexed data is written to the buffer pointed to by `A_DP_DMUX_BASE_ADDR`. If `USE_COMP=1`, the initial accumulation starts from the compensation buffer. `A_DP_MAX_PRE_DMUX`, `A_DP_MIN_PRE_DMUX`, `A_DP_MAX_POST_DMUX`, and `A_DP_MIN_POST_DMUX` provide diagnostic extremes that are useful when validating scaling or clipping.
@@ -2701,8 +2967,10 @@ For full register details, see Dev Spec §4.4.8 (Dot-Product Engine), p.144–14
 
 ---
 
+<a id="section-14"></a>
 ## Section 14: Interrupts
 
+<a id="section-14-1"></a>
 ### 14.1 Interrupt Model and Vector Overview
 
 Gen6 uses vectored interrupts. The CPU interrupt vector numbers exposed in the platform header are:
@@ -2721,6 +2989,7 @@ Gen6 uses vectored interrupts. The CPU interrupt vector numbers exposed in the p
 
 The basic interrupt workflow is the same everywhere: enable the source at the peripheral, unmask it in the CPU interrupt controller, service the cause in the ISR, then clear the source that latched the interrupt.
 
+<a id="section-14-2"></a>
 ### 14.2 GPIO Interrupts
 
 GPIO interrupts are configured with these registers (Dev Spec §4.4.9.4 and Table 73):
@@ -2767,6 +3036,7 @@ void GPIO_IRQHandler(void)
 }
 ```
 
+<a id="section-14-3"></a>
 ### 14.3 AFE Interrupts
 
 The AFE interrupt fires when a measurement completes and `INT_EN = 1` in `ADC_CONTROL` (`0x05103C`). Set `DR = 1` in the descriptor that should generate the interrupt, then clear `MEAS_END_INT` by writing 1 back to it inside the ISR.
@@ -2794,6 +3064,7 @@ void AFE_IRQHandler(void)
 }
 ```
 
+<a id="section-14-4"></a>
 ### 14.4 UART, I2C, and Timer Interrupts
 
 UART interrupts are enabled by ORing `A_UART_CONTROL__TXIE`, `A_UART_CONTROL__RXIE`, and `A_UART_CONTROL__RXBIE` into either port's `CONTROL` register (`A_UART0_CONTROL` at `0x04D00C` or `A_UART1_CONTROL` at `0x04E00C` — the bit names are shared since both UARTs use an identical register layout). The `STATUS` register exposes sticky error flags such as `TXO`, `RXO`, `RXB`, `FE`, and `PE`; these clear by writing 1 back to them (see Section 5.6).
@@ -2802,6 +3073,7 @@ I2C interrupt sources are enabled in `A_I2C_IRQ_MASK`: `START`, `ADDR`, `RX_DATA
 
 Timer 0 and Timer 1 expose `A_TMR0_CTRL`/`A_TMR0_STAT` and `A_TMR1_CTRL`/`A_TMR1_STAT`, but see Section 15.2 — their control-bit encoding comes from the eSi-RISC toolchain SDK, so use the `TimerLib` driver rather than writing these bits by hand.
 
+<a id="section-14-5"></a>
 ### 14.5 Best Practices
 
 Keep ISRs short: capture state, clear the source, and defer work to task context. If multiple interrupts can fire together, clear the highest-priority source first so you do not retrigger on stale status. For GPIO edge interrupts, prefer synchronous sampling (`A_GPIO_SYNC_EN`) unless you specifically need asynchronous behavior.
@@ -2812,8 +3084,10 @@ For full register details, see Dev Spec §4.4.6.9 (System Control Registers), §
 
 ---
 
+<a id="section-15"></a>
 ## Section 15: Timers & Watchdog
 
+<a id="section-15-1"></a>
 ### 15.1 Goal: Generate Periodic Timing and Detect Stalls
 
 Gen6 exposes two general-purpose timers, a dedicated PWM-timer channel that can act as a low-power ("T64") timer, and a watchdog timer. Use the general timers for periodic scheduling, timestamping, and software-driven delays; use the watchdog to detect firmware stalls and force a reset if the main loop stops servicing it.
@@ -2830,6 +3104,7 @@ The reset controller records watchdog-caused resets in `A_SYS_RST_STAT__WDT_RST`
 
 `[NEEDS ENGINEERING REVIEW]` — the exact bit encoding of `A_TMR0_CTRL`/`A_TMR1_CTRL` (enable, one-shot vs. continuous, wrap-interrupt-enable) is defined by the eSi-RISC CPU vendor's toolchain SDK (`esirisc/multichannel_timer.h`, shipped with the compiler, not the Cirque Dev Spec) as `ESI_MULTICHANNEL_TIMER_*` constants. Don't hand-derive these bits — use the driver described below, which already encodes them correctly.
 
+<a id="section-15-2"></a>
 ### 15.2 General Timer Usage (Recommended: `TimerLib`)
 
 The IDE ships a timer driver (`Environment/Gen6/Platform/TimerLib.c`, `TimerHw.h`) that wraps both eSi-RISC timers and the low-power PWM/T64 channel behind one API, so firmware never has to hand-encode `ESI_MULTICHANNEL_TIMER_*` control bits:
@@ -2873,6 +3148,7 @@ esi_interrupt_acknowledge(VectorNumber_Vtimer0); /* or VectorNumber_Vtimer1 */
 
 `TimerType_Periodic` restarts automatically on terminal count; `TimerType_Oneshot` stops itself (`hw->control = 0`) after firing once; `TimerType_FreeRun` counts to its maximum value with no compare event, useful for elapsed-time measurement via `Timer_GetValue()`.
 
+<a id="section-15-3"></a>
 ### 15.3 Watchdog Timer
 
 The watchdog requires an unlock sequence before its count or control registers can be written. The verified, working sequence — taken directly from `Environment/Gen6/Platform/WatchDog_Gen6.c` — is:
@@ -2926,6 +3202,7 @@ bool Watchdog_WasResetCause(void)
 }
 ```
 
+<a id="section-15-4"></a>
 ### 15.4 Sleep / Wake and the Low-Power Timer (64 kHz Oscillator)
 
 The Dev Spec defines four oscillator-level power states — ACTIVE, IDLE, SLEEP, SHUTDOWN (Dev Spec §4.4.6.7) — where IDLE stops the 75 MHz oscillator but keeps the 64 kHz oscillator running, and SLEEP stops both until a wake source restarts them. `Environment/Gen6/Platform/PowerLib.c` implements this transition; `Power_SuspendCPU_LowFreqeuncyClock()` is the real, working implementation:
@@ -2967,8 +3244,10 @@ For full register details, see Dev Spec §4.4.6.5 (Reset Overview), §4.4.6.6–
 
 ---
 
+<a id="section-16"></a>
 ## Section 16: Power Management
 
+<a id="section-16-1"></a>
 ### 16.1 Goal: Turn Off What You Are Not Using
 
 The fastest path to lower power on Gen6 is to gate clocks to peripherals you are not actively using, then move the CPU and AFE onto the lowest clock source that still supports the current task. The Dev Spec calls out that most peripherals have independent clock enables and that disabling unused clock domains saves power.
@@ -2981,6 +3260,7 @@ The fastest path to lower power on Gen6 is to gate clocks to peripherals you are
 | `A_SYS_OSC1` (`0x050800`) | 75 MHz oscillator control |
 | `A_SYS_OSC2` (`0x050804`) | 64 kHz oscillator control |
 
+<a id="section-16-2"></a>
 ### 16.2 Clock Gating Individual Peripherals (`CLK_DIS` Bits)
 
 `A_SYS_CLKS_DISABLE` gates these clock domains:
@@ -3038,6 +3318,7 @@ static void TurnOffAfe(void)
 
 Gate a block only after you are done using it, and re-enable it before you next need it — `TurnOnAfe()`/`TurnOffAfe()` pair the AFE clock select (`AFE_CLK__INTERNAL`/`AFE_CLK__DISABLED`) with the `AFE_CTRL`/`DFC` clock-domain gates so both the AFE's own clock and its bus access are disabled together.
 
+<a id="section-16-3"></a>
 ### 16.3 Sleep Modes and Wake Sources
 
 The Dev Spec's firmware-visible oscillator states:
@@ -3056,6 +3337,7 @@ The Dev Spec's firmware-visible oscillator states:
 
 Both functions are exposed through a function-pointer table (`Cirque_PowerApi`) so application code and the `PowerManager` task never need to know which suspend strategy is in use.
 
+<a id="section-16-4"></a>
 ### 16.4 Low-Power Sensing Configuration (Recommended: `PowerManager`)
 
 `Generic/PowerManagement/PowerManager.c` is the SDK's task-based policy layer on top of `PowerLib`. Call `PowerManager_Init()` once at boot with a maximum suspend time, then call `PowerManager_Process()` once per main-loop iteration:
@@ -3078,14 +3360,17 @@ For full register details, see Dev Spec §4.4.6.3–§4.4.6.7 (power, reset, clo
 
 ---
 
+<a id="section-17"></a>
 ## Section 17: Multi-IC Synchronization (Gen6 QFN64 only)
 
 **[Gen6 QFN64 only]** — the `SYNC` and `EXT_CLK` alternate functions are only mux-able on the Gen6 QFN64 ("Olympus") package (Dev Spec §4.4.7.5, Section 1.2). Gen6s and Gen6c do not support multi-IC synchronization.
 
+<a id="section-17-1"></a>
 ### 17.1 When and Why to Use Multi-IC Sync
 
 Use multi-IC synchronization when a single sensor is too large for one Gen6's 48 electrodes, or when independent Gen6 ICs must all measure in lock-step on a shared sensor. Synchronized ICs need three things aligned: a common clock, a common measurement start trigger, and (usually) a shared configuration/results channel between the Host and Client ICs (Dev Spec §4.4.7.5).
 
+<a id="section-17-2"></a>
 ### 17.2 Host vs. Client IC Configuration
 
 One IC is designated Host; all others are Clients. This is set per-IC in `ADC_CONTROL` (`0x05103C`):
@@ -3113,6 +3398,7 @@ void ConfigureAsSyncClient(void)
 
 The Host is responsible for making sure every Client is fully configured (electrodes, descriptors, vectors) *before* the Host starts the synchronized measurement — Clients must already be waiting on the SYNC pin with their configuration loaded.
 
+<a id="section-17-3"></a>
 ### 17.3 EXT_CLK Pin Usage
 
 All synchronized ICs — Host and Clients alike — must share one common external clock, wired into each IC's **GPIO0** pin; Gen6 does not drive its own clock out to other ICs, so this is normally a shared external oscillator/clock generator feeding every IC's GPIO0 in parallel (Dev Spec §4.4.6.6.4). To configure GPIO0 as the external clock input on each IC:
@@ -3141,6 +3427,7 @@ MEM_WRITE(A_AFE_ADC_CONTROL,
 
 If you also want the CPU/system clock synchronized (not just the AFE), set `CPUCLK_SEL[1:0]` (bits 5:4 of `A_SYS_CPUCLK`) to `0x2`/`0x3` (external) — but only after confirming the external clock is already running, and don't disable the internal oscillators until after the switch completes (Dev Spec §4.4.6.6.3).
 
+<a id="section-17-4"></a>
 ### 17.4 SYNC Pin Protocol
 
 `SYNC` is an open-drain, wired-OR pin — any IC on the bus can pull it low. It is assigned to a GPIO via `GPIO_MUX2`'s `SYNC_SEL` field (bits 19:16), the same way other alternate functions are mux-assigned (Section 3.8):
@@ -3159,6 +3446,7 @@ The protocol (Dev Spec §4.4.7.5):
 3. The Host monitors `SYNC`; once it reads high, every Client is ready.
 4. The Host drives `SYNC` low — this is the trigger. All ICs start their measurement on the same AFE clock cycle, and each IC's AFE clock dividers reset at that moment.
 
+<a id="section-17-5"></a>
 ### 17.5 UART Synchronization Protocol (Optional Configuration Channel)
 
 `SYNC` only provides a start trigger — it carries no data. If the Host also needs to push configuration to Clients or pull results back, Dev Spec §4.4.7.5.1 describes using **UART1** as a companion channel (see Section 5 for the UART driver). The example sequence:
@@ -3170,6 +3458,7 @@ The protocol (Dev Spec §4.4.7.5):
 5. Once `SYNC` reads high, the Host pulls it low to start the measurement — this is the same trigger step as Section 17.4.
 6. Every IC drives `SYNC` low again while measuring and preparing its next configuration, then releases it when ready, repeating the cycle.
 
+<a id="section-17-6"></a>
 ### 17.6 Step-by-Step Bring-Up: Two-IC Synchronized System
 
 1. Wire a shared external clock source to GPIO0 on both ICs, and wire `SYNC` between both ICs (open-drain, pulled up).
@@ -3184,8 +3473,10 @@ For full register details, see Dev Spec §4.4.6.6.4 (External Clock), §4.4.7.5�
 
 ---
 
+<a id="section-18"></a>
 ## Section 18: Debugging & Development Tips
 
+<a id="section-18-1"></a>
 ### 18.1 UART Debugging
 
 UART is the primary bring-up and field-debugging tool for Gen6 firmware — there is no substitute needed for most day-to-day issues. Use the `DebugPrintf` facility (Section 5.7) to log initialization progress and runtime state:
@@ -3212,12 +3503,14 @@ uart_send_string("Watchdog_Start done\r\n");
 
 Bracket each initialization step with a UART print — if firmware stops printing partway through, that pinpoints the failing step (and, per Section 15.3, the watchdog will still reset the device if a step truly hangs, and `Watchdog_WasResetCause()` at the next boot confirms it was a stall rather than a brown-out or intentional reset).
 
+<a id="section-18-2"></a>
 ### 18.2 Common Bring-Up Mistakes
 
 - **I2C address conflicts.** TouchTools3 and Cirque's other host tools assume address `0x2C` by default (Section 6.2). If your board also needs a different address, use `ALT_ADDR` (Section 6.7) rather than changing the primary address, so Cirque's tools keep working unmodified.
 - **RXTX pin configuration errors.** A pin left in an unintended E_SEL state (Section 8.3) will either float, get stuck driven to ground, or fight another electrode's stimulus. Common causes: forgetting to set `ALT_FUNCT` correctly when swapping a pin between GPIO and electrode use (Section 1.5, Section 3.1), or reusing an Electrode/Pattern Vector across measurements without re-checking every electrode's `E_SEL` bits for the new configuration.
 - **AFE "not starting."** `AFE_CLK_SEL` in `ADC_CONTROL` resets to `Disabled` (Section 12.2, Section 17.3) — a measurement will never complete if the AFE clock was never enabled. Also check that `A_SYS_CLKS_DISABLE__AFE_CTRL` and `A_SYS_CLKS_DISABLE__DFC` are both clear (Section 16.2); if either clock domain is gated, the AFE cannot run or cannot write results to RAM even though `MEAS_STRT_STP` was written.
 
+<a id="section-18-3"></a>
 ### 18.3 Interpreting AFE Result Noise and Offset
 
 Use this as a quick triage list before diving into full tuning (Sections 9–12):
@@ -3230,11 +3523,173 @@ Use this as a quick triage list before diving into full tuning (Sections 9–12)
 | Result clips/saturates at large signals | Gain too high, or SDM in high-gain/low-SNR range | Section 9.3 (`CC2_GR_MULT`/`CC2_GR_DIV`), Section 12.2 (`SDM_RANGE`) |
 | Result changes direction unexpectedly between electrodes | `Pol`/DS toggle-phase difference between electrodes | Section 10.4 (self-cap polarity) |
 
+<a id="section-18-4"></a>
 ### 18.4 Using TouchTools3 Alongside Custom Firmware
 
 TouchTools3 (Section 2.4) is not limited to CustomMeas-only projects — it can attach to any Gen6 firmware image that implements the expected measurement-streaming interface, so you can use it as a live debugging aid during custom firmware bring-up: stream raw ADC results in real time, watch how they respond to touch/proximity, and confirm electrode/gain/offset configuration visually instead of only from `DEBUG_PRINTF` numbers. Once the design behaves correctly in TouchTools3, use **Tools → Export Source to Clipboard** and merge the exported configuration into `MeasurementConfigs.c`, exactly as described in Section 2.4.
 
-For full register and behavior references cited throughout this section, see Dev Spec §4.4.7 (AFE Controller) and §4.4.10 (I²C Client), and the reference implementations already cited in Sections 5, 6, 8–12, and 15–17.
+<a id="section-18-5"></a>
+### 18.5 MeasLog: On-Device Data Logging for Battery-Powered Devices
+
+Battery-powered, field-deployed devices (Project A) usually aren't tethered to a UART or debugger when the problem you need to diagnose actually happens — a rare sensor drift, an unexpected wake, a watchdog reset hours after the device left your bench. `MeasLog` (`Includes/MeasLog.h`, plus a project-provided `MeasLog.c`) writes timestamped measurement snapshots directly to a reserved flash region so they survive resets and can be pulled off the device after the fact, without a live debug session.
+
+#### 18.5.1 Enabling MeasLog in a Project
+
+1. Add `-DMEAS_LOG_ENABLE=1` to your project's build defines (`build-config.ps1`).
+2. Add a `MeasLog.c` to your source list (use `Projects_LongTermSupport/Gen6_LevelSense/src/MeasLog.c` as a starting point).
+3. Reserve a flash region in your linker script by defining `_MEAS_LOG_START` and `_MEAS_LOG_STOP` within main flash:
+
+```ld
+_MEAS_LOG_NUM_SECTORS = 8; /* 8 x 2KB sectors = 16KB */
+_MEAS_LOG_SIZE = FLASH_SECTOR_SIZE * _MEAS_LOG_NUM_SECTORS;
+_MEAS_LOG_START = FLASH_MAIN_START + _CODE_FLASH_AVAILABLE;
+_MEAS_LOG_STOP  = _MEAS_LOG_START + _MEAS_LOG_SIZE;
+```
+
+**If your project does not use MeasLog, you must still set `-DMEAS_LOG_ENABLE=0` explicitly.** `MeasLog.h` defaults `MEAS_LOG_ENABLE` to `1` when undefined, and `CustomMeas_Gen6.c` calls `MeasLog_LogCustomMeasFrame()` unconditionally — without a `MeasLog.c` in your build and the define set to `0`, linking fails with an undefined reference.
+
+#### 18.5.2 Logging Frames
+
+```c
+#include "MeasLog.h"
+
+/* Start (or restart) a capture window - this erases all previous log data. */
+MeasLog_Init();
+
+/* Call once per measurement frame you want captured. */
+MeasLog_LogCustomMeasFrame(frameResults, resultCount, Cirque_GetTimestampUs());
+```
+
+Tie `MeasLog_Init()` to an explicit trigger (a button press, a factory-test command, first boot) rather than calling it every boot — each call erases the entire log region. Logging stops silently once the region is full; there is no wraparound.
+
+#### 18.5.3 On-Flash Record Format
+
+Each record is a 12-byte header immediately followed by its payload, padded to 4-byte alignment:
+
+| Offset | Size | Field | Meaning |
+|---|---:|---|---|
+| 0 | 4 | `magic` | `0x4D4C4F47` (`'MLOG'`) |
+| 4 | 4 | `timestampUs` | Timestamp in microseconds |
+| 8 | 2 | `valueCount` | Number of `int16_t` values in the payload |
+| 10 | 2 | `payloadBytes` | Payload size in bytes |
+| 12 | `payloadBytes` | payload | `valueCount` signed 16-bit measurement values |
+
+#### 18.5.4 Reading Logs Back
+
+There is no in-firmware read-back API — logs are read from flash externally (e.g. a memory dump via the bootloader's `read_memory` command, Section 1.5, works without a debugger). Parse the dump by walking records until an invalid magic value or erased (`0xFF`) region is found:
+
+```python
+import struct
+
+def parse_measlog_region(blob: bytes):
+    MAGIC, records, offset = 0x4D4C4F47, [], 0
+    while offset + 12 <= len(blob):
+        magic, ts_us, count, payload_bytes = struct.unpack_from('<IIHH', blob, offset)
+        if magic != MAGIC:
+            break
+        values = list(struct.unpack_from(f'<{count}h', blob, offset + 12))
+        records.append({'timestamp_us': ts_us, 'values': values})
+        offset += ((12 + payload_bytes + 3) & ~3)  # advance, 4-byte aligned
+    return records
+```
+
+#### 18.5.5 Capacity Planning
+
+Capacity is roughly `(region size) / (12 + payload bytes, rounded up to 4 bytes)`. With the default 16 KB region and default 320-value cap (640-byte payload), that's about 25 full-size records; use fewer values per frame or a larger `_MEAS_LOG_NUM_SECTORS` for more history. Override the per-record cap with `-DMEAS_LOG_MAX_VALUES=<n>`.
+
+> 💡 **See also:** [Project A — Level & Proximity Sensing] uses `MeasLog` to capture measurement history around field events without needing a live UART connection, then reads the flash region back during post-deployment analysis. Refer to the project guide for the specific trigger conditions used to start a capture window.
+
+For full register and behavior references cited throughout this section, see Dev Spec §4.4.7 (AFE Controller) and §4.4.10 (I²C Client), the reference implementations already cited in Sections 5, 6, 8–12, and 15–17, and `Includes/MeasLog.h` plus `Projects_LongTermSupport/Gen6_LevelSense/docs/MeasLog_Guide.md` for MeasLog specifically.
+
+---
+
+<a id="appendix-a"></a>
+## Appendix A: Register Quick Reference
+
+One-page pointer from peripheral → base address → key registers → where it's covered in this guide. For complete bit-field definitions and reset values, see the cited Dev Spec sections.
+
+| Peripheral | Base Address | Key Registers | Covered In |
+|---|---|---|---|
+| General Timers (0/1) | `0x04B000` | `TMR0/1_COUNT`, `_COMP`, `_STAT`, `_CTRL` | Section 15 |
+| Watchdog | `0x04C000` | `WDT_COUNT`, `_CTRL`, `_UNLK1`, `_UNLK2` | Section 15 |
+| UART0 | `0x04D000` | `TXDATA`, `RXDATA`, `STATUS`, `CONTROL`, `CYCPERBIT` | Section 5 |
+| UART1 | `0x04E000` | Same register layout as UART0 | Section 5 |
+| I²C Host (Master) | `0x04F000` | `TXD`, `RXD`, `STAT`, `CTRL`, `CYCLES`, `ADDR` | Section 7 |
+| Flash Controller | `0x050000` | `PROTECT`, `PTR`, `DATA`, `CTL` | Section 1.5, 18.5 |
+| System Controller | `0x050800` | `OSC1`, `OSC2`, `CPUCLK`, `SENSCLK`, `AFECLK`, `GPIO_MUX0/1/2`, `CLKS_DISABLE`, `SECURITY` | Sections 1, 3, 15, 16, 17 |
+| AFE Controller | `0x051000` | `DEC_FILT_CFG`, `ADC_MEAS_CONFIG`, `WF_START`/`WF_CONFIG`, `DESC/ELEC/PAT/OS/MISC_BASE_ADDR`, `RSLT`/`RSLT2_BASE_ADDR`, `ADC_CONTROL`, `ADC_RESULT0`–`7` | Sections 8–12, 17 |
+| Dot-Product Engine | `0x051800` | `COMP/OMTRX/RSLT/DMUX_BASE_ADDR`, `CONFIG`, `STATUS` | Section 13 |
+| GPIO | `0x052000` | `DATA_OUT/IN`, `IE`, `OE`, `OD`, `PULL_EN/POL`, `DIO_DS0/1`, `ALT_FUNCT`, `INT_EN/MASK/TYPE/BOTH_EDGE/POL/MSK_FLGS/RAW_FLGS`, `SYNC_EN` | Sections 3, 14 |
+| I²C Client (Slave) | `0x052800` | `CTL`, `SLV_ADDR`, `RXD`, `TXD`, `FLAG`, `IRQ_MASK`, `FLAG_CLR`, `MODE`, `ALT_ADDR` | Section 6 |
+| PWM Timers 0/1 | `0x053000` | `VAL0/1`, `COUNT`, `CTL`, `EOI`, `IS` | Section 4 |
+| PWM 2/3/4 | `0x053040` | `CTL`, `IRQ_FLAG`, `CNTR_VAL/SET`, `HI2/3/4`, `STEP`, `THRESH` | Section 4 |
+| PS/2 | `0x053800` | `C_DATA/CNTL`, `H_DATA/CNTL`, `BAUD_TMR/PRESCALE`, `CONFIG`, `GLITCH` | Not covered in depth in this guide — legacy interface |
+| Data Flow Controller (DMA) | `0x054000` | Per-peripheral DMA TX/RX `ADDR`/`CTL` pairs | Section 9.8 (`AUTO_STORE`) |
+
+---
+
+<a id="appendix-b"></a>
+## Appendix B: Pin Mux Table
+
+### Per-Pin Capability Summary
+
+`GPIO0`–`GPIO11` are dedicated digital I/O pins (never electrodes). `GPI12`–`GPI17` default to RXTX electrode pins and must have their `ALT_FUNCT` bit cleared to act as (input-only) GPIs (Section 1.5, Section 3.1).
+
+| Pin | Mux-Assignable via `GPIO_MUX0`/`1`/`2` (Section 3.8) | Fixed / Special Function |
+|---|---|---|
+| GPIO0 | PWM, UART Tx/Rx, I²C Client/Host SCL/SDA, PS/2 Client/Host CLK/DAT, SYNC | Only pin usable for `EXT_CLK` input (Section 17.3); JTAG TDI when `JTAG_pin_loc=0` |
+| GPIO1–7 | PWM, UART Tx/Rx, I²C Client/Host SCL/SDA, PS/2 Client/Host CLK/DAT, SYNC | — |
+| GPIO8 | Same as GPIO1–7 | JTAG TCK when `JTAG_pin_loc=0` |
+| GPIO9 | Same as GPIO1–7 | JTAG TMS when `JTAG_pin_loc=0` |
+| GPIO10 | Same as GPIO1–7 | JTAG TDO (both `JTAG_pin_loc` settings) |
+| GPIO11 | — | `RESETB` (active-low reset) / GPIO, overridden by `RESET_B_DIS` |
+| GPI12 (RXTX47) | Input-only, no mux-assignable peripheral function | JTAG TMS when `JTAG_pin_loc=1` (default) |
+| GPI13 (RXTX46) | Input-only | JTAG TCK when `JTAG_pin_loc=1` (default) |
+| GPI14 (RXTX45) | Input-only | JTAG TDI when `JTAG_pin_loc=1` (default) |
+| GPI15–17 (RXTX44–42) | Input-only | — |
+
+`SYNC` and `EXT_CLK` are **[Gen6 QFN64 only]** (Section 17).
+
+### JTAG Pin Relocation (Dev Spec Table 47)
+
+| `JTAG_pin_loc` | TDI | TCK | TMS | TDO |
+|---|---|---|---|---|
+| 1 (default) | GPI14 | GPI13 | GPI12 | GPIO10 |
+| 0 | GPIO0 | GPIO8 | GPIO9 | GPIO10 |
+
+### RXTX Electrode Pins
+
+`RXTX0_A0`–`RXTX41_A9` are dedicated electrode pins with no GPIO/peripheral mux capability. Only the top 6 RXTX IOs (`GPI12`–`GPI17` / `RXTX47`–`RXTX42`) can override their assigned E_SEL role to act as plain digital inputs (Section 9.1, Dev Spec §4.4.9.3).
+
+---
+
+<a id="appendix-c"></a>
+## Appendix C: Variant Differences
+
+| Feature | Gen6 (QFN64 "Olympus") | Gen6s (QFN42 "Timp") | Gen6c (QFN64 "Nebo") |
+|---|---|---|---|
+| Package | QFN64 | QFN42 | QFN64 |
+| Total pins | 64 | 42 | 64 |
+| RXTX electrode pins | 48 | 30 | 48 |
+| GPIO output-capable pins | 12 (GPIO0–11) | 7 (GPIO0, 4, 5, 8, 9, 10, 11) | 7 (GPIO0, 4, 5, 8, 9, 10, 11) |
+| GPIO input-capable pins | 18 | 13 | 13 |
+| Shutdown (`SHTD`) pin | Not pinned out | Pinned out | Pinned out |
+| Multi-IC Sync (`EXT_CLK`/`SYNC`) | Supported | Not supported | Not supported |
+| JTAG | Supported (default GPIO10/GPI12–14, relocatable per Appendix B) | Supported | Supported |
+
+For the full pin-by-pin assignment per package, see Dev Spec §2.2–§2.4 (Pin Assignments) and the pin naming comparison in §2.1, Table 3.
+
+---
+
+<a id="appendix-d"></a>
+## Appendix D: Reference Project Index
+
+| Project | Sensing Mode | Key Peripherals | Description | Start Here |
+|---|---|---|---|---|
+| Project A — Level & Proximity Sensing | Self-capacitance (R2V) | GPIO (LEDs, buttons), UART (debug), Watchdog, PowerManager/sleep, MeasLog | Battery-powered liquid-level / stud-finder sensing engine using slow scan rates and deep sleep between measurements | *Gen6 Project Guide — Level & Proximity Sensing* |
+| Project B — Appliance Touch Panel | Self-capacitance | GPIO, PWM (LED backlight), I²C Host (LED driver), I²C Client (host reporting) | Discrete-button touch panel with proximity/press/slider detection driving LED backlight and application state (sleep timers, heartbeat) | *Gen6 Project Guide — Appliance Touch Panel* |
+
+Browse this table first if you're not sure which project guide is the closer starting point for your application — then dive into the sections of this guide referenced by that project's inline callouts.
 
 ---
 
