@@ -2601,7 +2601,7 @@ For full register details, see Dev Spec §4.4.7.1.8.5 (Misc Vector), §4.4.7.1.8
 
 ### 13.1 What It Does and When to Use It
 
-The Dot-Product Engine de-multiplexes ADC measurements using an orthogonal code matrix. Use it when the AFE stores results in the `R2=0` layout and you want those results rearranged for matrix decode instead of being consumed directly as raw frame data.
+When implementing large mutual-cap sensors (ie touchpad), and you are needing to get high-resolution images, the Dot-Product Engine is the next natural step of processing those measurements. The Dot-Product Engine de-multiplexes ADC measurements using an orthogonal code matrix. Use it when the AFE stores results in the `R2=0` layout and you want those results rearranged for matrix decode instead of being consumed directly as raw frame data.
 
 The Dev Spec calls out three practical pieces of this flow:
 
@@ -2633,12 +2633,14 @@ The important `A_DP_CONFIG` bits are:
 | 2 | `INT_EN` | Enable dot-product interrupt |
 | 3 | `USE_COMP` | Use compensation buffer as the initial accumulation value |
 | 6:4 | `O_MATRIX_SIZE` | Orthogonal matrix size (`4x4` to `32x32`) |
-| 8:4 | `NUM_BEFORE_DMUX` | Number of measurements before de-mux starts |
-| 16:19 | `COMP_SHIFT_UP` | Shift compensation values up before accumulation |
-| 20:23 | `DMUX_SHIFT_DOWN` | Shift de-mux results down |
-| 24:28 | `LOCK_RELEASE_NUM` | How many items to process before temporarily releasing the lock |
+| 12:8 | `NUM_BEFORE_DMUX` | Number of measurements before de-mux starts |
+| 19:16 | `COMP_SHIFT_UP` | Shift compensation values up before accumulation |
+| 23:20 | `DMUX_SHIFT_DOWN` | Shift de-mux results down |
+| 28:24 | `LOCK_RELEASE_NUM` | How many items to process before temporarily releasing the lock |
 | 30 | `LOCK_RELEASE_EN` | Enable lock release behavior |
 | 31 | `RESUME_SEL` | Resume selection behavior |
+
+When `USE_COMP=1`, the comp value read from `A_DP_COMP_BASE_ADDR` must already be the *inverted* value of the desired compensation, since it's used directly as the initial (negative-direction) accumulator seed after being shifted by `COMP_SHIFT_UP` (Dev Spec §4.4.8.3).
 
 `A_DP_RSLT_BASE_ADDR` packs the number of ADCs and the raw result address:
 
@@ -2794,11 +2796,11 @@ void AFE_IRQHandler(void)
 
 ### 14.4 UART, I2C, and Timer Interrupts
 
-UART interrupts are enabled per port with `A_UARTx_CONTROL__TXIE`, `A_UARTx_CONTROL__RXIE`, and `A_UARTx_CONTROL__RXBIE`. The status register exposes sticky error flags such as `TXO`, `RXO`, `RXB`, `FE`, and `PE`; the header comments note that those error bits clear by writing 1.
+UART interrupts are enabled by ORing `A_UART_CONTROL__TXIE`, `A_UART_CONTROL__RXIE`, and `A_UART_CONTROL__RXBIE` into either port's `CONTROL` register (`A_UART0_CONTROL` at `0x04D00C` or `A_UART1_CONTROL` at `0x04E00C` — the bit names are shared since both UARTs use an identical register layout). The `STATUS` register exposes sticky error flags such as `TXO`, `RXO`, `RXB`, `FE`, and `PE`; these clear by writing 1 back to them (see Section 5.6).
 
-I2C interrupts use `A_I2C_IRQ_MASK` with the event bits you care about: `START`, `ADDR`, `RX_DATA`, `TX_DATA`, `STOP`, `ALT_ADDR`, and `NACK`. The active event flags are read from `A_I2C_FLAG`, and the block provides `A_I2C_FLAG_CLR` for clearing serviced events.
+I2C interrupt sources are enabled in `A_I2C_IRQ_MASK`: `START`, `ADDR`, `RX_DATA`, `TX_DATA`, `STOP`, and `ALT_ADDR`. `NACK` is reported only as an `A_I2C_FLAG` bit (checked alongside `TX_DATA` — see Section 6.5) and has no corresponding `IRQ_MASK` enable of its own. As established in Section 6.1, clear the clock-stretching flags (`ADDR`, `RX_DATA`, `TX_DATA`, `ALT_ADDR`) by writing the handled `FLAG` bits back, not `FLAG_CLR` — reserve `FLAG_CLR` for bulk-clearing all flags at once (e.g. during init).
 
-Timer 0 and Timer 1 expose `A_TMR0_CTRL`/`A_TMR0_STAT` and `A_TMR1_CTRL`/`A_TMR1_STAT`.
+Timer 0 and Timer 1 expose `A_TMR0_CTRL`/`A_TMR0_STAT` and `A_TMR1_CTRL`/`A_TMR1_STAT`, but see Section 15.2 — their control-bit encoding comes from the eSi-RISC toolchain SDK, so use the `TimerLib` driver rather than writing these bits by hand.
 
 ### 14.5 Best Practices
 
@@ -2806,7 +2808,433 @@ Keep ISRs short: capture state, clear the source, and defer work to task context
 
 > 💡 **See also:** [Project A — Level & Proximity Sensing] uses GPIO-driven wake/indicator paths around low-power scan loops. [Project B — Appliance Touch Panel] uses AFE completion interrupts to move from a fresh scan frame into UI state updates and peripheral control. Refer to the project guides for the full application event flow.
 
-For full register details, see Dev Spec §4.4.6.9 (System Control Registers), §4.4.7.4 (AFE Interrupt), §4.4.9.4–§4.4.9.5 (GPIO Interrupt and Control Registers), §4.4.10.4 (I2C Client Control Registers), and the UART / timer register tables in §4.4.3 and §4.4.4.
+For full register details, see Dev Spec §4.4.6.9 (System Control Registers), §4.4.7.4 (AFE Interrupt), §4.4.9.4–§4.4.9.5 (GPIO Interrupt and Control Registers), §4.4.10.4 (I2C Client Control Registers), and the UART / timer register tables in §4.4.3 (UARTs) and §4.4.1 (General Timer).
+
+---
+
+## Section 15: Timers & Watchdog
+
+### 15.1 Goal: Generate Periodic Timing and Detect Stalls
+
+Gen6 exposes two general-purpose timers, a dedicated PWM-timer channel that can act as a low-power ("T64") timer, and a watchdog timer. Use the general timers for periodic scheduling, timestamping, and software-driven delays; use the watchdog to detect firmware stalls and force a reset if the main loop stops servicing it.
+
+The two general timers are the eSi-RISC CPU's built-in **multichannel timer** IP blocks, memory-mapped at the same addresses the Dev Spec calls Timer 0 / Timer 1:
+
+| Block | Registers | Purpose |
+|---|---|---|
+| Timer 0 | `A_TMR0_COUNT` (`0x04B000`), `A_TMR0_COMP` (`0x04B004`), `A_TMR0_STAT` (`0x04B008`), `A_TMR0_CTRL` (`0x04B00C`) | Counter, wrap/compare value, status, control |
+| Timer 1 | `A_TMR1_COUNT` (`0x04B010`), `A_TMR1_COMP` (`0x04B014`), `A_TMR1_STAT` (`0x04B018`), `A_TMR1_CTRL` (`0x04B01C`) | Counter, wrap/compare value, status, control |
+| Watchdog | `A_WDT_COUNT` (`0x04C000`), `A_WDT_CTRL` (`0x04C004`), `A_WDT_UNLK1` (`0x04C008`), `A_WDT_UNLK2` (`0x04C00C`) | Count, enable, unlock sequence |
+
+The reset controller records watchdog-caused resets in `A_SYS_RST_STAT__WDT_RST`.
+
+`[NEEDS ENGINEERING REVIEW]` — the exact bit encoding of `A_TMR0_CTRL`/`A_TMR1_CTRL` (enable, one-shot vs. continuous, wrap-interrupt-enable) is defined by the eSi-RISC CPU vendor's toolchain SDK (`esirisc/multichannel_timer.h`, shipped with the compiler, not the Cirque Dev Spec) as `ESI_MULTICHANNEL_TIMER_*` constants. Don't hand-derive these bits — use the driver described below, which already encodes them correctly.
+
+### 15.2 General Timer Usage (Recommended: `TimerLib`)
+
+The IDE ships a timer driver (`Environment/Gen6/Platform/TimerLib.c`, `TimerHw.h`) that wraps both eSi-RISC timers and the low-power PWM/T64 channel behind one API, so firmware never has to hand-encode `ESI_MULTICHANNEL_TIMER_*` control bits:
+
+```c
+#include "TimerHw.h"
+
+static volatile bool g_tick;
+
+void MyTickHandler(void)
+{
+    g_tick = true;
+}
+
+void StartOneMsTick(void)
+{
+    /* periodic, 1000us period, does not need to run during low-power sleep */
+    TimerCtx_t *tick = Timer_Init(TimerType_Periodic, MyTickHandler, 1000, false);
+    (void)tick; /* keep the handle if you need Timer_Stop/Timer_SetPeriod later */
+}
+```
+
+Internally, `Timer_Start()` programs the real registers directly on the eSi-RISC timer struct overlaying `A_TMR0_*`/`A_TMR1_*`:
+
+```c
+/* Environment/Gen6/Platform/TimerLib.c */
+ensilica_timer[index].hw->wrap_comparator = timer->period_reg_value;
+ensilica_timer[index].hw->control =
+    ((timer->type == TimerType_Oneshot) ? ESI_MULTICHANNEL_TIMER_SINGLE_SHOT
+                                         : ESI_MULTICHANNEL_TIMER_CONTINUOUS)
+    | ESI_MULTICHANNEL_TIMER_ENABLE | ESI_MULTICHANNEL_TIMER_WRAP_INT_ENABLE;
+```
+
+and its ISR clears the wrap/overflow status and acknowledges the CPU interrupt vector before running the registered handler:
+
+```c
+uint32_t stat = ensilica_timer[index].hw->status;
+ensilica_timer[index].hw->status = ESI_MULTICHANNEL_TIMER_WRAP | ESI_MULTICHANNEL_TIMER_WRAP_OVERFLOW;
+esi_interrupt_acknowledge(VectorNumber_Vtimer0); /* or VectorNumber_Vtimer1 */
+```
+
+`TimerType_Periodic` restarts automatically on terminal count; `TimerType_Oneshot` stops itself (`hw->control = 0`) after firing once; `TimerType_FreeRun` counts to its maximum value with no compare event, useful for elapsed-time measurement via `Timer_GetValue()`.
+
+### 15.3 Watchdog Timer
+
+The watchdog requires an unlock sequence before its count or control registers can be written. The verified, working sequence — taken directly from `Environment/Gen6/Platform/WatchDog_Gen6.c` — is:
+
+```c
+/* Environment/Gen6/Platform/WatchDog_Gen6.c */
+static void Watchdog_Unlock(void)
+{
+    _watchdog.unlock1 = 0x1234;
+    _watchdog.unlock2 = 0x5665;
+    _watchdog.unlock1 = 0x4321;
+}
+```
+
+The reload count is derived from a microsecond timeout using the WDT's clock rate (37.5 MHz, assuming the default `CPUCLK` divide-by-2 configuration from Section 2's initialization sequence):
+
+```c
+#define SYS_CPUCLK_VALUE (2)
+#define WDT_COUNTS_PER_MICROSECOND ((75000000u / SYS_CPUCLK_VALUE) / 1000000u)
+
+void Watchdog_Start(uint32_t usTimeout)
+{
+    watchdogCount = usTimeout * WDT_COUNTS_PER_MICROSECOND;
+    Watchdog_Unlock();
+    _watchdog.counter = watchdogCount;
+    Watchdog_Unlock();
+    _watchdog.control = 0x01; /* enable */
+}
+
+void Watchdog_Kick(void)
+{
+    Watchdog_Unlock();
+    _watchdog.counter = watchdogCount; /* reload before it reaches terminal count */
+}
+
+void Watchdog_Stop(void)
+{
+    Watchdog_Unlock();
+    _watchdog.control = 0x00;
+}
+```
+
+Call `Watchdog_Start(usTimeout)` once during init, then call `Watchdog_Kick()` periodically from a point in the main loop that only executes when firmware is healthy — if the loop stalls, the watchdog reaches terminal count and resets the device. To force an intentional watchdog reset (e.g. for test), start the watchdog with a short timeout and stop kicking it.
+
+At boot, check whether the last reset was watchdog-caused:
+
+```c
+bool Watchdog_WasResetCause(void)
+{
+    return (_SysController.RST_STAT & A_SYS_RST_STAT__WDT_RST) != 0;
+}
+```
+
+### 15.4 Sleep / Wake and the Low-Power Timer (64 kHz Oscillator)
+
+The Dev Spec defines four oscillator-level power states — ACTIVE, IDLE, SLEEP, SHUTDOWN (Dev Spec §4.4.6.7) — where IDLE stops the 75 MHz oscillator but keeps the 64 kHz oscillator running, and SLEEP stops both until a wake source restarts them. `Environment/Gen6/Platform/PowerLib.c` implements this transition; `Power_SuspendCPU_LowFreqeuncyClock()` is the real, working implementation:
+
+```c
+/* Environment/Gen6/Platform/PowerLib.c (abridged) */
+reg = _SysController.CPUCLK;
+_SysController.CPUCLK = (reg & ~A_SYS_CPUCLK__CPUCLK_SEL_MASK) | A_SYS_CPUCLK__CPUCLK_SEL_64KHzOSC;
+while ((_SysController.CPUCLK & A_SYS_CPUCLK__CPUCLK_SEL_ST_MASK) != A_SYS_CPUCLK__CPUCLK_SEL_ST_64KHzOSC)
+    ;
+
+_SysController.OSC1 = A_SYS_OSC1__OSC75M_DISABLE; /* stop the 75MHz oscillator */
+
+esi_interrupt_wait_masked(0xFFFFFFFF); /* wait for any interrupt, without unmasking yet */
+
+while ((_SysController.OSC1 & A_SYS_OSC1__OSC75M_STATE) != A_SYS_OSC1__OSC75M_STATE)
+{
+    _SysController.OSC1 = 0; /* restart 75MHz oscillator */
+}
+
+reg = _SysController.CPUCLK;
+_SysController.CPUCLK = (reg & ~A_SYS_CPUCLK__CPUCLK_SEL_MASK) | A_SYS_CPUCLK__CPUCLK_SEL_75MHzOSC;
+while ((_SysController.CPUCLK & A_SYS_CPUCLK__CPUCLK_SEL_ST_MASK) != A_SYS_CPUCLK__CPUCLK_SEL_ST_75MHzOSC)
+    ;
+
+esi_interrupt_enable();
+```
+
+Key points from the real implementation:
+
+- A dedicated low-power timer (`Timer_Init(..., mustBeActiveInLowPower = true)`) is armed with the maximum suspend time before entering this sequence, so the CPU always wakes even if no other interrupt occurs. On Gen6, that low-power-capable timer is the PWM "T64" channel, clocked by the 64 kHz oscillator so it keeps running while the 75 MHz oscillator is stopped.
+- Do not suspend while I2C is mid-transaction (`_I2cSlave.CTL & (A_I2C_CTL__BUSY | A_I2C_CTL__EN)`); the real code checks this and bails out of the suspend call if true.
+- The wait-for-interrupt step uses `esi_interrupt_wait_masked(0xFFFFFFFF)` (interrupts stay masked) rather than `esi_interrupt_enable_and_wait()`, specifically because the I2C block will not function correctly if its interrupt is serviced while still on the 64 kHz clock.
+- After waking, elapsed low-power time must be added back to the software timestamp (`AddTimeToTimestamp(Timer_GetValue(LowPowerTimer))`) since the timestamp timer does not run while `OSC75M` is disabled.
+
+`[NEEDS ENGINEERING REVIEW]` — the real implementation includes a documented eSi-RISC hardware erratum around instruction alignment of the `wait` instruction; if you reimplement this sequence instead of calling `PowerLib`'s functions directly, review that alignment workaround in `PowerLib.c` before shipping.
+
+For full register details, see Dev Spec §4.4.6.5 (Reset Overview), §4.4.6.6–§4.4.6.7 (Clock Controller and Oscillator Operation by Firmware Power State), and the reference implementations in `WatchDog_Gen6.c`, `TimerLib.c`, and `PowerLib.c`.
+
+---
+
+## Section 16: Power Management
+
+### 16.1 Goal: Turn Off What You Are Not Using
+
+The fastest path to lower power on Gen6 is to gate clocks to peripherals you are not actively using, then move the CPU and AFE onto the lowest clock source that still supports the current task. The Dev Spec calls out that most peripherals have independent clock enables and that disabling unused clock domains saves power.
+
+| Register | Purpose |
+|---|---|
+| `A_SYS_CLKS_DISABLE` (`0x0508C8`) | Disable individual peripheral clock domains |
+| `A_SYS_CPUCLK` (`0x050808`) | Select CPU / system clock source and auto-switch behavior |
+| `A_SYS_AFECLK` (`0x050830`) | AFE clock divider control |
+| `A_SYS_OSC1` (`0x050800`) | 75 MHz oscillator control |
+| `A_SYS_OSC2` (`0x050804`) | 64 kHz oscillator control |
+
+### 16.2 Clock Gating Individual Peripherals (`CLK_DIS` Bits)
+
+`A_SYS_CLKS_DISABLE` gates these clock domains:
+
+| Bit | Domain |
+|---|---|
+| `A_SYS_CLKS_DISABLE__DFC` (`0x01`) | Data Flow Controller |
+| `A_SYS_CLKS_DISABLE__AFE_CTRL` (`0x02`) | AFE Controller |
+| `A_SYS_CLKS_DISABLE__DOT_PROD` (`0x04`) | Dot-Product Engine |
+| `A_SYS_CLKS_DISABLE__PS2` (`0x08`) | PS/2 |
+| `A_SYS_CLKS_DISABLE__I2C` (`0x10`) | I2C |
+| `A_SYS_CLKS_DISABLE__GPIO` (`0x20`) | GPIO |
+| `A_SYS_CLKS_DISABLE__PWM` (`0x40`) | PWM |
+| `A_SYS_CLKS_DISABLE__FLASH_CTRL` (`0x80`) | Flash Controller |
+
+Two real, in-repo examples of this pattern:
+
+**Boot-time gating of an unused block** (`Environment/Gen6/Platform/PlatformFunctions.c`, `Platform_Setup()`):
+
+```c
+_SysController.CPUCLK = 2;   /* 75MHz osc / 2 = 37.5MHz sys_clk */
+_SysController.AFECLK = 2;   /* AFE clock = 37.5MHz */
+_SysController.CLKS_DISABLE = A_SYS_CLKS_DISABLE__PS2; /* PS/2 unused on this project */
+```
+
+**Gating the AFE and DFC together with the AFE power sequencing** (`Generic/AFE/Gen6/AfePwrMgmt_Gen6.c`):
+
+```c
+static void TurnOnAfe(void)
+{
+    /* ...LDO/reference enables omitted... */
+
+    GEN6_REG_WRITE(_AFE.ADC_CONTROL, A_AFE_ADC_CONTROL,
+        (GEN6_REG_READ(_AFE.ADC_CONTROL, A_AFE_ADC_CONTROL) & ~A_AFE_ADC_CONTROL__AFE_CLK__MASK)
+        | A_AFE_ADC_CONTROL__AFE_CLK__INTERNAL);
+
+    GEN6_REG_WRITE(_SysController.CLKS_DISABLE, A_SYS_CLKS_DISABLE,
+        GEN6_REG_READ(_SysController.CLKS_DISABLE, A_SYS_CLKS_DISABLE)
+        & ~(A_SYS_CLKS_DISABLE__AFE_CTRL | A_SYS_CLKS_DISABLE__DFC));
+}
+
+static void TurnOffAfe(void)
+{
+    /* ...LDO/reference disables omitted... */
+
+    GEN6_REG_WRITE(_AFE.ADC_CONTROL, A_AFE_ADC_CONTROL,
+        (GEN6_REG_READ(_AFE.ADC_CONTROL, A_AFE_ADC_CONTROL) & ~A_AFE_ADC_CONTROL__AFE_CLK__MASK)
+        | A_AFE_ADC_CONTROL__AFE_CLK__DISABLED);
+
+    GEN6_REG_WRITE(_SysController.CLKS_DISABLE, A_SYS_CLKS_DISABLE,
+        GEN6_REG_READ(_SysController.CLKS_DISABLE, A_SYS_CLKS_DISABLE)
+        | (A_SYS_CLKS_DISABLE__AFE_CTRL | A_SYS_CLKS_DISABLE__DFC));
+}
+```
+
+Gate a block only after you are done using it, and re-enable it before you next need it — `TurnOnAfe()`/`TurnOffAfe()` pair the AFE clock select (`AFE_CLK__INTERNAL`/`AFE_CLK__DISABLED`) with the `AFE_CTRL`/`DFC` clock-domain gates so both the AFE's own clock and its bus access are disabled together.
+
+### 16.3 Sleep Modes and Wake Sources
+
+The Dev Spec's firmware-visible oscillator states:
+
+| Mode | High-speed oscillator | Low-speed oscillator | Summary |
+|---|---|---|---|
+| ACTIVE | Running | Running | Normal operation |
+| IDLE | Stopped | Running | Manual low-power mode |
+| SLEEP | Stopped | Stopped | Standby entered by host instruction |
+| SHUTDOWN | Off | Off | LDO output off |
+
+`Environment/Gen6/Platform/PowerLib.c` implements both a normal suspend and a low-frequency-clock suspend:
+
+- `Power_SuspendCPU(maxSuspendTimeInUs)` — arms the low-power timer, then calls `esi_interrupt_enable_and_wait()` to sleep on the current (75 MHz) clock until any enabled interrupt occurs.
+- `Power_SuspendCPU_LowFreqeuncyClock(maxSuspendTimeInUs)` — additionally switches the system clock to the 64 kHz oscillator and disables the 75 MHz oscillator before waiting, for deeper power savings (see Section 15.4 for the exact sequence). It automatically falls back to `Power_SuspendCPU()` if PWM output is active, and refuses to suspend while I2C has a transaction in progress.
+
+Both functions are exposed through a function-pointer table (`Cirque_PowerApi`) so application code and the `PowerManager` task never need to know which suspend strategy is in use.
+
+### 16.4 Low-Power Sensing Configuration (Recommended: `PowerManager`)
+
+`Generic/PowerManagement/PowerManager.c` is the SDK's task-based policy layer on top of `PowerLib`. Call `PowerManager_Init()` once at boot with a maximum suspend time, then call `PowerManager_Process()` once per main-loop iteration:
+
+```c
+#include "PowerManager.h"
+
+/* During init: */
+PowerManager_Init(200000, &GlobalConfig_RO.power.configDataHeader.nonPersistData);
+
+/* In the main loop, every iteration: */
+PowerManager_Process();
+```
+
+`PowerManager_Process()` computes how much time remains until the next scheduled wake (based on the app's own timestamp-driven scheduling), then calls `Cirque_PowerApi->SuspendCPU_LowPower()` (falling back to `SuspendCPU_Normal()` when a low-power suspend isn't appropriate) for exactly that duration. Application firmware does not call `PowerLib` directly — it just needs to avoid busy-waiting in the main loop so `PowerManager_Process()` gets a chance to run and suspend the CPU between events.
+
+> 💡 **See also:** [Project A — Level & Proximity Sensing] uses `PowerManager_Process()` combined with slow self-cap scan rates to sleep the CPU between measurement cycles, maximizing battery life while still waking promptly for GPIO or I2C activity. Refer to the project guide for the full scan/sleep scheduling loop.
+
+For full register details, see Dev Spec §4.4.6.3–§4.4.6.7 (power, reset, clock, and oscillator behavior), and the reference implementations in `PlatformFunctions.c`, `AfePwrMgmt_Gen6.c`, `PowerLib.c`, and `PowerManager.c`.
+
+---
+
+## Section 17: Multi-IC Synchronization (Gen6 QFN64 only)
+
+**[Gen6 QFN64 only]** — the `SYNC` and `EXT_CLK` alternate functions are only mux-able on the Gen6 QFN64 ("Olympus") package (Dev Spec §4.4.7.5, Section 1.2). Gen6s and Gen6c do not support multi-IC synchronization.
+
+### 17.1 When and Why to Use Multi-IC Sync
+
+Use multi-IC synchronization when a single sensor is too large for one Gen6's 48 electrodes, or when independent Gen6 ICs must all measure in lock-step on a shared sensor. Synchronized ICs need three things aligned: a common clock, a common measurement start trigger, and (usually) a shared configuration/results channel between the Host and Client ICs (Dev Spec §4.4.7.5).
+
+### 17.2 Host vs. Client IC Configuration
+
+One IC is designated Host; all others are Clients. This is set per-IC in `ADC_CONTROL` (`0x05103C`):
+
+| Bit | Name | Meaning |
+|---|---|---|
+| 17 | `SYNC_MASTER` / `SYNC_SLAVE` | `1` = this IC is the Host, `0` = this IC is a Client (default) |
+| 16 | `SYNC_EN` | `1` = multi-IC sync enabled, `0` = disabled (default) |
+
+```c
+#include "Gen6_1p3.h"
+
+void ConfigureAsSyncHost(void)
+{
+    MEM_WRITE(A_AFE_ADC_CONTROL,
+              MEM_READ(A_AFE_ADC_CONTROL) | A_AFE_ADC_CONTROL__SYNC_MASTER | A_AFE_ADC_CONTROL__SYNC_EN);
+}
+
+void ConfigureAsSyncClient(void)
+{
+    MEM_WRITE(A_AFE_ADC_CONTROL,
+              (MEM_READ(A_AFE_ADC_CONTROL) & ~A_AFE_ADC_CONTROL__SYNC_MASTER) | A_AFE_ADC_CONTROL__SYNC_EN);
+}
+```
+
+The Host is responsible for making sure every Client is fully configured (electrodes, descriptors, vectors) *before* the Host starts the synchronized measurement — Clients must already be waiting on the SYNC pin with their configuration loaded.
+
+### 17.3 EXT_CLK Pin Usage
+
+All synchronized ICs — Host and Clients alike — must share one common external clock, wired into each IC's **GPIO0** pin; Gen6 does not drive its own clock out to other ICs, so this is normally a shared external oscillator/clock generator feeding every IC's GPIO0 in parallel (Dev Spec §4.4.6.6.4). To configure GPIO0 as the external clock input on each IC:
+
+```c
+#include "Gen6_1p3.h"
+
+void ConfigureExtClockInput(void)
+{
+    _GPIO.IE       |= (1u << 0);   /* GPIO0 input enable            (0x052008) */
+    _GPIO.OE       &= ~(1u << 0);  /* GPIO0 output disable          (0x05200C) */
+    _GPIO.PULL_EN  &= ~(1u << 0);  /* disable pull while clock runs (0x052014) */
+    _GPIO.INT_EN   &= ~(1u << 0);  /* don't treat the clock as a GPIO interrupt source (0x052030) */
+    _GPIO.ALT_FUNCT |= (1u << 0);  /* route GPIO0 to the External Clock alternate function (0x052024) */
+
+    _SysController.GPIO_MUX2 |= A_SYS_GPIO_MUX2__EXT_CLK_EN; /* route external clock into Clock Control (0x050818, bit 20) */
+}
+```
+
+The clock on GPIO0 must not exceed 37.5 MHz. To use it for the AFE/ADC/TX timing specifically (independent of the CPU's own clock source), set `AFE_CLK_SEL[1:0]` (bits 19:18 of `ADC_CONTROL`) to External:
+
+```c
+MEM_WRITE(A_AFE_ADC_CONTROL,
+          (MEM_READ(A_AFE_ADC_CONTROL) & ~A_AFE_ADC_CONTROL__AFE_CLK__MASK) | A_AFE_ADC_CONTROL__AFE_CLK__EXTERNAL);
+```
+
+If you also want the CPU/system clock synchronized (not just the AFE), set `CPUCLK_SEL[1:0]` (bits 5:4 of `A_SYS_CPUCLK`) to `0x2`/`0x3` (external) — but only after confirming the external clock is already running, and don't disable the internal oscillators until after the switch completes (Dev Spec §4.4.6.6.3).
+
+### 17.4 SYNC Pin Protocol
+
+`SYNC` is an open-drain, wired-OR pin — any IC on the bus can pull it low. It is assigned to a GPIO via `GPIO_MUX2`'s `SYNC_SEL` field (bits 19:16), the same way other alternate functions are mux-assigned (Section 3.8):
+
+```c
+_GPIO.ALT_FUNCT |= (1u << 6); /* example: SYNC routed through GPIO6 */
+_SysController.GPIO_MUX2 =
+    (_SysController.GPIO_MUX2 & ~(A_SYS_GPIO_MUX2__SEL_MASK << A_SYS_GPIO_MUX2__SYNC_SEL_SHIFT))
+    | (6u << A_SYS_GPIO_MUX2__SYNC_SEL_SHIFT);
+```
+
+The protocol (Dev Spec §4.4.7.5):
+
+1. Each Client drives `SYNC` low whenever it is **not** ready for a synchronized measurement.
+2. When a Client finishes setting up its configuration, it releases `SYNC` (lets it float high).
+3. The Host monitors `SYNC`; once it reads high, every Client is ready.
+4. The Host drives `SYNC` low — this is the trigger. All ICs start their measurement on the same AFE clock cycle, and each IC's AFE clock dividers reset at that moment.
+
+### 17.5 UART Synchronization Protocol (Optional Configuration Channel)
+
+`SYNC` only provides a start trigger — it carries no data. If the Host also needs to push configuration to Clients or pull results back, Dev Spec §4.4.7.5.1 describes using **UART1** as a companion channel (see Section 5 for the UART driver). The example sequence:
+
+1. Host drives `SYNC` low.
+2. Host sends configuration to each Client over UART1; each Client drives `SYNC` low while it applies that configuration.
+3. Host configures its own measurement.
+4. Host releases `SYNC` and waits for it to go high; each Client releases `SYNC` once its own configuration is applied.
+5. Once `SYNC` reads high, the Host pulls it low to start the measurement — this is the same trigger step as Section 17.4.
+6. Every IC drives `SYNC` low again while measuring and preparing its next configuration, then releases it when ready, repeating the cycle.
+
+### 17.6 Step-by-Step Bring-Up: Two-IC Synchronized System
+
+1. Wire a shared external clock source to GPIO0 on both ICs, and wire `SYNC` between both ICs (open-drain, pulled up).
+2. On both ICs: configure GPIO0 as the external clock input (Section 17.3) and assign a GPIO to `SYNC` (Section 17.4).
+3. On the Client: set `SYNC_MASTER=0`, `SYNC_EN=1`; load its measurement descriptors/vectors; drive `SYNC` low while configuring, then release it.
+4. On the Host: set `SYNC_MASTER=1`, `SYNC_EN=1`; confirm (via UART1, if used) that the Client is configured and has released `SYNC`.
+5. Host polls `SYNC` until it reads high, then pulls it low to start the synchronized measurement on both ICs.
+6. Both ICs run their measurement using the shared `AFE_CLK__EXTERNAL` source, so their sample timing stays in lock-step.
+7. Repeat from step 3 for the next frame.
+
+For full register details, see Dev Spec §4.4.6.6.4 (External Clock), §4.4.7.5–§4.4.7.5.1 (AFE Multi-IC Synchronization, UART Synchronization Protocol), and §4.4.7.6 (`ADC_CONTROL` Sync/AFE_CLK bits).
+
+---
+
+## Section 18: Debugging & Development Tips
+
+### 18.1 UART Debugging
+
+UART is the primary bring-up and field-debugging tool for Gen6 firmware — there is no substitute needed for most day-to-day issues. Use the `DebugPrintf` facility (Section 5.7) to log initialization progress and runtime state:
+
+```c
+#include "DebugPrintf.h"
+
+DEBUG_PRINTF("Init step 8: Config_Initialize done\n");
+DEBUG_PRINTF("AFE ADC_CONTROL = 0x%08lX\n", (unsigned long)MEM_READ(A_AFE_ADC_CONTROL));
+DEBUG_PRINTF("I2C SLV_ADDR = 0x%02X\n", (unsigned)_I2cSlave.SLV_ADDR);
+```
+
+For bring-up before HID (and therefore `DebugPrintf_Init`) is available, fall back to the direct-register UART transmit shown in Section 5.7 — it has no dependency on the rest of the SDK being initialized, which makes it useful for narrowing down exactly which init step a hang occurs in:
+
+```c
+uart_early_init_115200();
+uart_send_string("main() entered\r\n");
+Platform_Setup();
+uart_send_string("Platform_Setup done\r\n");
+Watchdog_Start(210000);
+uart_send_string("Watchdog_Start done\r\n");
+/* ...continue bracketing each init step... */
+```
+
+Bracket each initialization step with a UART print — if firmware stops printing partway through, that pinpoints the failing step (and, per Section 15.3, the watchdog will still reset the device if a step truly hangs, and `Watchdog_WasResetCause()` at the next boot confirms it was a stall rather than a brown-out or intentional reset).
+
+### 18.2 Common Bring-Up Mistakes
+
+- **I2C address conflicts.** TouchTools3 and Cirque's other host tools assume address `0x2C` by default (Section 6.2). If your board also needs a different address, use `ALT_ADDR` (Section 6.7) rather than changing the primary address, so Cirque's tools keep working unmodified.
+- **RXTX pin configuration errors.** A pin left in an unintended E_SEL state (Section 8.3) will either float, get stuck driven to ground, or fight another electrode's stimulus. Common causes: forgetting to set `ALT_FUNCT` correctly when swapping a pin between GPIO and electrode use (Section 1.5, Section 3.1), or reusing an Electrode/Pattern Vector across measurements without re-checking every electrode's `E_SEL` bits for the new configuration.
+- **AFE "not starting."** `AFE_CLK_SEL` in `ADC_CONTROL` resets to `Disabled` (Section 12.2, Section 17.3) — a measurement will never complete if the AFE clock was never enabled. Also check that `A_SYS_CLKS_DISABLE__AFE_CTRL` and `A_SYS_CLKS_DISABLE__DFC` are both clear (Section 16.2); if either clock domain is gated, the AFE cannot run or cannot write results to RAM even though `MEAS_STRT_STP` was written.
+
+### 18.3 Interpreting AFE Result Noise and Offset
+
+Use this as a quick triage list before diving into full tuning (Sections 9–12):
+
+| Symptom | Likely Cause | Where to Look |
+|---|---|---|
+| Result has a large constant offset but is otherwise stable | Normal — AFE has a fixed offset for this gain/config | Section 9.3 (global/per-channel offset) |
+| Result is noisy but its average is stable | Environmental/EMI noise, or OSR too low | Section 12.2–12.4 (OSR, filter, Driven Shield) |
+| Result drifts slowly over seconds/minutes | Normal baseline drift (temperature, humidity, aging) | Section 10.5 (baseline tracking) |
+| Result clips/saturates at large signals | Gain too high, or SDM in high-gain/low-SNR range | Section 9.3 (`CC2_GR_MULT`/`CC2_GR_DIV`), Section 12.2 (`SDM_RANGE`) |
+| Result changes direction unexpectedly between electrodes | `Pol`/DS toggle-phase difference between electrodes | Section 10.4 (self-cap polarity) |
+
+### 18.4 Using TouchTools3 Alongside Custom Firmware
+
+TouchTools3 (Section 2.4) is not limited to CustomMeas-only projects — it can attach to any Gen6 firmware image that implements the expected measurement-streaming interface, so you can use it as a live debugging aid during custom firmware bring-up: stream raw ADC results in real time, watch how they respond to touch/proximity, and confirm electrode/gain/offset configuration visually instead of only from `DEBUG_PRINTF` numbers. Once the design behaves correctly in TouchTools3, use **Tools → Export Source to Clipboard** and merge the exported configuration into `MeasurementConfigs.c`, exactly as described in Section 2.4.
+
+For full register and behavior references cited throughout this section, see Dev Spec §4.4.7 (AFE Controller) and §4.4.10 (I²C Client), and the reference implementations already cited in Sections 5, 6, 8–12, and 15–17.
 
 ---
 
