@@ -2189,6 +2189,7 @@ Electrode 0 = TX (in phase with E_Toggle), electrode 1 = RX to primary ADC. One 
 ```c
 #include "Gen6_1p3.h"
 #include "MeasEngine_Gen6.h"
+#include <string.h>
 
 static Gen6_PatternVector_t   patternVectors[1]   = { 0 };
 static Gen6_ElectrodeVector_t electrodeVectors[1]  = { 0 };
@@ -2348,6 +2349,251 @@ bool RunSelfCapPresenceDetect(void)
 > 💡 **See also:** [Project A — Level & Proximity Sensing] uses R2V self-capacitance with per-electrode enter/exit thresholds to detect a liquid column or dense material behind a non-conductive wall, with a slow-tracking baseline to compensate for drift over a battery-powered device's operating life. Refer to the project guide for the complete threshold-tuning and sleep-cycle integration.
 
 For full register details, see Dev Spec §4.4.7.1.8.3 (Electrode Vector Field Definitions) and §4.4.7.1.1 (Measurement Fundamentals), p.100, p.113–115.
+
+---
+
+## Section 11: Capacitive Sensing — Multi-Measurement Frames
+
+### 11.1 Goal: Scan Multiple Electrodes in One Automated Frame
+
+To scan a matrix (or any multi-electrode set) without CPU intervention between measurements, chain multiple descriptors and let the Pattern Generator step through them automatically. The CPU writes base addresses once, starts the frame, and reads a complete result block after the frame finishes.
+
+The Pattern Generator was designed for exactly this use case: toggle one TX at a time and read up to 16 RX channels in parallel for each step (Dev Spec §4.4.7.1.8.7).
+
+### 11.2 Chaining Descriptors for a Frame
+
+Descriptors must be contiguous in RAM or Flash and each descriptor picks one Pattern, Electrode, Offset, and Misc Vector index. For a frame with N measurements:
+
+1. Set `P_IDX` to select the per-measurement TX/RX polarity pattern.
+2. Set `E_IDX`, `OS_IDX`, and `M_IDX` to whichever shared vector set that measurement uses.
+3. Set `R_IDX = measurement_index` so results are ordered per frame step.
+4. Clear `STOP` on all descriptors except the last one.
+5. Set `LAST=1` on the final descriptor.
+
+If you need to pause the frame and update static AFE control registers, set `P=1` on a descriptor and resume by writing `1` to `MEAS_PAUSED_CONT` in `ADC_CONTROL` (`0x05103C`).
+
+### 11.3 Auto-Increment Through Measurement Patterns
+
+`P_IDX` is the main auto-increment mechanism for multi-measurement scans: each descriptor points to a different Pattern Vector element while reusing shared Electrode/Offset/Misc vectors where possible.
+
+For highest throughput, follow Dev Spec optimization guidance (§4.4.7.1.8.7):
+
+- Choose RX electrodes mapped to unique ADC channels, so channels are measured in parallel instead of requiring extra passes.
+- Group measurements with common references/offset settings, so settling happens once at frame start instead of between every descriptor.
+- Add a final descriptor that drives electrodes to low-Z between scans to reduce power.
+
+### 11.4 Result Memory Layout: `R2=0` vs `R2=1`
+
+When `AUTO_STORE=1`, result placement is selected by descriptor bit `R2` (Dev Spec §4.4.7.3, Tables 62–65):
+
+- `R2=0` (orthogonal matrix layout, Dot-Product friendly):
+  `MEM_ADDR<X> = RSLT_BASE_ADDR + (2 * CH<X>_MAP * OMTRX_SIZE) + (2 * R_IDX)`
+- `R2=1` (sequential per-measurement layout):
+  `MEM_ADDR<X> = RSLT2_BASE_ADDR + (2 * CH<X>_MAP) + (2 * R_IDX * RSLT2_LEN)`
+
+`RSLT_BASE_ADDR[26:24]` is `O_MATRIX_SIZE`, where matrix size = `(O_MATRIX_SIZE + 1) * 4`:
+
+| `O_MATRIX_SIZE` | Matrix Size |
+|---|---|
+| 0 | 4x4 |
+| 1 | 8x8 |
+| 2 | 12x12 |
+| 3 | 16x16 |
+| 4 | 20x20 |
+| 5 | 24x24 |
+| 6 | 28x28 |
+| 7 | 32x32 |
+
+Use `R2=0` when your next stage is dot-product de-multiplexing; use `R2=1` when firmware wants each measurement's channel set contiguous in RAM.
+
+### 11.5 Code Example: Scan a 4x4 Mutual-Cap Matrix in One Frame
+
+This example uses 4 descriptors, each enabling one TX and 4 RX channels, then stores one full 4x4 frame into a sequential buffer (`R2=1`).
+
+```c
+#include "Gen6_1p3.h"
+#include "MeasEngine_Gen6.h"
+
+#define FRAME_TX_COUNT 4
+#define FRAME_RX_COUNT 4
+
+static const uint8_t txElectrodes[FRAME_TX_COUNT] = { 16, 17, 18, 19 };
+static const uint8_t rxElectrodes[FRAME_RX_COUNT] = { 0, 1, 2, 3 };
+
+static MeasEngineDescriptor_Gen6_t frameDesc[FRAME_TX_COUNT];
+static Gen6_PatternVector_t framePattern[FRAME_TX_COUNT];
+static Gen6_ElectrodeVector_t frameElec[1];
+static Gen6_OffsetVector_t frameOff[1];
+static Gen6_MiscVector_t frameMisc[1];
+static int16_t frameRslt2[FRAME_TX_COUNT * FRAME_RX_COUNT];
+
+void Run4x4Frame(void)
+{
+    uint32_t ctrl;
+
+    memset(frameDesc, 0, sizeof(frameDesc));
+    memset(framePattern, 0, sizeof(framePattern));
+    memset(frameElec, 0, sizeof(frameElec));
+    memset(frameOff, 0, sizeof(frameOff));
+    memset(frameMisc, 0, sizeof(frameMisc));
+
+    /* Map active RX channels contiguously in each measurement row. */
+    frameElec[0].CH0_MAP = 0;
+    frameElec[0].CH1_MAP = 1;
+    frameElec[0].CH2_MAP = 2;
+    frameElec[0].CH3_MAP = 3;
+
+    /* All four RX electrodes stay in RX mode for every descriptor pattern. */
+    for (uint32_t p = 0; p < FRAME_TX_COUNT; ++p)
+    {
+        for (uint32_t r = 0; r < FRAME_RX_COUNT; ++r)
+        {
+            SetElectrodeSel(&framePattern[p], &frameElec[0], rxElectrodes[r], ESEL_MODE_RX, 0, 0);
+        }
+
+        /* One TX line active per pattern; others driven low. */
+        for (uint32_t t = 0; t < FRAME_TX_COUNT; ++t)
+        {
+            if (t == p)
+                SetElectrodeSel(&framePattern[p], &frameElec[0], txElectrodes[t], ESEL_MODE_TX, 1, 1);
+            else
+                SetElectrodeSel(&framePattern[p], &frameElec[0], txElectrodes[t], ESEL_MODE_TX, 0, 0);
+        }
+
+        frameDesc[p].P_IDX  = (uint32_t)p;
+        frameDesc[p].E_IDX  = 0;
+        frameDesc[p].OS_IDX = 0;
+        frameDesc[p].M_IDX  = 0;
+        frameDesc[p].R_IDX  = (uint32_t)p;
+        frameDesc[p].R2     = 1; /* Use RSLT2 sequential layout. */
+        frameDesc[p].STOP   = (p == (FRAME_TX_COUNT - 1)) ? 1u : 0u;
+        frameDesc[p].LAST   = (p == (FRAME_TX_COUNT - 1)) ? 1u : 0u;
+        frameDesc[p].DR     = (p == (FRAME_TX_COUNT - 1)) ? 1u : 0u;
+    }
+
+    /* 0x05101C */ MEM_WRITE(A_AFE_DESC_BASE_ADDR, (uint32_t)frameDesc);
+    /* 0x051024 */ MEM_WRITE(A_AFE_PAT_BASE_ADDR,  (uint32_t)framePattern);
+    /* 0x051020 */ MEM_WRITE(A_AFE_ELEC_BASE_ADDR, (uint32_t)frameElec);
+    /* 0x051028 */ MEM_WRITE(A_AFE_OS_BASE_ADDR,   (uint32_t)frameOff);
+    /* 0x051030 */ MEM_WRITE(A_AFE_MISC_BASE_ADDR, (uint32_t)frameMisc);
+
+    /* 0x051038: RSLT2_LEN=4 active channels, base=frameRslt2 */
+    MEM_WRITE(A_AFE_RSLT2_BASE_ADDR,
+              ((uint32_t)FRAME_RX_COUNT << A_AFE_RSLT2_BASE_ADDR__LEN_SHIFT) |
+              ((uint32_t)frameRslt2 & A_AFE_RSLT2_BASE_ADDR__ADDR_MASK));
+
+    ctrl = MEM_READ(A_AFE_ADC_CONTROL);
+    ctrl &= ~A_AFE_ADC_CONTROL__AFE_CLK__MASK;
+    ctrl |= A_AFE_ADC_CONTROL__AFE_CLK__INTERNAL | A_AFE_ADC_CONTROL__AUTO_STORE;
+    /* 0x05103C */ MEM_WRITE(A_AFE_ADC_CONTROL, ctrl);
+
+    /* 0x05103C: start one full frame */
+    MEM_WRITE(A_AFE_ADC_CONTROL, ctrl | A_AFE_ADC_CONTROL__MEAS_STRT_STP);
+
+    while (MEM_READ(A_AFE_ADC_CONTROL) &
+           (A_AFE_ADC_CONTROL__PAT_GEN_BUSY | A_AFE_ADC_CONTROL__WAV_GEN_BUSY))
+    { /* wait */ }
+
+    /* frameRslt2 now contains 4 rows x 4 columns in descriptor order (R2=1). */
+}
+```
+
+> 💡 **See also:** [Project B — Appliance Touch Panel] uses this frame-style descriptor chaining to scan many controls in one automated cycle so application logic can react to button, slider, and proximity states with one coherent frame of data. Refer to the project guide for the full production scan scheduler.
+
+For full register details, see Dev Spec §4.4.7.1.8.7 (Measurement Set Optimizations), §4.4.7.3 (AFE Measurement Results), and §4.4.7.6 (`RSLT_BASE_ADDR` / `RSLT2_BASE_ADDR` / `ADC_CONTROL`).
+
+---
+
+## Section 12: Noise Immunity and Signal Integrity
+
+### 12.1 Goal: Improve SNR Before Changing Detection Logic
+
+In noisy environments (motor drives, relay switching, AC mains coupling), tune the measurement chain first (stimulus frequency, OSR, filter behavior, and shield drive) before compensating in application logic. Gen6 gives direct controls for this in Pattern, Misc, Electrode, and AFE control registers.
+
+### 12.2 AFE Settings That Directly Affect Noise Performance
+
+Use these controls first when you see unstable baselines or intermittent false detections:
+
+| Control | Location | Effect |
+|---|---|---|
+| `QuantUSR[1:0]` | Misc Vector bits 15:14 | Under-sampling ratio for SDM/filter path. Lower under-sampling (e.g. `0`) gives higher effective OSR and better noise averaging at higher time/power cost. |
+| `MaxTogsPerMeas[1:0]` | Misc Vector bits 19:18 | Caps QUANT_EN events (4/8/32 options) and shapes total measurement duration/noise averaging behavior. |
+| Decimation filter coefficients | Register file via `RF_ADDR`/`RF_DATA` with `DEC_FILT_CFG`/`FILT_ACC_START` | Filter shape and OSR ceiling; coefficient count and area-under-curve define resolution and dynamic range. |
+| `SDM_RANGE` | Electrode Vector bit 14 | `0` = low gain / high SNR range (default recommendation). `1` = high gain / lower SNR range; use when needed to avoid clipping under large peaks. |
+| `CSx_SEL_G[2:0]` | Electrode Vector bits 11:9 | AFE attenuation capacitor magnitude (0.47 pF to 6.22 pF, approx -5.7 dB to -22.6 dB). Larger attenuation can improve headroom in noisy conditions. |
+| `INCR_ADC_DIS` | `ADC_MEAS_CONFIG` bit 2 (`0x051008`) | `0` incremental mode resets SDMs each measurement (recommended for interleaved patterns). `1` non-incremental can reduce variation for repeated identical patterns. |
+
+For frame-level throughput/noise trade-offs, the Decimation Filter section explains that higher effective OSR improves averaging while increasing measurement time; under-sampling trades resolution for speed/power while keeping numerical dynamic range consistent (Dev Spec §4.4.7.2.7).
+
+### 12.3 Driven Shield (DS) for Parasitic Rejection
+
+Driven Shield is a first-line hardware noise/parasitic mitigation tool in self-cap modes:
+
+- `DS_MODE_SEL=01` static DS at mid reference.
+- `DS_MODE_SEL=10` toggled DS between low/high references.
+- `DS_MODE_SEL=11` ramped DS between low/high references (`CC2_Vref_Ramp_Cnt` in `WF_CONFIG`, `0x051018`).
+
+When driving larger DS loads, `DS_SD_EN` (bit 16, `ADC_MEAS_CONFIG`, `0x051008`) enables a low-impedance DS path to electrode 0 when configured as DS output. The Dev Spec also calls out that DS connections to the RX references should have as little added noise/interference as possible (§4.4.7.1.2.2.1).
+
+### 12.4 Oversampling Trade-Offs (OSR vs. Frame Rate)
+
+Practical rule from the AFE filter/accumulator model:
+
+- More effective OSR (lower under-sampling, longer measurement) improves SNR/ENOB.
+- Less effective OSR (higher under-sampling, shorter measurement) lowers power and latency but increases noise.
+
+Dev Spec notes that very low oversample configurations can be inaccurate; avoid extreme low-OSR setups for production sensing (see note in §4.4.7.2.7).
+
+### 12.5 PCB/Shielding Considerations
+
+The Dev Spec provides high-level electrical guidance for DS and reference-noise sensitivity but does not provide a full PCB routing rule set in §4.4.7. Use it this way:
+
+1. Keep DS/reference paths low-noise and avoid coupling from high-current switching nodes.
+2. Use Driven Shield on neighboring electrodes in self-cap arrays to reduce parasitic loading.
+3. Validate chosen sample frequencies against measured ambient noise (RX enabled, TX off), then lock to the quietest band.
+
+### 12.6 Code Example: Noise-Tuned Self-Cap Profile (High-Noise Environment)
+
+This snippet shows a measurement profile intended for electrically noisy installations: maximize effective averaging first, then reduce OSR only if frame-rate targets require it.
+
+```c
+#include "Gen6_1p3.h"
+#include "MeasEngine_Gen6.h"
+
+void ConfigureNoiseRobustProfile(Gen6_ElectrodeVector_t *elec, Gen6_MiscVector_t *misc)
+{
+    uint32_t wf;
+    uint32_t adcMeas;
+
+    /* Misc Vector tuning: prioritize noise averaging. */
+    misc->QuantUSR       = 0; /* highest effective OSR (USR=1) */
+    misc->MaxTogsPerMeas = 3; /* up to 32 QUANT_EN events */
+    misc->QuantEnB4Phi   = 1; /* 4 pre-settle toggles before PHI_1 */
+
+    /* Electrode Vector tuning: keep high-SNR range unless clipping is observed. */
+    elec->SDM_RANGE = 0; /* Dev Spec recommendation default */
+    elec->DS_MODE_SEL = 2; /* toggle DS low/high for self-cap stimulus */
+
+    /* 0x051018 WF_CONFIG: example frame-level frequency extension (FEEC/FEEM). */
+    wf = MEM_READ(A_AFE_WF_CONFIG);
+    wf &= ~(A_AFE_WF_CONFIG__FEEC_MASK | A_AFE_WF_CONFIG__FEEM_MASK);
+    wf |= (3u << A_AFE_WF_CONFIG__FEEC_SHIFT); /* FEEC = 3 */
+    wf |= (1u << A_AFE_WF_CONFIG__FEEM_SHIFT); /* FEEM = x2 */
+    MEM_WRITE(A_AFE_WF_CONFIG, wf);
+
+    /* 0x051008 ADC_MEAS_CONFIG: enable strong DS drive when DS load is heavy. */
+    adcMeas = MEM_READ(A_AFE_ADC_MEAS_CONFIG);
+    adcMeas |= (1u << 16); /* DS_SD_EN */
+    adcMeas &= ~(1u << 2); /* INCR_ADC_DIS = 0 (incremental mode) */
+    MEM_WRITE(A_AFE_ADC_MEAS_CONFIG, adcMeas);
+}
+```
+
+To choose the quietest operating point, run a short RX-on/TX-off measurement sweep over several sample-frequency settings and compare raw standard deviation. Keep the frequency with the lowest ambient-noise variance, then tighten thresholds.
+
+> 💡 **See also:** [Project A — Level & Proximity Sensing] uses low-rate self-cap scans, sleep between frames, and per-electrode thresholds in electrically noisy real-world installations. Refer to the project guide for the complete noise characterization and threshold-tuning workflow.
+
+For full register details, see Dev Spec §4.4.7.1.8.5 (Misc Vector), §4.4.7.1.8.7 (Measurement Set Optimizations), §4.4.7.2.6–§4.4.7.2.7 (Decimation Filter and ADC Accumulators), and §4.4.7.6 (`ADC_MEAS_CONFIG`, `WF_CONFIG`).
 
 ---
 
