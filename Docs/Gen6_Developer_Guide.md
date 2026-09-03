@@ -3686,8 +3686,8 @@ For the full pin-by-pin assignment per package, see Dev Spec §2.2–§2.4 (Pin 
 
 | Project | Sensing Mode | Key Peripherals | Description | Start Here |
 |---|---|---|---|---|
-| Project A — Level & Proximity Sensing | Self-capacitance (R2V) | GPIO (LEDs, buttons), UART (debug), Watchdog, PowerManager/sleep, MeasLog | Battery-powered liquid-level / stud-finder sensing engine using slow scan rates and deep sleep between measurements | *Gen6 Project Guide — Level & Proximity Sensing* |
-| Project B — Appliance Touch Panel | Self-capacitance | GPIO, PWM (LED backlight), I²C Host (LED driver), I²C Client (host reporting) | Discrete-button touch panel with proximity/press/slider detection driving LED backlight and application state (sleep timers, heartbeat) | *Gen6 Project Guide — Appliance Touch Panel* |
+| Project A — Level & Proximity Sensing | Self-capacitance (R2V) | GPIO (LEDs, buttons), UART (debug), Watchdog, PowerManager/sleep, MeasLog | Battery-powered liquid-level / stud-finder sensing engine using slow scan rates and deep sleep between measurements | [Gen6 Project Guide — Level & Proximity Sensing](Gen6_ProjectGuide_LevelSense.md) |
+| Project B — Appliance Touch Panel | Self-capacitance | GPIO, PWM (LED backlight), I²C Host (LED driver), I²C Client (host reporting) | Discrete-button touch panel with proximity/press/slider detection driving LED backlight and application state (sleep timers, heartbeat) | [Gen6 Project Guide — Appliance Touch Panel](Gen6_ProjectGuide_AppliancePanel.md) |
 
 Browse this table first if you're not sure which project guide is the closer starting point for your application — then dive into the sections of this guide referenced by that project's inline callouts.
 
