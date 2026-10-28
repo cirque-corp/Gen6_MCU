@@ -3,7 +3,7 @@
     "configurations":  [
                            {
                                "name":  "Gen6_AppliancePanel",
-                               "compilerPath":  "C:\\dev\\Gen6_MCU\\Tools\\esi-risc\\gnu\\bin\\esirisc-elf-gcc.exe",
+                               "compilerPath":  "C:\\Program Files (x86)\\eSi-RISC Development Suite\\\\gnu\\bin\\esirisc-elf-gcc.exe",
                                "intelliSenseMode":  "gcc-x64",
                                "cStandard":  "c11",
                                "cppStandard":  "c++17",
@@ -12,6 +12,7 @@
                                                "NDEBUG",
                                                "DEBUG_PRINTF_ENABLED=1",
                                                "DELAY_CALLBACK=1",
+                                               "MEAS_LOG_ENABLE=0",
                                                "AFE_GEN6_VER=102",
                                                "DEBUG_TRACING=1",
                                                "ANYMEAS_AFE_TYPE=4",
@@ -25,36 +26,37 @@
                                                "ENV_PCB_ID=0x00"
                                            ],
                                "includePath":  [
-                                                   "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Gen6_AppliancePanel\\src",
-                                                   "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Gen6_AppliancePanel\\Debug",
-                                                   "C:\\dev\\Gen6_MCU\\Environment\\Gen6\\Platform\\Includes",
-                                                   "C:\\dev\\Gen6_MCU\\Includes",
-                                                   "C:\\dev\\Gen6_MCU\\Bootloader",
-                                                   "C:\\dev\\Gen6_MCU\\UserExamples\\Firmware\\Includes",
-                                                   "C:\\dev\\Gen6_MCU\\Generic\\Plugins"
+                                                   "C:\\Projects\\Gen6 MCU IDE\\Projects_LongTermSupport\\Gen6_AppliancePanel\\src",
+                                                   "C:\\Projects\\Gen6 MCU IDE\\Projects_LongTermSupport\\Gen6_AppliancePanel\\Debug",
+                                                   "C:\\Projects\\Gen6 MCU IDE\\Environment\\Gen6\\Platform\\Includes",
+                                                   "C:\\Projects\\Gen6 MCU IDE\\Includes",
+                                                   "C:\\Projects\\Gen6 MCU IDE\\Bootloader",
+                                                   "C:\\Projects\\Gen6 MCU IDE\\UserExamples\\Firmware\\Includes",
+                                                   "C:\\Projects\\Gen6 MCU IDE\\Generic\\Plugins"
                                                ],
                                "browse":  {
                                               "path":  [
-                                                           "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Gen6_AppliancePanel\\src",
-                                                           "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Gen6_AppliancePanel\\Debug",
-                                                           "C:\\dev\\Gen6_MCU\\Environment\\Gen6\\Platform\\Includes",
-                                                           "C:\\dev\\Gen6_MCU\\Includes",
-                                                           "C:\\dev\\Gen6_MCU\\Bootloader",
-                                                           "C:\\dev\\Gen6_MCU\\UserExamples\\Firmware\\Includes",
-                                                           "C:\\dev\\Gen6_MCU\\Generic\\Plugins"
+                                                           "C:\\Projects\\Gen6 MCU IDE\\Projects_LongTermSupport\\Gen6_AppliancePanel\\src",
+                                                           "C:\\Projects\\Gen6 MCU IDE\\Projects_LongTermSupport\\Gen6_AppliancePanel\\Debug",
+                                                           "C:\\Projects\\Gen6 MCU IDE\\Environment\\Gen6\\Platform\\Includes",
+                                                           "C:\\Projects\\Gen6 MCU IDE\\Includes",
+                                                           "C:\\Projects\\Gen6 MCU IDE\\Bootloader",
+                                                           "C:\\Projects\\Gen6 MCU IDE\\UserExamples\\Firmware\\Includes",
+                                                           "C:\\Projects\\Gen6 MCU IDE\\Generic\\Plugins"
                                                        ],
                                               "limitSymbolsToIncludedHeaders":  true
                                           }
                            },
                            {
                                "name":  "Gen6_CustomMeas",
-                               "compilerPath":  "C:\\dev\\Gen6_MCU\\Tools\\esi-risc\\gnu\\bin\\esirisc-elf-gcc.exe",
+                               "compilerPath":  "C:\\Program Files (x86)\\eSi-RISC Development Suite\\\\gnu\\bin\\esirisc-elf-gcc.exe",
                                "intelliSenseMode":  "gcc-x64",
                                "cStandard":  "c11",
                                "cppStandard":  "c++17",
                                "defines":  [
                                                "REAL_HW=1",
                                                "NDEBUG",
+                                               "MEAS_LOG_ENABLE=0",
                                                "AFE_GEN6_VER=102",
                                                "DEBUG_TRACING=1",
                                                "ANYMEAS_AFE_TYPE=4",
@@ -68,35 +70,36 @@
                                                "ENV_PCB_ID=0x00"
                                            ],
                                "includePath":  [
-                                                   "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Gen6_CustomMeas\\src",
-                                                   "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Gen6_CustomMeas\\Debug",
-                                                   "C:\\dev\\Gen6_MCU\\Environment\\Gen6\\Platform\\Includes",
-                                                   "C:\\dev\\Gen6_MCU\\Includes",
-                                                   "C:\\dev\\Gen6_MCU\\Bootloader",
-                                                   "C:\\dev\\Gen6_MCU\\UserExamples\\Firmware\\Includes",
-                                                   "C:\\dev\\Gen6_MCU\\Generic\\Plugins"
+                                                   "C:\\Projects\\Gen6 MCU IDE\\Projects_LongTermSupport\\Gen6_CustomMeas\\src",
+                                                   "C:\\Projects\\Gen6 MCU IDE\\Projects_LongTermSupport\\Gen6_CustomMeas\\Debug",
+                                                   "C:\\Projects\\Gen6 MCU IDE\\Environment\\Gen6\\Platform\\Includes",
+                                                   "C:\\Projects\\Gen6 MCU IDE\\Includes",
+                                                   "C:\\Projects\\Gen6 MCU IDE\\Bootloader",
+                                                   "C:\\Projects\\Gen6 MCU IDE\\UserExamples\\Firmware\\Includes",
+                                                   "C:\\Projects\\Gen6 MCU IDE\\Generic\\Plugins"
                                                ],
                                "browse":  {
                                               "path":  [
-                                                           "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Gen6_CustomMeas\\src",
-                                                           "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Gen6_CustomMeas\\Debug",
-                                                           "C:\\dev\\Gen6_MCU\\Environment\\Gen6\\Platform\\Includes",
-                                                           "C:\\dev\\Gen6_MCU\\Includes",
-                                                           "C:\\dev\\Gen6_MCU\\Bootloader",
-                                                           "C:\\dev\\Gen6_MCU\\UserExamples\\Firmware\\Includes",
-                                                           "C:\\dev\\Gen6_MCU\\Generic\\Plugins"
+                                                           "C:\\Projects\\Gen6 MCU IDE\\Projects_LongTermSupport\\Gen6_CustomMeas\\src",
+                                                           "C:\\Projects\\Gen6 MCU IDE\\Projects_LongTermSupport\\Gen6_CustomMeas\\Debug",
+                                                           "C:\\Projects\\Gen6 MCU IDE\\Environment\\Gen6\\Platform\\Includes",
+                                                           "C:\\Projects\\Gen6 MCU IDE\\Includes",
+                                                           "C:\\Projects\\Gen6 MCU IDE\\Bootloader",
+                                                           "C:\\Projects\\Gen6 MCU IDE\\UserExamples\\Firmware\\Includes",
+                                                           "C:\\Projects\\Gen6 MCU IDE\\Generic\\Plugins"
                                                        ],
                                               "limitSymbolsToIncludedHeaders":  true
                                           }
                            },
                            {
                                "name":  "Gen6_LevelSense",
-                               "compilerPath":  "C:\\dev\\Gen6_MCU\\Tools\\esi-risc\\gnu\\bin\\esirisc-elf-gcc.exe",
+                               "compilerPath":  "C:\\Program Files (x86)\\eSi-RISC Development Suite\\\\gnu\\bin\\esirisc-elf-gcc.exe",
                                "intelliSenseMode":  "gcc-x64",
                                "cStandard":  "c11",
                                "cppStandard":  "c++17",
                                "defines":  [
                                                "REAL_HW=1",
+                                               "MEAS_LOG_ENABLE=1",
                                                "DEBUG_PRINTF_ENABLED=1",
                                                "ELECTRODE_LED_ENABLED=1",
                                                "SHTD_FEATURE_ENABLE=1",
@@ -114,23 +117,23 @@
                                                "ENV_PCB_ID=0x00"
                                            ],
                                "includePath":  [
-                                                   "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Gen6_LevelSense\\src",
-                                                   "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Gen6_LevelSense\\Debug",
-                                                   "C:\\dev\\Gen6_MCU\\Environment\\Gen6\\Platform\\Includes",
-                                                   "C:\\dev\\Gen6_MCU\\Includes",
-                                                   "C:\\dev\\Gen6_MCU\\Bootloader",
-                                                   "C:\\dev\\Gen6_MCU\\UserExamples\\Firmware\\Includes",
-                                                   "C:\\dev\\Gen6_MCU\\Generic\\Plugins"
+                                                   "C:\\Projects\\Gen6 MCU IDE\\Projects_LongTermSupport\\Gen6_LevelSense\\src",
+                                                   "C:\\Projects\\Gen6 MCU IDE\\Projects_LongTermSupport\\Gen6_LevelSense\\Debug",
+                                                   "C:\\Projects\\Gen6 MCU IDE\\Environment\\Gen6\\Platform\\Includes",
+                                                   "C:\\Projects\\Gen6 MCU IDE\\Includes",
+                                                   "C:\\Projects\\Gen6 MCU IDE\\Bootloader",
+                                                   "C:\\Projects\\Gen6 MCU IDE\\UserExamples\\Firmware\\Includes",
+                                                   "C:\\Projects\\Gen6 MCU IDE\\Generic\\Plugins"
                                                ],
                                "browse":  {
                                               "path":  [
-                                                           "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Gen6_LevelSense\\src",
-                                                           "C:\\dev\\Gen6_MCU\\Projects_LongTermSupport\\Gen6_LevelSense\\Debug",
-                                                           "C:\\dev\\Gen6_MCU\\Environment\\Gen6\\Platform\\Includes",
-                                                           "C:\\dev\\Gen6_MCU\\Includes",
-                                                           "C:\\dev\\Gen6_MCU\\Bootloader",
-                                                           "C:\\dev\\Gen6_MCU\\UserExamples\\Firmware\\Includes",
-                                                           "C:\\dev\\Gen6_MCU\\Generic\\Plugins"
+                                                           "C:\\Projects\\Gen6 MCU IDE\\Projects_LongTermSupport\\Gen6_LevelSense\\src",
+                                                           "C:\\Projects\\Gen6 MCU IDE\\Projects_LongTermSupport\\Gen6_LevelSense\\Debug",
+                                                           "C:\\Projects\\Gen6 MCU IDE\\Environment\\Gen6\\Platform\\Includes",
+                                                           "C:\\Projects\\Gen6 MCU IDE\\Includes",
+                                                           "C:\\Projects\\Gen6 MCU IDE\\Bootloader",
+                                                           "C:\\Projects\\Gen6 MCU IDE\\UserExamples\\Firmware\\Includes",
+                                                           "C:\\Projects\\Gen6 MCU IDE\\Generic\\Plugins"
                                                        ],
                                               "limitSymbolsToIncludedHeaders":  true
                                           }

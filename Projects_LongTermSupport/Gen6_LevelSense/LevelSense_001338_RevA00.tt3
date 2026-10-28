@@ -66,13 +66,14 @@
         <Enable>true</Enable>
         <GroupIndex>0</GroupIndex>
         <ElectrodeStates>060906090609060906090609060906090604060406040604060406000000000000000000000000000000000101010101</ElectrodeStates>
-        <GlobalGain>13</GlobalGain>
+        <GlobalGain>10</GlobalGain>
         <GlobalOffset>-40</GlobalOffset>
-        <ChannelOffsetMultiplier>0</ChannelOffsetMultiplier>
+        <ChannelOffsetMultiplier>3</ChannelOffsetMultiplier>
         <ChannelOffsets>
           <byte>0</byte>
           <byte>0</byte>
           <byte>0</byte>
+          <byte>2</byte>
           <byte>0</byte>
           <byte>0</byte>
           <byte>0</byte>
@@ -80,8 +81,7 @@
           <byte>0</byte>
           <byte>0</byte>
           <byte>0</byte>
-          <byte>0</byte>
-          <byte>0</byte>
+          <byte>1</byte>
           <byte>0</byte>
           <byte>0</byte>
           <byte>0</byte>
@@ -107,12 +107,12 @@
         <ElectrodeStates>060406040604060406040604060406040609060906090609060906000000000000000000000000000000000101010101</ElectrodeStates>
         <GlobalGain>13</GlobalGain>
         <GlobalOffset>-40</GlobalOffset>
-        <ChannelOffsetMultiplier>0</ChannelOffsetMultiplier>
+        <ChannelOffsetMultiplier>3</ChannelOffsetMultiplier>
         <ChannelOffsets>
           <byte>0</byte>
+          <byte>1</byte>
           <byte>0</byte>
-          <byte>0</byte>
-          <byte>0</byte>
+          <byte>1</byte>
           <byte>0</byte>
           <byte>0</byte>
           <byte>0</byte>

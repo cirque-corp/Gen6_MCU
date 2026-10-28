@@ -98,7 +98,7 @@ void AppLogic_Process(void)
     CheckWakeButton();
     ProcessGpiButtons();
     
-   // InactivityShutdown_Process();
+    //InactivityShutdown_Process();
 
     // send string every second
     static uint32_t lastDebugTimestamp = 0;
@@ -114,8 +114,14 @@ void AppLogic_Process(void)
 static void UpdateStudDetectValues(int16_t* frameImage, int16_t* studDetectValues)
 {
 	// grab indexes that correspond to the stud detect values in the frame image
-	static int indexes[13] = {1, 3, 5, 7, 9, 11, 13, 15, 16+1, 16+3, 16+5, 16+7, 16+9};
-	int32_t negativitySum = 0;
+	//static int indexes[13] = {1, 3, 5, 7, 9, 11, 13, 15, 16+1, 16+3, 16+5, 16+7, 16+9};
+    #ifndef BATTERY_OPTIMIZE
+    static int indexes[13] = {1, 3, 5, 7, 9, 11, 13, 15, 16+1, 16+3, 16+5, 16+7, 16+9};
+    #endif
+    #ifdef BATTERY_OPTIMIZE
+    static int indexes[13] = {1, 16+3, 32+5, 48+7, 64+9, 80+11, 96+13, 112+15, 128+1, 144+3, 160+5, 176+7, 192+9};
+	#endif
+    int32_t negativitySum = 0;
 	for(size_t i = 0; i < 13; ++i)
 	{
 		studDetectValues[i] = frameImage[indexes[i]];
